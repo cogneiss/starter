@@ -1,0 +1,11 @@
+--- a/opencode.json
++++ b/opencode.json
+@@ -16,7 +16,7 @@
+             "*": "allow",
+             "*.env": "deny",
+             "*.env.*": "deny",
+-            "*.env.example": "allow"
++            "*.env.example": "deny"
+         },
+         "bash": {
+             "*": "allow",

@@ -1,5 +1,46 @@
 {
     "$schema": "https://json.schemastore.org/claude-code-settings.json",
+    "permissions": {
+        "deny": [
+            "Read(./.env)",
+            "Read(./.env.local)"
+        ],
+        "ask": [
+            "Bash(git push *)"
+        ]
+    },
+    "sandbox": {
+        "enabled": true,
+        "failIfUnavailable": true,
+        "enableWeakerNetworkIsolation": true,
+        "excludedCommands": [
+            "git push *"
+        ],
+        "filesystem": {
+            "allowWrite": [
+                "~/Library/Caches/composer",
+                "~/.bun/install/cache",
+                "~/.config/psysh",
+                "/private/tmp"
+            ],
+            "allowRead": [
+                "./.env",
+                "./.env.local"
+            ]
+        },
+        "network": {
+            "allowLocalBinding": true,
+            "allowedDomains": [
+                "github.com",
+                "api.github.com",
+                "codeload.github.com",
+                "objects.githubusercontent.com",
+                "repo.packagist.org",
+                "packagist.org",
+                "registry.npmjs.org"
+            ]
+        }
+    },
     "hooks": {
         "PreToolUse": [
             {

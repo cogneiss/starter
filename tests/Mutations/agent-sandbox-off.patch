@@ -1,0 +1,11 @@
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -10,7 +10,7 @@
+         ]
+     },
+     "sandbox": {
+-        "enabled": true,
++        "enabled": false,
+         "failIfUnavailable": true,
+         "enableWeakerNetworkIsolation": true,
+         "excludedCommands": [

@@ -1,0 +1,11 @@
+--- a/opencode.json
++++ b/opencode.json
+@@ -21,7 +21,7 @@
+         "bash": {
+             "*": "allow",
+             "git push": "ask",
+-            "git push *": "ask"
++            "git push *": "allow"
+         }
+     }
+ }

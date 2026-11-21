@@ -6,7 +6,7 @@ code_refs:
     - .githooks/post-commit
     - .ai/rules/general.md
     - .claude/settings.json
-updated: 2026-11-19
+updated: 2026-11-22
 ---
 
 # Why agents query a graph before grepping

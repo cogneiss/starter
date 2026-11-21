@@ -15,6 +15,10 @@ code_refs:
     - .githooks/sync-deps
     - .githooks/post-checkout
     - .claude/settings.json
+    - .codex/config.toml
+    - .codex/rules/default.rules
+    - opencode.json
+    - tests/Feature/Docs/AgentPermissionBaselineTest.php
     - .claude/hooks/guard-gates.sh
     - .claude/hooks/guard-generated.sh
     - .claude/hooks/require-contract.sh
@@ -36,7 +40,7 @@ code_refs:
     - .ai/skills/triage-errors/SKILL.md
     - .claude/agents/auditor.md
     - tests/Feature/Docs/AgentKitIsSelfContainedTest.php
-updated: 2026-11-21
+updated: 2026-11-22
 ---
 
 # Contributing
@@ -213,6 +217,56 @@ the agent gets go-to-definition, references and type errors from Intelephense
 and `typescript-language-server` instead of guessing from grep. `composer setup`
 installs both binaries globally with bun. Without them the plugins stay quiet
 and nothing else breaks.
+
+## Agents work inside a sandbox and ask before a push
+
+Each agent tool has a committed config that keeps `.env` out of the model's
+context and puts a human in front of every `git push`.
+`tests/Feature/Docs/AgentPermissionBaselineTest.php` pins every key below.
+
+- `.claude/settings.json` denies Claude Code a read of `.env` and `.env.local`
+  and asks before every `git push`. It turns the sandbox on with
+  `failIfUnavailable`, so a machine that cannot sandbox gets an error rather
+  than a bare session. `git push` is listed in `excludedCommands`, so the push
+  and its pre-push gate run outside the sandbox. The sandbox may write the
+  composer, bun and psysh caches and `/private/tmp`, and it reaches GitHub,
+  Packagist and npm.
+- `.codex/config.toml` runs Codex in `workspace-write` with `on-request`
+  approval and network access. `.codex/rules/default.rules` makes every
+  `git push` prompt; check it with
+  `codex execpolicy check --rules .codex/rules/default.rules -- git push origin main`.
+- `opencode.json` denies OpenCode a read of `.env` and `.env.*`, allows
+  `.env.example`, and asks before `git push`. OpenCode applies the last rule
+  that matches, so the key order is part of the rule.
+
+Every control has a patch in `tests/Mutations/agent-*.patch`, and
+`bin/prove-control.sh agent-push-ask-off AgentPermissionBaseline 'before a Claude git push'`
+shows the test goes red without it. The test reads the files and does not run
+the tools. What each tool did with them, measured against a decoy project with
+fake `.env` files, is recorded under Item 2 in `todo/roadmap-verification.md`.
+
+What the baseline leaves open:
+
+- Known limit: the browser suite cannot start Chromium inside the sandbox, and a
+  sandboxed `git commit` fails the same way when pre-commit maps a staged file
+  to a browser test. Run those from your own terminal.
+- Known limit: an approved push runs the git hooks and composer scripts unsandboxed,
+  which is what lets the pre-push gate run the browser suite.
+- Known limit: `/private/tmp` is writable inside the sandbox, because PHPStan keeps
+  its opcache lock there and allowing the `/tmp/` symlink does not work.
+- Known limit: sandboxed Bash can still read `.env`, because `allowRead` reopens it
+  for php and bun. The deny stops the Read tool, not a shell command.
+- Known limit: a session started in a subdirectory loads no project rules, so start
+  Claude Code at the repository root.
+- Known limit: `composer install` cannot set `core.hooksPath` inside the sandbox; run
+  it once from your own terminal after cloning.
+- Known limit: Codex has no per-file read deny, so nothing stops it reading `.env`.
+  Its config and rules load only for a trusted project, and whether its sandbox
+  reaches Postgres and Redis is unmeasured.
+- Known limit: `git -C <dir> push` and other option-first spellings match no push
+  rule in any of the three tools.
+- Known limit: `settings.local.json` can add allows on top of this baseline, and it
+  is not committed, so the test cannot see it.
 
 ## The agent workflows ship with the repo
 

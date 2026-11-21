@@ -1,0 +1,11 @@
+--- a/.codex/config.toml
++++ b/.codex/config.toml
+@@ -5,7 +5,7 @@
+ approval_policy = "on-request"
+
+ [sandbox_workspace_write]
+-network_access = true
++network_access = false
+
+ [mcp_servers.laravel-boost]
+ command = "php"

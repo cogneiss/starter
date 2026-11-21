@@ -13,7 +13,7 @@ code_refs:
     - .github/workflows/auditor.yml
     - .github/pull_request_template.md
     - bin/prove-contract-hook.sh
-updated: 2026-11-19
+updated: 2026-11-22
 ---
 
 # Decision log, CI and quality gates
@@ -71,6 +71,28 @@ gate before any test sees it. That is accepted: the push still runs everything.
 The only local bypass is skipping the hooks, and `guard-gates.sh` refuses it for
 an agent; the real gate is CI, which runs `composer verify` on every pull request
 ([[operations/ci]]).
+
+## Agents work inside a sandbox and push outside it
+
+`.claude/settings.json` turns the Claude Code sandbox on and sets
+`failIfUnavailable`, so a session never runs without it. `git push` is the one
+command in `excludedCommands`, and `permissions.ask` puts a human in front of
+it.
+
+The push has to leave the sandbox because of the pre-push gate. Chromium cannot
+register its Mach service inside the macOS sandbox, so the 88 Pest browser tests
+fail there and no sandbox setting fixes it. Running the push unsandboxed lets
+the full gate run as it does from a terminal, and the ask keeps it a human
+decision.
+
+Two other paths lost. Keeping the push sandboxed would have meant skipping the
+browser suite before every agent push, and the push gate exists to run
+everything. Turning the sandbox off would have let any command read `.env` and
+write outside the repository without a prompt.
+
+`/private/tmp` is writable because PHPStan keeps its opcache lock there; plain
+`/tmp` did not work. The limits that remain, Codex and OpenCode included, are
+listed in [[operations/contributing]].
 
 ## Switching CI on
 

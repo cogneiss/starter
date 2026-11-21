@@ -10,5 +10,18 @@
                 "boost:mcp"
             ]
         }
+    },
+    "permission": {
+        "read": {
+            "*": "allow",
+            "*.env": "deny",
+            "*.env.*": "deny",
+            "*.env.example": "allow"
+        },
+        "bash": {
+            "*": "allow",
+            "git push": "ask",
+            "git push *": "ask"
+        }
     }
 }

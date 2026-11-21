@@ -1,0 +1,10 @@
+# A push publishes the branch, so Codex asks a human before every one.
+# Test it with: codex execpolicy check --rules .codex/rules/default.rules -- git push origin main
+# The `--` keeps flags such as `--force` in the command instead of Codex's own arguments.
+prefix_rule(
+    pattern = ["git", "push"],
+    decision = "prompt",
+    justification = "Pushing publishes the branch; a human approves every push.",
+    match = ["git push", "git push origin main"],
+    not_match = ["git status", "git pull"],
+)

@@ -1,0 +1,11 @@
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -11,7 +11,7 @@
+     },
+     "sandbox": {
+         "enabled": true,
+-        "failIfUnavailable": true,
++        "failIfUnavailable": false,
+         "enableWeakerNetworkIsolation": true,
+         "excludedCommands": [
+             "git push *"

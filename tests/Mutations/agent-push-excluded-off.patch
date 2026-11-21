@@ -1,0 +1,10 @@
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -14,7 +14,6 @@
+         "failIfUnavailable": true,
+         "enableWeakerNetworkIsolation": true,
+         "excludedCommands": [
+-            "git push *"
+         ],
+         "filesystem": {
+             "allowWrite": [

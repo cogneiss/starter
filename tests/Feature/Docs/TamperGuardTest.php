@@ -14,10 +14,14 @@ use Symfony\Component\Process\Process as SymfonyProcess;
  *
  * Case names start with their group label (`R1 refuses`, `commit-msg still`,
  * ...), which the contract checks select by.
+ *
+ * The fixture repos live in the system temp directory, not under storage/:
+ * the agent sandbox refuses `git init` anywhere inside the project. The path
+ * hashes base_path() too, so two checkouts running the suite never share one.
  */
 
 beforeEach(function (): void {
-    $this->root = storage_path('framework/testing/tamper-guard-'.mb_substr(sha1($this->name().'|'.$this->dataName()), 0, 16));
+    $this->root = tamperGuardTempDir().'/tamper-guard-'.mb_substr(sha1(base_path().'|'.$this->name().'|'.$this->dataName()), 0, 16);
 
     File::deleteDirectory($this->root);
     File::ensureDirectoryExists($this->root);
@@ -30,7 +34,8 @@ afterEach(function (): void {
 /**
  * The environment of every fixture process. A git hook exports GIT_DIR and
  * GIT_INDEX_FILE, so none of the outer GIT_* variables pass through; user and
- * system config are off, and the ceiling stops git walking up into the kit.
+ * system config are off, and the ceiling stops git walking up out of the
+ * temp directory.
  *
  * @return array<string, string|false>
  */
@@ -48,13 +53,22 @@ function tamperGuardEnv(): array
         ...$env,
         'GIT_CONFIG_GLOBAL' => '/dev/null',
         'GIT_CONFIG_NOSYSTEM' => '1',
-        'GIT_CEILING_DIRECTORIES' => storage_path('framework/testing'),
+        'GIT_CEILING_DIRECTORIES' => tamperGuardTempDir(),
         'GIT_AUTHOR_NAME' => 'Fixture',
         'GIT_AUTHOR_EMAIL' => 'fixture@example.test',
         'GIT_COMMITTER_NAME' => 'Fixture',
         'GIT_COMMITTER_EMAIL' => 'fixture@example.test',
         'XDEBUG_MODE' => 'off',
     ];
+}
+
+/**
+ * The system temp directory with symlinks resolved (/var is /private/var on
+ * macOS), so the git ceiling matches the path git sees.
+ */
+function tamperGuardTempDir(): string
+{
+    return (string) realpath(sys_get_temp_dir());
 }
 
 function tamperGuardGit(string $cwd, string ...$args): string

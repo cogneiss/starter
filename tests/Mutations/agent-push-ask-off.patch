@@ -1,0 +1,10 @@
+--- a/.claude/settings.json
++++ b/.claude/settings.json
+@@ -6,7 +6,6 @@
+             "Read(./.env.local)"
+         ],
+         "ask": [
+-            "Bash(git push *)"
+         ]
+     },
+     "sandbox": {

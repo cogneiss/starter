@@ -1,0 +1,11 @@
+--- a/.codex/config.toml
++++ b/.codex/config.toml
+@@ -1,7 +1,7 @@
+ # Codex reads this file and .codex/rules/ only for a trusted project.
+ # Known limit: an untrusted checkout gets the user's ~/.codex defaults instead; trust it with `codex --cd <repo>` once, or add it under [projects] in ~/.codex/config.toml.
+ # Known limit: Codex has no per-file read deny, so nothing here stops a read of .env.
+-sandbox_mode = "workspace-write"
++sandbox_mode = "danger-full-access"
+ approval_policy = "on-request"
+
+ [sandbox_workspace_write]
