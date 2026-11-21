@@ -19,8 +19,9 @@ export NODE_OPTIONS='--experimental-strip-types'
 
 # Pint can need a second pass (statement_indentation after an inserted blank line),
 # and its shared cache would then hide the leftover from --test. Each run below
-# gets a fresh cache.
-cache="$(mktemp -d)"
+# gets a fresh cache. macOS mktemp ignores TMPDIR without a template, and the
+# agent sandbox can write only to TMPDIR, so the template names it.
+cache="$(mktemp -d "${TMPDIR:-/tmp}/pre-commit.XXXXXX")" || exit 1
 trap 'rm -rf "$cache"' EXIT
 
 # shellcheck disable=SC2086
