@@ -49,7 +49,7 @@
         {
             "id": "2",
             "name": "Agent permission and sandbox baseline committed for Claude, Codex and OpenCode, with a convention test that the keys exist",
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Docs/AgentPermissionBaselineTest.php --compact --no-coverage && /usr/bin/grep -q '^## Item 2' todo/roadmap-verification.md",
             "note": "Derived: the report's behavioural clause (a Read of .env in a fresh Claude session is refused, .env.example succeeds) is manual; its result is written once to todo/roadmap-verification.md, the form todo/platform-ops-verification.md uses."
         },
