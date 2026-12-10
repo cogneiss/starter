@@ -11,7 +11,9 @@
 /storage/pail
 /vendor
 .DS_Store
+.env
 .env.backup
+.env.production
 .phpactor.json
 .phpunit.result.cache
 Homestead.json
@@ -20,6 +22,7 @@ Homestead.yaml
 /.fleet
 /.idea
 /.nova
+/.vscode
 /.zed
 /tmp/
 
@@ -51,4 +54,3 @@ nginx.pid
 Thumbs.db
 _ide_helper.php
 /public/fonts-manifest.dev.json
-config.bat
