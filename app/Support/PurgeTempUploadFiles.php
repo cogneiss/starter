@@ -17,8 +17,9 @@ final class PurgeTempUploadFiles implements PurgesOrganizationFiles
 {
     public function purge(Organization $organization): void
     {
-        TempUpload::withoutOrganizationScope()
+        // Runs while the organization is being deleted, with none bound: bypass the policy.
+        RowSecurity::bypass(fn (): bool => TempUpload::withoutOrganizationScope()
             ->where('organization_id', $organization->id)
-            ->each(fn (TempUpload $upload): bool => Storage::disk($upload->disk)->delete($upload->path));
+            ->each(fn (TempUpload $upload): bool => Storage::disk($upload->disk)->delete($upload->path)));
     }
 }

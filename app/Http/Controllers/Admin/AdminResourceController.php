@@ -13,6 +13,8 @@ use App\Models\User;
 use App\Models\WebhookDelivery;
 use App\Resources\ResourceColumn;
 use App\Support\ResourceQuery;
+use App\Support\RowSecurity;
+use Closure;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
@@ -37,12 +39,38 @@ final readonly class AdminResourceController
 
         abort_if($resource === null, 404);
 
+        // Every admin page reads across organizations (AdminResources builds
+        // unscoped queries), so the policy is bypassed for the whole request.
         if ($this->exportsCsv($request)) {
-            $this->audit($user, $resource, $request, 'exported');
-
-            return $this->exportResource($resource, $request);
+            return RowSecurity::bypass(fn (): StreamedResponse => $this->export($resource, $user, $request));
         }
 
+        return RowSecurity::bypass(fn (): Response => $this->show($resource, $user, $request));
+    }
+
+    private function export(AdminResource $resource, User $user, Request $request): StreamedResponse
+    {
+        $this->audit($user, $resource, $request, 'exported');
+
+        $response = $this->exportResource($resource, $request);
+        $stream = $response->getCallback();
+
+        // The stream runs after index() returns, so it carries its own bypass.
+        if ($stream instanceof Closure) {
+            $response->setCallback(function () use ($stream): void {
+                RowSecurity::bypass(function () use ($stream): bool {
+                    $stream();
+
+                    return true;
+                });
+            });
+        }
+
+        return $response;
+    }
+
+    private function show(AdminResource $resource, User $user, Request $request): Response
+    {
         $this->audit($user, $resource, $request, 'viewed');
 
         $columns = $resource->columns();
@@ -134,11 +162,14 @@ final readonly class AdminResourceController
     {
         $failures = [];
 
-        foreach (WebhookDelivery::withoutOrganizationScope()
+        // Cross-organization by design, read under the admin request's bypass.
+        $deliveries = RowSecurity::bypass(fn () => WebhookDelivery::withoutOrganizationScope()
             ->whereIn('status', ['failed', 'blocked'])
             ->latest()
             ->take(10)
-            ->get() as $delivery) {
+            ->get());
+
+        foreach ($deliveries as $delivery) {
             $failures[] = [
                 'id' => $delivery->id,
                 'organization_id' => $delivery->organization_id,

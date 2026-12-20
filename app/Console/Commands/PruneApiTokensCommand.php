@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\ApiToken;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -27,13 +28,14 @@ final class PruneApiTokensCommand extends Command
     {
         $cutoff = now()->subDays(config()->integer('api.retention.tokens'));
 
-        $deleted = ApiToken::withoutOrganizationScope()
+        // Retention spans every organization, so the policy is bypassed too.
+        $deleted = RowSecurity::bypass(fn (): int => ApiToken::withoutOrganizationScope()
             ->where(function (Builder $query) use ($cutoff): void {
                 $query->where('revoked_at', '<=', $cutoff)
                     ->orWhere('expires_at', '<=', $cutoff);
             })
             ->toBase()
-            ->delete();
+            ->delete());
 
         $this->components->info(sprintf('Pruned %d retired API token(s).', $deleted));
 

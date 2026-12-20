@@ -32,6 +32,7 @@ use App\Support\OrganizationContext;
 use App\Support\OrganizationDatabaseChannel;
 use App\Support\Reporting\NullErrorReporter;
 use App\Support\Reporting\SentryErrorReporter;
+use App\Support\RowSecurity;
 use App\Support\Scanners\NullScanner;
 use App\Support\UserFriendlyExceptionRegistrar;
 use App\Webhooks\NativeHostnameResolver;
@@ -41,6 +42,9 @@ use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\ChannelManager;
+use Illuminate\Queue\Events\JobExceptionOccurred;
+use Illuminate\Queue\Events\JobFailed;
+use Illuminate\Queue\Events\JobProcessed;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
@@ -124,6 +128,14 @@ final class AppServiceProvider extends ServiceProvider
         ]);
 
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
+
+        // A worker keeps its database session between jobs, so the session's
+        // organization setting is put back to what is bound (nothing, on a
+        // worker) when a job ends. A sync job inside a request keeps its own.
+        Event::listen(
+            [JobProcessed::class, JobFailed::class, JobExceptionOccurred::class],
+            fn () => RowSecurity::sync(resolve(OrganizationContext::class)->get()),
+        );
 
         $this->configurePasswordDefaults();
 

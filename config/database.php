@@ -106,6 +106,27 @@ return [
             'sslmode' => env('DB_SSLMODE', 'prefer'),
         ],
 
+        /*
+         * The table owner, for migrations only. With DB_RLS on, the app connects
+         * as a role that owns nothing and has no BYPASSRLS; schema changes run
+         * as the owner: php artisan migrate --database=pgsql_owner
+         */
+        'pgsql_owner' => [
+            'driver' => 'pgsql',
+            'url' => env('DB_OWNER_URL'),
+            'host' => env('DB_HOST', '127.0.0.1'),
+            'port' => env('DB_PORT', '5432'),
+            'database' => env('DB_DATABASE', 'laravel'),
+            'username' => env('DB_OWNER_USERNAME', env('DB_USERNAME', 'root')),
+            'password' => env('DB_OWNER_PASSWORD', env('DB_PASSWORD', '')),
+            'charset' => env('DB_CHARSET', 'utf8'),
+            'prefix' => '',
+            'prefix_indexes' => true,
+            'search_path' => 'public',
+            'timezone' => 'UTC',
+            'sslmode' => env('DB_SSLMODE', 'prefer'),
+        ],
+
         'sqlsrv' => [
             'driver' => 'sqlsrv',
             'url' => env('DB_URL'),
@@ -121,6 +142,22 @@ return [
             // 'trust_server_certificate' => env('DB_TRUST_SERVER_CERTIFICATE', 'false'),
         ],
 
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Row-Level Security
+    |--------------------------------------------------------------------------
+    |
+    | Optional PostgreSQL defence in depth behind the organization scope. Off by
+    | default, and then nothing changes. On, the policies from the
+    | enable_row_level_security migration take effect for any role that is not
+    | the table owner, so the app must connect as such a role.
+    |
+    */
+
+    'rls' => [
+        'enabled' => (bool) env('DB_RLS', false),
     ],
 
     /*

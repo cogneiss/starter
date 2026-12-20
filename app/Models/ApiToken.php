@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Concerns\BelongsToOrganization;
+use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Database\Factories\ApiTokenFactory;
 use Illuminate\Database\Eloquent\Attributes\Table;
@@ -68,7 +69,8 @@ final class ApiToken extends PersonalAccessToken
             return null;
         }
 
-        $instance = self::withoutOrganizationScope()->find($id);
+        // No organization is bound yet, so the policy is bypassed for this lookup.
+        $instance = RowSecurity::bypass(fn (): ?self => self::withoutOrganizationScope()->find($id));
 
         if ($instance instanceof self && hash_equals($instance->token, hash('sha256', $plain))) {
             // Sanctum reads tokenable before any organization is bound, and

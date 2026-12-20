@@ -219,8 +219,9 @@
                 "T17",
                 "T18"
             ],
-            "status": "failing",
-            "command": "vendor/bin/pest tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/RowSecurityTest.php --compact --no-coverage"
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/RowSecurityTest.php --compact --no-coverage",
+            "note": "proven on merge, 0 skipped. RowSecurityTest skips unless the test DB has the starter_rls_probe NOLOGIN role granted to the test user."
         }
     ]
 }

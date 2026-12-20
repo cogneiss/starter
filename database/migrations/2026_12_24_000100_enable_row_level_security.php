@@ -1,0 +1,78 @@
+<?php
+
+declare(strict_types=1);
+
+use Illuminate\Database\Migrations\Migration;
+use Illuminate\Support\Facades\DB;
+
+return new class extends Migration
+{
+    /**
+     * PostgreSQL only. Every table with an organization_id column, found in
+     * information_schema now so a table added by an earlier migration is
+     * covered without a list here. ENABLE, not FORCE: the owner role that runs
+     * migrations is unaffected. A null organization_id never matches, so those
+     * rows are visible only under app.rls_bypass.
+     */
+    public function up(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        $expression = "organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid"
+            ." OR current_setting('app.rls_bypass', true) = 'on'";
+
+        // Table names come from information_schema, never from a request, and an
+        // identifier cannot travel as a binding; the statements are assembled
+        // here and passed in whole.
+        foreach ($this->tables() as $table) {
+            $statements = [
+                sprintf('ALTER TABLE "%s" ENABLE ROW LEVEL SECURITY', $table),
+                sprintf('DROP POLICY IF EXISTS organization_isolation ON "%s"', $table),
+                sprintf('CREATE POLICY organization_isolation ON "%s" USING (%s) WITH CHECK (%s)', $table, $expression, $expression),
+            ];
+
+            foreach ($statements as $statement) {
+                DB::statement($statement);
+            }
+        }
+    }
+
+    public function down(): void
+    {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        foreach ($this->tables() as $table) {
+            $statements = [
+                sprintf('DROP POLICY IF EXISTS organization_isolation ON "%s"', $table),
+                sprintf('ALTER TABLE "%s" DISABLE ROW LEVEL SECURITY', $table),
+            ];
+
+            foreach ($statements as $statement) {
+                DB::statement($statement);
+            }
+        }
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function tables(): array
+    {
+        /** @var list<object{table_name: string}> $rows */
+        $rows = DB::select(
+            "select c.table_name from information_schema.columns c
+             join information_schema.tables t
+               on t.table_schema = c.table_schema and t.table_name = c.table_name
+             where c.table_schema = current_schema()
+               and c.column_name = 'organization_id'
+               and t.table_type = 'BASE TABLE'
+             order by c.table_name",
+        );
+
+        return array_map(fn (object $row): string => $row->table_name, $rows);
+    }
+};

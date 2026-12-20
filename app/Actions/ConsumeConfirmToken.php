@@ -9,6 +9,7 @@ use App\Exceptions\InvalidConfirmToken;
 use App\Models\AiConfirmToken;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use App\Support\RowSecurity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Gate;
 
@@ -27,10 +28,12 @@ final readonly class ConsumeConfirmToken
     public function handle(string $token, User $user): mixed
     {
         return DB::transaction(function () use ($token, $user): mixed {
-            $confirmation = AiConfirmToken::withoutOrganizationScope()
+            // Looked up unscoped so a token from another organization reports
+            // wrongOrganization below; the policy is bypassed for the lookup only.
+            $confirmation = RowSecurity::bypass(fn (): ?AiConfirmToken => AiConfirmToken::withoutOrganizationScope()
                 ->whereKey($token)
                 ->lockForUpdate()
-                ->first();
+                ->first());
 
             if (! $confirmation instanceof AiConfirmToken) {
                 throw InvalidConfirmToken::unknown($token);

@@ -6,6 +6,7 @@ namespace App\Models;
 
 use App\Concerns\BelongsToOrganization;
 use App\Concerns\LowercasesEmail;
+use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Database\Factories\OrganizationInvitationFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -43,9 +44,9 @@ final class OrganizationInvitation extends Model
      */
     public static function findByToken(string $token): ?self
     {
-        return self::withoutOrganizationScope()
+        return RowSecurity::bypass(fn (): ?self => self::withoutOrganizationScope()
             ->where('token', hash('sha256', $token))
-            ->first();
+            ->first());
     }
 
     /**

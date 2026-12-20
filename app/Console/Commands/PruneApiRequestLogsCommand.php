@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\ApiRequestLog;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -22,10 +23,11 @@ final class PruneApiRequestLogsCommand extends Command
     {
         $cutoff = now()->subDays(config()->integer('api.retention.logs'));
 
-        $deleted = ApiRequestLog::withoutOrganizationScope()
+        // Retention spans every organization, so the policy is bypassed too.
+        $deleted = RowSecurity::bypass(fn (): int => ApiRequestLog::withoutOrganizationScope()
             ->where('created_at', '<=', $cutoff)
             ->toBase()
-            ->delete();
+            ->delete());
 
         $this->components->info(sprintf('Pruned %d API request log row(s).', $deleted));
 

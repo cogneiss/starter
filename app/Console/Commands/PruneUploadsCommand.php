@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\TempUpload;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -30,15 +31,18 @@ final class PruneUploadsCommand extends Command
     {
         $deleted = 0;
 
-        TempUpload::withoutOrganizationScope()
-            ->where('expires_at', '<=', now())
-            ->chunkById(self::CHUNK, function (Collection $uploads) use (&$deleted): void {
-                foreach ($uploads as $upload) {
-                    Storage::disk($upload->disk)->delete($upload->path);
-                    $upload->delete();
-                    $deleted++;
-                }
-            });
+        // Expiry spans every organization, so the policy is bypassed too.
+        RowSecurity::bypass(function () use (&$deleted): void {
+            TempUpload::withoutOrganizationScope()
+                ->where('expires_at', '<=', now())
+                ->chunkById(self::CHUNK, function (Collection $uploads) use (&$deleted): void {
+                    foreach ($uploads as $upload) {
+                        Storage::disk($upload->disk)->delete($upload->path);
+                        $upload->delete();
+                        $deleted++;
+                    }
+                });
+        });
 
         $this->components->info(sprintf('Pruned %d expired upload(s).', $deleted));
 

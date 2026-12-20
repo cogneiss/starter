@@ -9,6 +9,7 @@ use App\Data\AiUsageRowData;
 use App\Enums\AiAuditStatus;
 use App\Models\AiAuditLog;
 use App\Models\Organization;
+use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 
@@ -20,6 +21,13 @@ use Illuminate\Database\Query\Builder;
 final readonly class SummarizeAiUsage
 {
     public function handle(?Organization $organization, CarbonInterface $since): AiUsageData
+    {
+        // The queries below are unscoped on purpose (the console report spans
+        // organizations), so the policy is bypassed for the whole summary.
+        return RowSecurity::bypass(fn (): AiUsageData => $this->summarize($organization, $since));
+    }
+
+    private function summarize(?Organization $organization, CarbonInterface $since): AiUsageData
     {
         $totals = $this->query($organization, $since)
             ->selectRaw('count(*) as runs')

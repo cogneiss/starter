@@ -9,6 +9,7 @@ use App\Data\ApiUsageRowData;
 use App\Enums\KnownFeatures;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
+use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\RateLimiter;
@@ -22,6 +23,13 @@ use Laravel\Pennant\Feature;
 final readonly class SummarizeApiUsage
 {
     public function handle(Organization $organization, CarbonInterface $since): ApiUsageData
+    {
+        // The queries below are unscoped and narrowed to the organization by
+        // hand, so the policy is bypassed for the whole summary.
+        return RowSecurity::bypass(fn (): ApiUsageData => $this->summarize($organization, $since));
+    }
+
+    private function summarize(Organization $organization, CarbonInterface $since): ApiUsageData
     {
         $totals = $this->query($organization, $since)
             ->selectRaw('count(*) as requests')

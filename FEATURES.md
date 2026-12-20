@@ -503,6 +503,20 @@ The causer is not hashed, so the GDPR anonymisation of an author stays legal.
   queue instead of leaking from whichever job ran before.
 - Escaping the scope is possible but deliberate: `withoutOrganizationScope()`.
 
+PostgreSQL row-level security is an optional second wall behind that scope, off
+by default. `config/database.php` gains `rls.enabled` (env `DB_RLS`, default
+false) and a `pgsql_owner` connection, the table owner that runs migrations
+with `php artisan migrate --database=pgsql_owner`. The migration
+`enable_row_level_security` finds every table with an `organization_id` column
+in `information_schema` and adds an `organization_isolation` policy that
+matches the `app.organization_id` session setting, or passes when
+`app.rls_bypass` is on. With `DB_RLS=true` the app must connect as a role that
+does not own the tables and has no `BYPASSRLS`; `RowSecurity` then keeps the
+setting in step with `OrganizationContext` (including at the end of a queued
+job) and `RowSecurity::bypass()` wraps each deliberate cross-organization read.
+With nothing bound and no bypass a query returns no rows. With `DB_RLS` off,
+nothing changes.
+
 ### Authorization
 
 - **Two gates, always** — a policy _and_ a permission. The policy answers "is

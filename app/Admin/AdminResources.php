@@ -120,6 +120,7 @@ final class AdminResources
                 key: 'audit-log',
                 label: __('Audit log'),
                 model: Activity::class,
+                // Cross-organization; the query runs inside AdminResourceController's RowSecurity::bypass.
                 query: fn (): Builder => Activity::withoutOrganizationScope(),
                 searchable: ['description'],
                 sortable: ['created_at', 'event'],
@@ -156,6 +157,7 @@ final class AdminResources
                 key: 'api-tokens',
                 label: __('API tokens'),
                 model: ApiToken::class,
+                // Cross-organization; the query runs inside AdminResourceController's RowSecurity::bypass.
                 query: fn (): Builder => ApiToken::withoutOrganizationScope(),
                 searchable: ['name'],
                 sortable: ['created_at', 'name', 'last_used_at'],
@@ -177,6 +179,7 @@ final class AdminResources
                 key: 'webhook-endpoints',
                 label: __('Webhook endpoints'),
                 model: WebhookEndpoint::class,
+                // Cross-organization; the query runs inside AdminResourceController's RowSecurity::bypass.
                 query: fn (): Builder => WebhookEndpoint::withoutOrganizationScope(),
                 searchable: ['url'],
                 sortable: ['created_at', 'url', 'consecutive_failures'],

@@ -6,6 +6,7 @@ namespace App\Console\Commands;
 
 use App\Enums\AiReservationStatus;
 use App\Models\AiCreditReservation;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -20,10 +21,11 @@ final class ReleaseStaleAiReservationsCommand extends Command
      */
     public function handle(): int
     {
-        $released = AiCreditReservation::withoutOrganizationScope()
+        // Console run with nothing bound: the policy is bypassed for the sweep.
+        $released = RowSecurity::bypass(fn (): int => AiCreditReservation::withoutOrganizationScope()
             ->where('status', AiReservationStatus::Held)
             ->where('expires_at', '<=', now())
-            ->update(['status' => AiReservationStatus::Released, 'updated_at' => now()]);
+            ->update(['status' => AiReservationStatus::Released, 'updated_at' => now()]));
 
         $this->components->info(sprintf('Released %d stale AI reservations.', $released));
 

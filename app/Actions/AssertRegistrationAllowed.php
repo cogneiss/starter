@@ -10,6 +10,7 @@ use App\Exceptions\RegistrationClosedException;
 use App\Models\OrganizationInvitation;
 use App\Models\WaitlistEntry;
 use App\Support\PlatformSettings;
+use App\Support\RowSecurity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
@@ -77,10 +78,10 @@ final readonly class AssertRegistrationAllowed
     {
         // Unscoped on purpose: the person registering has no organization bound
         // yet, and an invitation from any organization admits them.
-        return OrganizationInvitation::withoutOrganizationScope()
+        return RowSecurity::bypass(fn (): bool => OrganizationInvitation::withoutOrganizationScope()
             ->where('email', $email)
             ->whereNull('accepted_at')
             ->where('expires_at', '>', now())
-            ->exists();
+            ->exists());
     }
 }

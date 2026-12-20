@@ -11,6 +11,7 @@ use App\Enums\KnownFeatures;
 use App\Models\AiAuditLog;
 use App\Models\OrganizationInvitation;
 use App\Support\AiTier;
+use App\Support\RowSecurity;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Ai\Contracts\Agent;
 use Laravel\Ai\Contracts\HasMiddleware;
@@ -46,15 +47,16 @@ final class DashboardBriefing implements Agent, HasMiddleware, OrganizationScope
     {
         return [
             'members' => $this->organization->memberships()->count(),
-            'pending_invitations' => OrganizationInvitation::withoutOrganizationScope()
+            // Unscoped and narrowed by hand: the briefing can run with no organization bound.
+            'pending_invitations' => RowSecurity::bypass(fn (): int => OrganizationInvitation::withoutOrganizationScope()
                 ->where('organization_id', $this->organization->id)
                 ->whereNull('accepted_at')
                 ->where('expires_at', '>', now())
-                ->count(),
-            'agent_runs_this_week' => AiAuditLog::withoutOrganizationScope()
+                ->count()),
+            'agent_runs_this_week' => RowSecurity::bypass(fn (): int => AiAuditLog::withoutOrganizationScope()
                 ->where('organization_id', $this->organization->id)
                 ->where('created_at', '>=', now()->subWeek())
-                ->count(),
+                ->count()),
         ];
     }
 

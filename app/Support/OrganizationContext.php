@@ -38,6 +38,7 @@ final class OrganizationContext
         $this->organization = $organization;
 
         $this->syncPermissionsTeam();
+        RowSecurity::sync($organization);
     }
 
     public function get(): ?Organization
@@ -60,6 +61,7 @@ final class OrganizationContext
         $this->organization = null;
 
         $this->syncPermissionsTeam();
+        RowSecurity::sync(null);
     }
 
     /**
@@ -77,12 +79,14 @@ final class OrganizationContext
 
         $this->organization = $organization;
         $this->syncPermissionsTeam();
+        RowSecurity::sync($organization);
 
         try {
             return $callback();
         } finally {
             $this->organization = $previous;
             $this->syncPermissionsTeam();
+            RowSecurity::sync($previous);
         }
     }
 
