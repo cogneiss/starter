@@ -57,9 +57,10 @@ final class RowSecurity
         }
 
         self::$bypassDepth++;
-        self::set('app.rls_bypass', 'on');
 
         try {
+            self::set('app.rls_bypass', 'on');
+
             return $callback();
         } finally {
             self::$bypassDepth--;
@@ -68,6 +69,33 @@ final class RowSecurity
                 self::set('app.rls_bypass', 'off');
             }
         }
+    }
+
+    /**
+     * Put both session settings back to what PHP believes: the bound
+     * organization, and bypass on only inside a {@see bypass()} call. A
+     * transaction that rolls back reverts a setting made inside it, so the
+     * database can end up disagreeing with PHP until this runs.
+     */
+    public static function resync(): void
+    {
+        if (! self::enabled()) {
+            return;
+        }
+
+        self::sync(resolve(OrganizationContext::class)->get());
+        self::set('app.rls_bypass', self::$bypassDepth > 0 ? 'on' : 'off');
+    }
+
+    /**
+     * Forget any bypass a failed job left behind, then resync. A worker keeps
+     * its process and session between jobs.
+     */
+    public static function reset(): void
+    {
+        self::$bypassDepth = 0;
+
+        self::resync();
     }
 
     private static function set(string $name, string $value): void

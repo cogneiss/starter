@@ -61,7 +61,7 @@ it('emits valid JSON', function (): void {
 
     $decoded = json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR);
 
-    expect($decoded['checks'])->toHaveCount(20)
+    expect($decoded['checks'])->toHaveCount(21)
         ->and($decoded['checks'][0])->toHaveKeys(['name', 'ok', 'fix']);
 
     // Everything but the coverage driver, which depends on how PHP was invoked.

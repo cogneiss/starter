@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Concerns\BelongsToOrganization;
+use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Database\Factories\SupportAccessGrantFactory;
 use Illuminate\Database\Eloquent\Attributes\Unguarded;
@@ -63,12 +64,12 @@ final class SupportAccessGrant extends Model
             return null;
         }
 
-        return self::withoutOrganizationScope()
+        return RowSecurity::bypass(fn (): ?self => self::withoutOrganizationScope()
             ->where('organization_id', $organizationId)
             ->whereNull('revoked_at')
             ->where('expires_at', '>', now())
             ->latest('expires_at')
-            ->first();
+            ->first());
     }
 
     public function isActive(): bool

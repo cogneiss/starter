@@ -515,8 +515,16 @@ matches the `app.organization_id` session setting, or passes when
 does not own the tables and has no `BYPASSRLS`; `RowSecurity` then keeps the
 setting in step with `OrganizationContext` (including at the end of a queued
 job) and `RowSecurity::bypass()` wraps each deliberate cross-organization read.
-With nothing bound and no bypass a query returns no rows. With `DB_RLS` off,
-nothing changes.
+With nothing bound and no bypass a query returns no rows. The policies exist
+on every PostgreSQL database whether or not `DB_RLS` is on, and the table owner
+and any `BYPASSRLS` role skip them, so with `DB_RLS` off the app must connect
+as the owner; with it on it must not. `app:doctor` fails in either wrong case.
+A null `organization_id` is a platform row on `activity_log`, `announcements`,
+`audit_chains` and `impersonation_logs` (a second `platform_rows` policy lets
+them be read and written with nothing bound), a write-only row on
+`notifications` and `agent_conversations`, and refused on `roles`. A rolled-back
+transaction and a finished queue job put the session settings back in step with
+the bound organization.
 
 ### Authorization
 

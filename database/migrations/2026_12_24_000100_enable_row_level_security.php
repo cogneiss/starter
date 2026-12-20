@@ -11,9 +11,26 @@ return new class extends Migration
      * PostgreSQL only. Every table with an organization_id column, found in
      * information_schema now so a table added by an earlier migration is
      * covered without a list here. ENABLE, not FORCE: the owner role that runs
-     * migrations is unaffected. A null organization_id never matches, so those
-     * rows are visible only under app.rls_bypass.
+     * migrations is unaffected, and so is any role with BYPASSRLS. The policies
+     * exist whether or not DB_RLS is on, so with it off the app must connect as
+     * the owner (app:doctor checks this).
+     *
+     * A null organization_id never matches organization_isolation, so those
+     * rows are visible only under app.rls_bypass, except where a second policy
+     * says what a null means:
+     *  - PLATFORM_ROWS: null is a platform row (platform audit trail, an
+     *    announcement for every organization). Readable and writable with
+     *    nothing bound.
+     *  - INSERT_ONLY_NULL: null is a row raised outside any organization (a
+     *    console notification, a conversation before an organization existed).
+     *    It can be written with nothing bound but is read only under bypass.
+     *  - Any other nullable table (roles) stays strict: nothing writes a null
+     *    there, so a null row would be a mistake, not a platform row.
      */
+    private const array PLATFORM_ROWS = ['activity_log', 'announcements', 'audit_chains', 'impersonation_logs'];
+
+    private const array INSERT_ONLY_NULL = ['agent_conversations', 'notifications'];
+
     public function up(): void
     {
         if (DB::getDriverName() !== 'pgsql') {
@@ -33,6 +50,16 @@ return new class extends Migration
                 sprintf('CREATE POLICY organization_isolation ON "%s" USING (%s) WITH CHECK (%s)', $table, $expression, $expression),
             ];
 
+            if (in_array($table, self::PLATFORM_ROWS, true)) {
+                $statements[] = sprintf('DROP POLICY IF EXISTS platform_rows ON "%s"', $table);
+                $statements[] = sprintf('CREATE POLICY platform_rows ON "%s" USING (organization_id IS NULL) WITH CHECK (organization_id IS NULL)', $table);
+            }
+
+            if (in_array($table, self::INSERT_ONLY_NULL, true)) {
+                $statements[] = sprintf('DROP POLICY IF EXISTS platform_rows ON "%s"', $table);
+                $statements[] = sprintf('CREATE POLICY platform_rows ON "%s" FOR INSERT WITH CHECK (organization_id IS NULL)', $table);
+            }
+
             foreach ($statements as $statement) {
                 DB::statement($statement);
             }
@@ -47,6 +74,7 @@ return new class extends Migration
 
         foreach ($this->tables() as $table) {
             $statements = [
+                sprintf('DROP POLICY IF EXISTS platform_rows ON "%s"', $table),
                 sprintf('DROP POLICY IF EXISTS organization_isolation ON "%s"', $table),
                 sprintf('ALTER TABLE "%s" DISABLE ROW LEVEL SECURITY', $table),
             ];

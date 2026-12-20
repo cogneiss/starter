@@ -18,7 +18,9 @@ final class PurgeOrganizationExportFiles implements PurgesOrganizationFiles
     {
         $disks = [config()->string('organizations.export_disk')];
 
-        foreach (OrganizationExport::withoutOrganizationScope()->where('organization_id', $organization->id)->get() as $export) {
+        $exports = RowSecurity::bypass(fn () => OrganizationExport::withoutOrganizationScope()->where('organization_id', $organization->id)->get());
+
+        foreach ($exports as $export) {
             $disks[] = $export->disk;
         }
 

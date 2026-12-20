@@ -220,8 +220,8 @@
                 "T18"
             ],
             "status": "passing",
-            "command": "vendor/bin/pest tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/RowSecurityTest.php --compact --no-coverage",
-            "note": "proven on merge, 0 skipped. RowSecurityTest skips unless the test DB has the starter_rls_probe NOLOGIN role granted to the test user."
+            "command": "vendor/bin/pest tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/RowSecurityTest.php tests/Feature/RowSecurityEnforcedTest.php --compact --no-coverage",
+            "note": "proven after attack-review fix, 0 skipped; RowSecurityEnforcedTest drives HTTP and writes as the probe role. Both RLS tests skip unless the test DB has the starter_rls_probe NOLOGIN role granted to the test user."
         }
     ]
 }

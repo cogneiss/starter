@@ -65,6 +65,7 @@ final class DoctorCommand extends Command
             $this->applicationKey(),
             $this->database(),
             $this->migrations($migrator),
+            $this->rowSecurityRole(),
             $this->bun(),
             $this->frontendDependencies($files),
             $this->browserTestChromium(),
@@ -187,6 +188,40 @@ final class DoctorCommand extends Command
                 "Start Postgres and create the database: herd services:start postgresql && psql postgres://127.0.0.1:5432/postgres -U postgres -c 'CREATE DATABASE %s;'. Otherwise check DB_* in .env. On the sqlite fallback: touch database/database.sqlite",
                 config()->string('database.connections.pgsql.database', 'starter'),
             ),
+        );
+    }
+
+    /**
+     * Row-level security is ENABLE, not FORCE, so a role that owns the tables or
+     * has BYPASSRLS skips every policy. With DB_RLS on that makes the second
+     * wall silently absent; with it off, a role that does not skip them sees
+     * no rows at all.
+     *
+     * @return array{name: string, ok: bool, fix: string}
+     */
+    private function rowSecurityRole(): array
+    {
+        $exempt = rescue(static fn (): ?bool => DB::connection()->getDriverName() === 'pgsql'
+            ? DB::scalar(
+                "select (r.rolsuper or r.rolbypassrls
+                    or exists (select 1 from pg_class c
+                        where c.relnamespace = current_schema()::regnamespace
+                          and c.relkind = 'r'
+                          and pg_has_role(current_user, c.relowner, 'USAGE')
+                          and exists (select 1 from pg_attribute a
+                              where a.attrelid = c.oid and a.attname = 'organization_id' and not a.attisdropped))) as exempt
+                 from pg_roles r where r.rolname = current_user",
+            ) === true
+            : null, null, report: false);
+
+        $enabled = config()->boolean('database.rls.enabled');
+
+        return $this->check(
+            'Row-level security role',
+            $exempt === null || $exempt !== $enabled,
+            $enabled
+                ? 'DB_RLS is on but this role owns the tables or has BYPASSRLS, so no policy applies. Connect as a role that owns nothing and migrate with --database=pgsql_owner (DB_OWNER_USERNAME)'
+                : 'DB_RLS is off but this role is subject to the policies, so scoped queries return nothing. Connect as the table owner, or turn DB_RLS on',
         );
     }
 

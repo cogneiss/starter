@@ -33,3 +33,28 @@ it('puts the organization_isolation policy on every table with an organization_i
     expect($tables)->not->toBeEmpty()
         ->and($tables->diff($policed)->values()->all())->toBe([]);
 })->group('pgsql');
+
+/**
+ * A nullable organization_id means something per table, and the migration says
+ * what: a platform row, a row raised outside any organization, or a mistake.
+ * A new nullable column fails here until the migration's lists decide it.
+ */
+it('decides what a null organization_id means for every nullable table', function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row-level security is PostgreSQL only.');
+    }
+
+    $nullable = collect(DB::select(
+        "select table_name from information_schema.columns
+         where table_schema = current_schema() and column_name = 'organization_id' and is_nullable = 'YES'",
+    ))->pluck('table_name')->sort()->values()->all();
+
+    $platform = collect(DB::select(
+        "select tablename from pg_policies where schemaname = current_schema() and policyname = 'platform_rows'",
+    ))->pluck('tablename')->all();
+
+    $strict = ['roles'];
+
+    expect(array_values(array_diff($nullable, $strict)))->toEqualCanonicalizing($platform)
+        ->and(array_diff($strict, $nullable))->toBe([]);
+})->group('pgsql');

@@ -39,6 +39,7 @@ use App\Webhooks\NativeHostnameResolver;
 use App\Webhooks\ResolvesHostnames;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Database\Events\TransactionRolledBack;
 use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\ChannelManager;
@@ -130,12 +131,18 @@ final class AppServiceProvider extends ServiceProvider
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
 
         // A worker keeps its database session between jobs, so the session's
-        // organization setting is put back to what is bound (nothing, on a
-        // worker) when a job ends. A sync job inside a request keeps its own.
+        // settings are put back to what is bound (nothing, on a worker) when a
+        // job ends, and a bypass the job left on is cleared. A sync job inside a
+        // request keeps its own.
         Event::listen(
             [JobProcessed::class, JobFailed::class, JobExceptionOccurred::class],
-            fn () => RowSecurity::sync(resolve(OrganizationContext::class)->get()),
+            static function (JobProcessed|JobFailed|JobExceptionOccurred $event): void {
+                $event->connectionName === 'sync' ? RowSecurity::resync() : RowSecurity::reset();
+            },
         );
+
+        // A rollback reverts the session settings made inside the transaction.
+        Event::listen(TransactionRolledBack::class, static fn () => RowSecurity::resync());
 
         $this->configurePasswordDefaults();
 
