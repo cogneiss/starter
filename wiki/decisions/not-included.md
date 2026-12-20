@@ -13,7 +13,7 @@ code_refs:
     - tests/Unit/Conventions/SchemaConventionTest.php
     - app/Concerns/LowercasesEmail.php
     - database/migrations/0001_01_01_000000_create_users_table.php
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # Not included

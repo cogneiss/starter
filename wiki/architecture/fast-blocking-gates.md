@@ -7,7 +7,7 @@ code_refs:
     - .github/workflows/nightly.yml
     - .github/workflows/mutation.yml
     - .ai/rules/ci.md
-updated: 2026-11-18
+updated: 2026-12-20
 ---
 
 # Why blocking gates stay fast and deterministic
