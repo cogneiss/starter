@@ -45,6 +45,28 @@ return [
         'level_warning' => 'Warning',
     ],
 
+    'waitlist' => [
+        'title' => 'Join the waitlist',
+        'description' => 'Registration is by admission for now. Leave your address and we will write when your spot is ready.',
+        'name' => 'Name (optional)',
+        'email' => 'Email address',
+        'submit' => 'Join the waitlist',
+        'thanks' => 'Thanks. If a spot opens up for this address, we will email you.',
+        'decided' => 'Waitlist entry updated.',
+        'closed_link' => 'Registration is by admission. Join the waitlist.',
+        'invite_only_note' => 'Registration is by invitation only.',
+        'admin_title' => 'Waitlist',
+        'nav' => 'Waitlist',
+        'all' => 'All',
+        'pending' => 'Pending',
+        'approved' => 'Approved',
+        'rejected' => 'Rejected',
+        'approve' => 'Approve',
+        'reject' => 'Reject',
+        'empty' => 'Nobody is on the waitlist.',
+        'joined' => 'Joined',
+    ],
+
     'platform_settings' => [
         'title' => 'Platform settings',
         'saved' => 'Platform settings saved.',

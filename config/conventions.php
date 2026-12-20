@@ -22,6 +22,7 @@ use App\Models\RoleTemplate;
 use App\Models\SavedSearch;
 use App\Models\SocialAccount;
 use App\Models\TempUpload;
+use App\Models\WaitlistEntry;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 
@@ -43,6 +44,7 @@ return [
         AuditChain::class => 'The head and prune anchor of one audit hash chain, read by audit:verify, never listed or linked.',
         FeatureOverride::class => 'pending resource adapter',
         PlatformSetting::class => 'A platform-wide setting read by key through PlatformSettings, edited on one admin form, never listed or linked as a record.',
+        WaitlistEntry::class => 'A platform-wide waiting-list row decided on one admin page, never listed as a resource or linked as data.',
         ImpersonationLog::class => 'Append-only audit table, never listed or linked.',
         ImportBatch::class => 'One run of an import, shown by its own progress page, never listed as a record.',
         ImportRow::class => 'A single line of an uploaded file, reached only through its batch.',

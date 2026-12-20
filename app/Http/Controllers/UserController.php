@@ -10,8 +10,10 @@ use App\Http\Requests\CreateUserRequest;
 use App\Http\Requests\DeleteUserRequest;
 use App\Models\User;
 use App\Support\FormFriction;
+use App\Support\PlatformSettings;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Validation\Rules\Password;
 use Inertia\Inertia;
@@ -19,9 +21,16 @@ use Inertia\Response;
 
 final readonly class UserController
 {
-    public function create(FormFriction $friction): Response
+    public function create(Request $request, FormFriction $friction, PlatformSettings $settings): Response
     {
+        // A waitlist approval mail links here with the address signed in. A link
+        // that was changed or has expired is refused rather than ignored, so the
+        // person learns why the form is not filled in.
+        abort_if($request->query->has('signature') && ! $request->hasValidSignature(), 403);
+
         return Inertia::render('user/create', [
+            'signupMode' => $settings->signupMode(),
+            'email' => $request->hasValidSignature() ? $request->string('email')->lower()->value() : '',
             'friction' => $friction->props(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);

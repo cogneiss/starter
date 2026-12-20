@@ -250,6 +250,14 @@ is_super_admin: boolean,
 created_at: string,
 updated_at: string,
 };
+export type WaitlistEntry = {
+id: string,
+email: string,
+name: string | null,
+status: WaitlistStatus,
+created_at: string,
+};
+export type WaitlistStatus = 'pending' | 'approved' | 'rejected';
 export type WebhookDelivery = {
 id: string,
 endpointId: string,

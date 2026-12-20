@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminHealthController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
+use App\Http\Controllers\Admin\AdminWaitlistController;
 use App\Http\Controllers\AiBlockController;
 use App\Http\Controllers\AiConfirmController;
 use App\Http\Controllers\AiDraftController;
@@ -61,6 +62,7 @@ use App\Http\Controllers\UserPasskeyController;
 use App\Http\Controllers\UserPasswordController;
 use App\Http\Controllers\UserProfileController;
 use App\Http\Controllers\UserTwoFactorAuthenticationController;
+use App\Http\Controllers\WaitlistController;
 use App\Http\Controllers\WebhookDeliveryReplayController;
 use App\Http\Middleware\EnsurePlatformAdmin;
 use Illuminate\Contracts\Routing\ResponseFactory;
@@ -353,6 +355,13 @@ Route::middleware(['guest', HandlePrecognitiveRequests::class])->group(function 
         ->middleware('friction')
         ->name('register.store');
 
+    // Waitlist...
+    Route::get('waitlist', [WaitlistController::class, 'create'])
+        ->name('waitlist.create');
+    Route::post('waitlist', [WaitlistController::class, 'store'])
+        ->middleware(['throttle:6,1', 'friction'])
+        ->name('waitlist.store');
+
     // User Password...
     Route::get('reset-password/{token}', [UserPasswordController::class, 'create'])
         ->name('password.reset');
@@ -403,6 +412,10 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
     Route::patch('admin/settings', [AdminPlatformSettingController::class, 'update'])
         ->middleware(HandlePrecognitiveRequests::class)
         ->name('admin.settings.update');
+    Route::get('admin/waitlist', [AdminWaitlistController::class, 'index'])
+        ->name('admin.waitlist.index');
+    Route::patch('admin/waitlist/{waitlistEntry}', [AdminWaitlistController::class, 'update'])
+        ->name('admin.waitlist.update');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
 

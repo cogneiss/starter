@@ -86,7 +86,7 @@
             "depends_on": [
                 "T01"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/SignupModeTest.php tests/Feature/WaitlistTest.php --compact --no-coverage"
         },
         {

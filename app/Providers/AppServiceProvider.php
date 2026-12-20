@@ -12,6 +12,7 @@ use App\Contracts\AnalyticsReporter;
 use App\Contracts\ErrorReporter;
 use App\Contracts\FileScanner;
 use App\Enums\KnownFeatures;
+use App\Exceptions\RegistrationClosedException;
 use App\Listeners\DispatchWebhookEvents;
 use App\Listeners\RecordAnalyticsEvent;
 use App\Listeners\RecordModelActivity;
@@ -32,6 +33,7 @@ use App\Support\OrganizationDatabaseChannel;
 use App\Support\Reporting\NullErrorReporter;
 use App\Support\Reporting\SentryErrorReporter;
 use App\Support\Scanners\NullScanner;
+use App\Support\UserFriendlyExceptionRegistrar;
 use App\Webhooks\NativeHostnameResolver;
 use App\Webhooks\ResolvesHostnames;
 use Illuminate\Contracts\Foundation\Application;
@@ -95,6 +97,12 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        UserFriendlyExceptionRegistrar::register(
+            RegistrationClosedException::class,
+            403,
+            'Registration is closed. Ask the team for an invitation.',
+        );
+
         Health::checks([
             DatabaseCheck::new(),
             CacheCheck::new()->name('cache'),

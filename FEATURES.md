@@ -44,6 +44,20 @@ have credentials in the environment and `LinkSocialAccount` finds or creates the
 user behind an OAuth identity. Two-factor setup is `two-factor.show`.
 
 Passwords are checked against the Have I Been Pwned range API at registration, reset and password change, and a breached one is refused with a validation error. Only the first five characters of the password's SHA-1 hash leave the server, and an unreachable API lets the password through. `config/security.php` holds the switch (`PASSWORD_UNCOMPROMISED`, on by default) and the allowed breach count.
+The signup mode set on the platform settings page decides who may create an
+account, and `app/Actions/AssertRegistrationAllowed.php` enforces it inside
+`app/Actions/CreateUser.php`, so the register form and a first social sign-in
+follow one rule. Open lets anyone in. Invite only admits an address with a
+pending invitation. Waitlist admits an address an admin approved, and a refusal
+is a 403 page that never says whether the address is invited or on the list.
+People join the list on the public waitlist page (`waitlist.create` and
+`waitlist.store`, `app/Actions/JoinWaitlist.php`), which answers the same way
+for every address and sits behind the form friction checks and a throttle.
+Platform admins approve or reject entries on the admin waitlist page
+(`admin.waitlist.index` and `admin.waitlist.update`,
+`app/Actions/DecideWaitlistEntry.php`); an approval mails a signed, expiring
+link to the register form with the address filled in, and each decision is
+audited. The entry is deleted when the person registers.
 
 ### Account settings
 

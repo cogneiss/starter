@@ -43,6 +43,7 @@ final readonly class ProtectPublicForm
         ]);
 
         return match ($request->route()?->getName()) {
+            'waitlist.store' => back()->with('status', __('ui.waitlist.thanks')),
             'magic-link.store' => back()->with('status', __('A login link will be sent if the account exists.')),
             default => redirect()->intended(route('dashboard', absolute: false)),
         };

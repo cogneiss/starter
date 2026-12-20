@@ -10,22 +10,42 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslate } from '@/lib/i18n';
 import { login } from '@/routes';
 import { store } from '@/routes/register';
+import { create as waitlist } from '@/routes/waitlist';
 
 export default function Register({
     friction,
     passwordRules,
+    signupMode,
+    email,
 }: {
     friction: Friction;
     passwordRules: string;
+    signupMode: string;
+    email: string;
 }) {
+    const t = useTranslate();
+
     return (
         <AuthLayout
             title="Create an account"
             description="Enter your details below to create your account"
         >
             <Head title="Register" />
+            {signupMode === 'waitlist' && (
+                <p className="text-center text-sm text-muted-foreground">
+                    <TextLink href={waitlist()}>
+                        {t('waitlist.closed_link')}
+                    </TextLink>
+                </p>
+            )}
+            {signupMode === 'invite_only' && (
+                <p className="text-center text-sm text-muted-foreground">
+                    {t('waitlist.invite_only_note')}
+                </p>
+            )}
             <Form
                 {...store.form()}
                 resetOnSuccess={['password', 'password_confirmation']}
@@ -61,6 +81,7 @@ export default function Register({
                                     required
                                     autoComplete="email"
                                     name="email"
+                                    defaultValue={email}
                                     placeholder="email@example.com"
                                 />
                                 <InputError message={errors.email} />

@@ -43,6 +43,28 @@ return [
         'level_warning' => 'Waarschuwing',
     ],
 
+    'waitlist' => [
+        'title' => 'Op de wachtlijst',
+        'description' => 'Registreren kan voorlopig alleen na toelating. Laat je adres achter en we mailen je zodra je plek klaar is.',
+        'name' => 'Naam (optioneel)',
+        'email' => 'E-mailadres',
+        'submit' => 'Op de wachtlijst',
+        'thanks' => 'Bedankt. Als er een plek vrijkomt voor dit adres, mailen we je.',
+        'decided' => 'Wachtlijstaanvraag bijgewerkt.',
+        'closed_link' => 'Registreren kan alleen na toelating. Meld je aan voor de wachtlijst.',
+        'invite_only_note' => 'Registreren kan alleen op uitnodiging.',
+        'admin_title' => 'Wachtlijst',
+        'nav' => 'Wachtlijst',
+        'all' => 'Alle',
+        'pending' => 'In behandeling',
+        'approved' => 'Goedgekeurd',
+        'rejected' => 'Afgewezen',
+        'approve' => 'Goedkeuren',
+        'reject' => 'Afwijzen',
+        'empty' => 'Niemand staat op de wachtlijst.',
+        'joined' => 'Aangemeld',
+    ],
+
     'platform_settings' => [
         'title' => 'Platforminstellingen',
         'saved' => 'Platforminstellingen opgeslagen.',
