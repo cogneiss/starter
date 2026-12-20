@@ -1,8 +1,10 @@
 import { Head, Link } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import AppLayout from '@/layouts/app-layout';
+import { useTranslate } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { index, pages as pageRoute } from '@/routes/admin';
+import { edit as settingsEdit } from '@/routes/admin/settings';
 import type { BreadcrumbItem } from '@/types';
 
 type HealthCheck = {
@@ -28,6 +30,8 @@ const statusTone: Record<string, string> = {
 };
 
 export default function Health({ report, pages }: Props) {
+    const t = useTranslate();
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="Admin — Health" />
@@ -51,6 +55,12 @@ export default function Health({ report, pages }: Props) {
                             {item.label}
                         </Link>
                     ))}
+                    <Link
+                        href={settingsEdit()}
+                        className="rounded-md border px-3 py-1 text-muted-foreground hover:text-foreground"
+                    >
+                        {t('platform_settings.nav')}
+                    </Link>
                 </nav>
 
                 <p className="text-sm">

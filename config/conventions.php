@@ -15,6 +15,7 @@ use App\Models\ImportBatch;
 use App\Models\ImportRow;
 use App\Models\LoginHistory;
 use App\Models\OnboardingProgress;
+use App\Models\PlatformSetting;
 use App\Models\Role;
 use App\Models\RoleTemplate;
 use App\Models\SavedSearch;
@@ -39,6 +40,7 @@ return [
         ApiRequestLog::class => 'Append-only API usage log, reported in aggregate on the usage page, never listed or linked.',
         ApiToken::class => 'A credential, not a record: shown only on its own settings page, never listed or linked as data.',
         FeatureOverride::class => 'pending resource adapter',
+        PlatformSetting::class => 'A platform-wide setting read by key through PlatformSettings, edited on one admin form, never listed or linked as a record.',
         ImpersonationLog::class => 'Append-only audit table, never listed or linked.',
         ImportBatch::class => 'One run of an import, shown by its own progress page, never listed as a record.',
         ImportRow::class => 'A single line of an uploaded file, reached only through its batch.',

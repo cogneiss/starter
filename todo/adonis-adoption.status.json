@@ -8,7 +8,7 @@
             "name": "platform settings foundation (A4/M1 prerequisite)",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/PlatformSettingsTest.php tests/Unit/Support/PlatformSettingsTest.php --compact --no-coverage"
         },
         {

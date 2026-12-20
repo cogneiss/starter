@@ -6,6 +6,7 @@ use App\Ai\Blocks\BlockCollection;
 use App\Http\Controllers\Admin\AdminAiCreditController;
 use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminHealthController;
+use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
 use App\Http\Controllers\AiBlockController;
 use App\Http\Controllers\AiConfirmController;
@@ -367,6 +368,11 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
         ->name('user-impersonation.store');
     Route::get('admin', AdminHealthController::class)
         ->name('admin.index');
+    Route::get('admin/settings', [AdminPlatformSettingController::class, 'edit'])
+        ->name('admin.settings.edit');
+    Route::patch('admin/settings', [AdminPlatformSettingController::class, 'update'])
+        ->middleware(HandlePrecognitiveRequests::class)
+        ->name('admin.settings.update');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
 

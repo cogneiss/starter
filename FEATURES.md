@@ -312,6 +312,16 @@ on `admin.ai-credits.create` and `admin.ai-credits.store`, which run
 `GrantAiCredits`. `SyncPermissions` creates any permission in the catalog that
 is missing from the database and reports the ones the catalog no longer knows.
 
+Platform settings are the switches an admin flips for the whole platform rather
+than for one organization. The admin settings page (`admin.settings.edit` and
+`admin.settings.update`, `app/Http/Controllers/Admin/AdminPlatformSettingController.php`)
+holds the signup mode (open, invite only or waitlist) and a platform-wide AI
+kill switch. `app/Actions/UpdatePlatformSettings.php` saves them and writes an
+audit entry with the old and new value for each change, and
+`app/Support/PlatformSettings.php` reads them through a 60 second cache, with
+`config/platform.php` supplying the defaults when no row exists or the database
+cannot be read.
+
 ## Developer experience
 
 ### Architecture

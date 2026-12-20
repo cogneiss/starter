@@ -167,6 +167,11 @@ authenticator: string | null,
 created_at_diff: string | null,
 last_used_at_diff: string | null,
 };
+export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch';
+export type PlatformSettings = {
+signup_mode: SignupMode,
+ai_kill_switch: boolean,
+};
 export type RecordPeek = {
 id: string,
 title: string,
@@ -216,6 +221,7 @@ label: string,
 description: string | null,
 url: string,
 };
+export type SignupMode = 'open' | 'invite_only' | 'waitlist';
 export type User = {
 id: string,
 name: string,

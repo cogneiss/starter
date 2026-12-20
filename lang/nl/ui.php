@@ -43,6 +43,19 @@ return [
         'level_warning' => 'Waarschuwing',
     ],
 
+    'platform_settings' => [
+        'title' => 'Platforminstellingen',
+        'saved' => 'Platforminstellingen opgeslagen.',
+        'signup_mode' => 'Aanmeldmodus',
+        'signup_open' => 'Open: iedereen kan zich registreren',
+        'signup_invite_only' => 'Alleen op uitnodiging: een openstaande uitnodiging is vereist',
+        'signup_waitlist' => 'Wachtlijst: mensen komen op een wachtlijst tot ze worden toegelaten',
+        'ai_kill_switch' => 'AI platformbreed uitgeschakeld',
+        'ai_kill_switch_help' => 'Zet de AI-laag voor elke organisatie uit totdat dit weer wordt aangezet.',
+        'save' => 'Instellingen opslaan',
+        'nav' => 'Instellingen',
+    ],
+
     'credits' => [
         'starter' => 'Startkrediet',
         'grant_title' => 'AI-krediet toekennen',

@@ -9,6 +9,7 @@ import { cn } from '@/lib/utils';
 import { index, pages as pageRoute } from '@/routes/admin';
 import { create as grantCredit } from '@/routes/admin/ai-credits';
 import { create, edit } from '@/routes/admin/announcements';
+import { edit as settingsEdit } from '@/routes/admin/settings';
 import type { AdminRow, BreadcrumbItem, TypedResourceList } from '@/types';
 
 type ColumnHeader = {
@@ -111,6 +112,12 @@ export default function Index({
                             {item.label}
                         </Link>
                     ))}
+                    <Link
+                        href={settingsEdit()}
+                        className="rounded-md border px-3 py-1 text-muted-foreground hover:text-foreground"
+                    >
+                        {t('platform_settings.nav')}
+                    </Link>
                 </nav>
 
                 {announcements && (

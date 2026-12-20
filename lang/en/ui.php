@@ -45,6 +45,19 @@ return [
         'level_warning' => 'Warning',
     ],
 
+    'platform_settings' => [
+        'title' => 'Platform settings',
+        'saved' => 'Platform settings saved.',
+        'signup_mode' => 'Signup mode',
+        'signup_open' => 'Open: anyone can register',
+        'signup_invite_only' => 'Invite only: a pending invitation is required',
+        'signup_waitlist' => 'Waitlist: people join a waiting list until admitted',
+        'ai_kill_switch' => 'AI disabled platform-wide',
+        'ai_kill_switch_help' => 'Turns the AI layer off for every organization until switched back.',
+        'save' => 'Save settings',
+        'nav' => 'Settings',
+    ],
+
     'credits' => [
         'starter' => 'Starter credit',
         'grant_title' => 'Grant AI credit',
