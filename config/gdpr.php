@@ -21,6 +21,7 @@ return [
         'announcement_dismissals',
         'ai_audit_logs',
         'ai_confirm_tokens',
+        'ai_credit_reservations',
         'ai_memories',
         'import_batches',
         'login_histories',

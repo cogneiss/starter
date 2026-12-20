@@ -38,6 +38,7 @@ use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationExportController;
+use App\Http\Controllers\OrganizationExportDownloadController;
 use App\Http\Controllers\OrganizationInvitationAcceptanceController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationLeaveController;
@@ -206,7 +207,7 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::post('settings/organization/exports', [OrganizationExportController::class, 'store'])
             ->middleware('not-impersonating')
             ->name('organization-export.store');
-        Route::get('settings/organization/exports/{export}/download', [OrganizationExportController::class, 'download'])
+        Route::get('settings/organization/exports/{export}/download', OrganizationExportDownloadController::class)
             ->middleware('signed')
             ->name('organization-export.download');
 

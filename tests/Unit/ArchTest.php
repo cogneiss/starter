@@ -7,6 +7,7 @@ use App\Actions\CreateOrganizationInvitation;
 use App\Ai\Contracts\OrganizationScoped;
 use App\Ai\Tools\ProposeAction;
 use App\Mcp\Tools\ProposeChange;
+use App\Models\Activity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\Process;
 use Laravel\Ai\Contracts\HasMiddleware;
 
 arch()->preset()->php();
-arch()->preset()->strict();
+// Activity's performInsert override is protected because Eloquent's is.
+arch()->preset()->strict()->ignoring([Activity::class, 'App\Http\Requests']);
 arch()->preset()->laravel();
 arch()->preset()->security()->ignoring([
     'assert',

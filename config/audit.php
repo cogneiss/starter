@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\AiAuditLog;
 use App\Models\AiConfirmToken;
 use App\Models\AiCreditLedgerEntry;
+use App\Models\AiCreditReservation;
 use App\Models\AiDocument;
 use App\Models\Announcement;
 use App\Models\ApiRequestLog;
@@ -12,6 +13,7 @@ use App\Models\ApiToken;
 use App\Models\FeatureOverride;
 use App\Models\ImportBatch;
 use App\Models\OnboardingProgress;
+use App\Models\OrganizationExport;
 use App\Models\OrganizationInvitation;
 use App\Models\SavedSearch;
 use App\Models\SupportAccessGrant;
@@ -31,11 +33,13 @@ return [
         AiAuditLog::class,
         AiConfirmToken::class,
         AiCreditLedgerEntry::class,
+        AiCreditReservation::class,
         AiDocument::class,
         ApiRequestLog::class,
         ApiToken::class,
         ImportBatch::class,
         OnboardingProgress::class,
+        OrganizationExport::class,
         OrganizationInvitation::class,
         SavedSearch::class,
         SupportAccessGrant::class,
