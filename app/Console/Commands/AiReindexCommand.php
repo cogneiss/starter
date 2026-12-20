@@ -9,6 +9,7 @@ use App\Jobs\IndexAiDocument;
 use App\Models\Organization;
 use App\Resources\IndexesKnowledge;
 use App\Resources\ResourceRegistry;
+use App\Support\AiAvailability;
 use App\Support\OrganizationContext;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
@@ -26,6 +27,12 @@ final class AiReindexCommand extends Command
 {
     public function handle(ResourceRegistry $registry, OrganizationContext $context): int
     {
+        if (AiAvailability::killed()) {
+            $this->components->error('AI is turned off for the platform; nothing was queued.');
+
+            return self::FAILURE;
+        }
+
         $key = $this->argument('resource');
 
         try {

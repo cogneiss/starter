@@ -6,6 +6,7 @@ namespace App\Resources;
 
 use App\Jobs\IndexAiDocument;
 use App\Jobs\RemoveAiDocuments;
+use App\Support\AiAvailability;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Database\Eloquent\Model;
 
@@ -27,6 +28,10 @@ final readonly class SyncKnowledgeIndex
 
     public function saved(Model $record): void
     {
+        if (AiAvailability::killed()) {
+            return;
+        }
+
         $resource = $this->registry->forModel($record);
         assert($resource instanceof IndexesKnowledge);
 

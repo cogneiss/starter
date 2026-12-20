@@ -28,9 +28,13 @@ final readonly class UserController
         // person learns why the form is not filled in.
         abort_if($request->query->has('signature') && ! $request->hasValidSignature(), 403);
 
+        $signed = $request->hasValidSignature();
+
         return Inertia::render('user/create', [
             'signupMode' => $settings->signupMode(),
-            'email' => $request->hasValidSignature() ? $request->string('email')->lower()->value() : '',
+            'email' => $signed ? $request->string('email')->lower()->value() : '',
+            'expires' => $signed ? $request->string('expires')->value() : '',
+            'signature' => $signed ? $request->string('signature')->value() : '',
             'friction' => $friction->props(),
             'passwordRules' => Password::defaults()->toPasswordRulesString(),
         ]);
@@ -44,6 +48,7 @@ final readonly class UserController
         $user = $action->handle(
             $attributes,
             $request->string('password')->value(),
+            ['expires' => $request->input('expires'), 'signature' => $request->input('signature')],
         );
 
         Auth::login($user);

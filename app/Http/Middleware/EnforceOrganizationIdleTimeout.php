@@ -46,8 +46,23 @@ final readonly class EnforceOrganizationIdleTimeout
             return to_route('login')->with('status', __('You were signed out after being idle for too long.'));
         }
 
-        $session->put($key, now()->getTimestamp());
+        if (! $this->isBackgroundTraffic($request)) {
+            $session->put($key, now()->getTimestamp());
+        }
 
         return $next($request);
+    }
+
+    /**
+     * Requests the page makes by itself (a broadcast-triggered partial reload,
+     * the channel authorization call) say nothing about the member being
+     * there, so they must not keep an unattended tab alive. They are still
+     * refused once the session has idled out.
+     */
+    private function isBackgroundTraffic(Request $request): bool
+    {
+        return $request->is('broadcasting/auth')
+            || $request->headers->has('X-Inertia-Partial-Data')
+            || $request->headers->has('X-Inertia-Partial-Component');
     }
 }

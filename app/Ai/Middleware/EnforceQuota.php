@@ -9,6 +9,7 @@ use App\Actions\SettleAiReservation;
 use App\Ai\Contracts\OrganizationScoped;
 use App\Enums\AiAuditStatus;
 use App\Enums\AiReservationStatus;
+use App\Exceptions\AiPlatformDisabledException;
 use App\Exceptions\AiQuotaExceededException;
 use App\Models\AiAuditLog;
 use App\Support\AiAvailability;
@@ -50,7 +51,9 @@ final readonly class EnforceQuota
         return $this->context->runAs($agent->organization, function () use ($agent, $step, $next): mixed {
             $runId = $step->invocationId ?? (string) Str::uuid();
 
-            $reason = AiAvailability::killed()
+            $killed = AiAvailability::killed();
+
+            $reason = $killed
                 ? Lang::string('ui.ai_budget.platform_disabled')
                 : $this->reservations->handle($agent->organization, $agent->user, $runId);
 
@@ -62,7 +65,7 @@ final readonly class EnforceQuota
                     'blocked_reason' => $reason,
                 ]);
 
-                throw new AiQuotaExceededException($reason);
+                throw $killed ? new AiPlatformDisabledException($reason) : new AiQuotaExceededException($reason);
             }
 
             try {

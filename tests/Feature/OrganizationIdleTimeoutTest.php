@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\Date;
+use Inertia\Inertia;
 
 /**
  * Idle members are signed out of the web app after the organization's minutes.
@@ -46,6 +47,53 @@ it('signs a member out after the idle minutes and sends them to login', function
         ->assertSessionHas('status');
 
     $this->assertGuest();
+});
+
+it('does not count an Inertia partial reload as activity, yet still blocks it once idle', function (): void {
+    $this->freezeTime();
+
+    $this->actingAs($this->owner)->get(route('organization.edit'))->assertOk();
+
+    $partial = [
+        'X-Inertia' => 'true',
+        'X-Inertia-Version' => (string) Inertia::getVersion(),
+        'X-Inertia-Partial-Component' => 'organization/edit',
+        'X-Inertia-Partial-Data' => 'notifications',
+    ];
+
+    $this->travel(9)->minutes();
+
+    $this->withHeaders($partial)->get(route('organization.edit'))->assertOk();
+
+    $this->travel(2)->minutes();
+
+    $this->withHeaders($partial)->get(route('organization.edit'))->assertRedirectToRoute('login');
+
+    $this->assertGuest();
+});
+
+it('does not count the broadcasting auth call as activity', function (): void {
+    $this->freezeTime();
+
+    $this->actingAs($this->owner)->get(route('organization.edit'))->assertOk();
+
+    $this->travel(9)->minutes();
+
+    $this->post('/broadcasting/auth', ['channel_name' => 'private-nothing', 'socket_id' => '1.1']);
+
+    $this->travel(2)->minutes();
+
+    $this->get(route('organization.edit'))->assertRedirectToRoute('login');
+});
+
+it('blocks the broadcasting auth call once the session has idled out', function (): void {
+    $this->freezeTime();
+
+    $this->actingAs($this->owner)->get(route('organization.edit'))->assertOk();
+
+    $this->travel(11)->minutes();
+
+    $this->post('/broadcasting/auth', ['channel_name' => 'private-nothing', 'socket_id' => '1.1'])->assertRedirectToRoute('login');
 });
 
 it('does nothing when the organization sets no timeout', function (): void {

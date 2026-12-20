@@ -10,6 +10,8 @@ use App\Exceptions\RegistrationClosedException;
 use App\Models\OrganizationInvitation;
 use App\Models\WaitlistEntry;
 use App\Support\PlatformSettings;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\URL;
 use Illuminate\Support\Str;
 
 /**
@@ -22,9 +24,18 @@ final readonly class AssertRegistrationAllowed
     public function __construct(private PlatformSettings $settings) {}
 
     /**
+     * In waitlist mode an approved entry is not enough on its own: anybody can
+     * type an approved address, so the register form must also carry the signed
+     * link that was mailed to it. A provider that vouches for the address
+     * (`$emailVerified`, the OAuth path) proves ownership the same way. A
+     * missing or wrong proof fails exactly like an unknown address, so the
+     * response never says which addresses are approved.
+     *
+     * @param  array{expires?: mixed, signature?: mixed}  $signedLink
+     *
      * @throws RegistrationClosedException
      */
-    public function handle(string $email): void
+    public function handle(string $email, array $signedLink = [], bool $emailVerified = false): void
     {
         $email = Str::lower($email);
 
@@ -34,10 +45,32 @@ final readonly class AssertRegistrationAllowed
             SignupMode::Waitlist => WaitlistEntry::query()
                 ->where('email', $email)
                 ->where('status', WaitlistStatus::Approved)
-                ->exists(),
+                ->exists() && ($emailVerified || $this->hasValidApprovalLink($email, $signedLink)),
         };
 
         throw_unless($allowed, RegistrationClosedException::class, 'Registration is closed.');
+    }
+
+    /**
+     * Rebuilds the mailed URL for this address and checks its signature and
+     * expiry, so a link signed for another address never admits this one.
+     *
+     * @param  array{expires?: mixed, signature?: mixed}  $signedLink
+     */
+    private function hasValidApprovalLink(string $email, array $signedLink): bool
+    {
+        $expires = $signedLink['expires'] ?? null;
+        $signature = $signedLink['signature'] ?? null;
+
+        if (! is_scalar($expires) || ! is_string($signature)) {
+            return false;
+        }
+
+        return URL::hasValidSignature(Request::create(route('register', [
+            'email' => $email,
+            'expires' => $expires,
+            'signature' => $signature,
+        ])));
     }
 
     private function hasPendingInvitation(string $email): bool

@@ -8,6 +8,7 @@ use App\Contracts\OrganizationAware;
 use App\Models\AiDocument;
 use App\Queue\Middleware\WithOrganizationContext;
 use App\Resources\IndexesKnowledge;
+use App\Support\AiAvailability;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Foundation\Queue\Queueable;
@@ -73,6 +74,12 @@ final class IndexAiDocument implements OrganizationAware, ShouldQueue
 
     public function handle(): void
     {
+        // The switch means no provider call, embeddings included. The corpus
+        // is rebuilt with ai:reindex once the switch is off again.
+        if (AiAvailability::killed()) {
+            return;
+        }
+
         $chunks = $this->chunk($this->content);
 
         // Re-indexing replaces: a source that changed must not leave the old

@@ -10,6 +10,7 @@ use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Support\PlatformSettings;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\URL;
 use Laravel\Socialite\Facades\Socialite;
 use Laravel\Socialite\Two\User as SocialiteUser;
 
@@ -26,6 +27,32 @@ function registerAs(string $email)
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+    ]);
+}
+
+/**
+ * Registers the way the approval mail's link does: the signed query values ride
+ * along as hidden fields.
+ *
+ * @return array{expires: string, signature: string}
+ */
+function approvalLink(string $signedFor, ?DateTimeInterface $expiresAt = null): array
+{
+    $url = URL::temporarySignedRoute('register', $expiresAt ?? now()->addDays(7), ['email' => $signedFor]);
+    parse_str((string) parse_url($url, PHP_URL_QUERY), $query);
+
+    return ['expires' => (string) $query['expires'], 'signature' => (string) $query['signature']];
+}
+
+function registerWithLink(string $email, array $link)
+{
+    return test()->post(route('register.store'), [
+        '_friction' => frictionToken(),
+        'name' => 'Test User',
+        'email' => $email,
+        'password' => 'password1234',
+        'password_confirmation' => 'password1234',
+        ...$link,
     ]);
 }
 
@@ -94,11 +121,57 @@ it('admits only an approved entry in waitlist mode and removes the entry on regi
     registerAs('rejected@example.com')->assertForbidden();
     registerAs('stranger@example.com')->assertForbidden();
 
+    registerAs('approved@example.com')->assertForbidden();
+
     auth()->logout();
-    registerAs('approved@example.com')->assertRedirectToRoute('dashboard');
+    registerWithLink('approved@example.com', approvalLink('approved@example.com'))->assertRedirectToRoute('dashboard');
 
     expect(WaitlistEntry::query()->where('email', 'approved@example.com')->exists())->toBeFalse()
         ->and(WaitlistEntry::query()->count())->toBe(2);
+});
+
+it('does not let an approved address register without the mailed link, and keeps the entry', function (): void {
+    setSignupMode(SignupMode::Waitlist);
+    WaitlistEntry::factory()->approved()->create(['email' => 'victim@example.com']);
+
+    $squat = registerAs('victim@example.com');
+    $unknown = registerAs('nobody@example.com');
+
+    $squat->assertForbidden();
+    expect($squat->inertiaProps('message'))->toBe($unknown->inertiaProps('message'))
+        ->and(User::query()->where('email', 'victim@example.com')->exists())->toBeFalse()
+        ->and(WaitlistEntry::query()->where('email', 'victim@example.com')->exists())->toBeTrue();
+});
+
+it('refuses a link signed for another address or an expired one, like an unknown address', function (): void {
+    setSignupMode(SignupMode::Waitlist);
+    WaitlistEntry::factory()->approved()->create(['email' => 'victim@example.com']);
+    WaitlistEntry::factory()->approved()->create(['email' => 'mine@example.com']);
+
+    registerWithLink('victim@example.com', approvalLink('mine@example.com'))->assertForbidden();
+    registerWithLink('victim@example.com', approvalLink('victim@example.com', now()->subMinute()))->assertForbidden();
+    registerWithLink('victim@example.com', ['expires' => '9999999999', 'signature' => 'forged'])->assertForbidden();
+
+    expect(User::query()->where('email', 'victim@example.com')->exists())->toBeFalse();
+});
+
+it('does not accept a valid link for an address that is not approved', function (): void {
+    setSignupMode(SignupMode::Waitlist);
+    WaitlistEntry::factory()->create(['email' => 'pending@example.com']);
+
+    registerWithLink('pending@example.com', approvalLink('pending@example.com'))->assertForbidden();
+});
+
+it('hands the signed values to the register form so they are posted back', function (): void {
+    setSignupMode(SignupMode::Waitlist);
+    $link = approvalLink('victim@example.com');
+
+    $this->get(route('register', ['email' => 'victim@example.com', ...$link]))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('email', 'victim@example.com')
+            ->where('expires', $link['expires'])
+            ->where('signature', $link['signature']));
 });
 
 it('says the same thing whether or not the address is on a list', function (): void {

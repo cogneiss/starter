@@ -20,11 +20,15 @@ export default function Register({
     passwordRules,
     signupMode,
     email,
+    expires,
+    signature,
 }: {
     friction: Friction;
     passwordRules: string;
     signupMode: string;
     email: string;
+    expires: string;
+    signature: string;
 }) {
     const t = useTranslate();
 
@@ -55,6 +59,20 @@ export default function Register({
                 {({ processing, errors }) => (
                     <>
                         <FormFrictionFields friction={friction} />
+                        {signature !== '' && (
+                            <>
+                                <input
+                                    type="hidden"
+                                    name="expires"
+                                    value={expires}
+                                />
+                                <input
+                                    type="hidden"
+                                    name="signature"
+                                    value={signature}
+                                />
+                            </>
+                        )}
                         <div className="grid gap-6">
                             <div className="grid gap-2">
                                 <Label htmlFor="name">Name</Label>

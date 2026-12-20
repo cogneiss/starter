@@ -2,11 +2,13 @@
 
 declare(strict_types=1);
 
+use App\Enums\PlatformSettingKey;
 use App\Jobs\IndexAiDocument;
 use App\Models\Organization;
 use App\Models\SavedSearch;
 use App\Models\User;
 use App\Resources\ResourceRegistry;
+use App\Support\PlatformSettings;
 use Illuminate\Support\Facades\Queue;
 
 beforeEach(function (): void {
@@ -44,6 +46,21 @@ it('refuses a resource that has not opted in, and one that does not exist', func
     $this->artisan('ai:reindex', ['resource' => 'nope'])
         ->expectsOutputToContain('No resource adapter')
         ->assertFailed();
+
+    Queue::assertNothingPushed();
+});
+
+it('queues nothing while the AI kill switch is on', function (): void {
+    app()->instance(ResourceRegistry::class, new ResourceRegistry(
+        directory: base_path('tests/Fixtures/Knowledge'),
+        namespace: 'Tests\\Fixtures\\Knowledge\\',
+    ));
+
+    SavedSearch::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->user->id]);
+
+    resolve(PlatformSettings::class)->set(PlatformSettingKey::AiKillSwitch, true);
+
+    $this->artisan('ai:reindex', ['resource' => 'saved-searches'])->assertFailed();
 
     Queue::assertNothingPushed();
 });

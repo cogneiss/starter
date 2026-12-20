@@ -51,7 +51,7 @@ final readonly class LinkSocialAccount
                 'name' => $identity->getName() ?? $email,
                 'email' => $email,
                 'email_verified_at' => now(),
-            ], Str::password(32));
+            ], Str::password(32), emailVerified: true);
 
             SocialAccount::query()->create([
                 'user_id' => $user->id,

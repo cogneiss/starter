@@ -4,7 +4,7 @@ declare(strict_types=1);
 
 use App\Enums\AiAuditStatus;
 use App\Enums\PlatformSettingKey;
-use App\Exceptions\AiQuotaExceededException;
+use App\Exceptions\AiPlatformDisabledException;
 use App\Mcp\Servers\StarterAiServer;
 use App\Mcp\Tools\ListRecords;
 use App\Models\AiAuditLog;
@@ -34,7 +34,7 @@ it('refuses every run with a blocked audit row and no provider call when the swi
     KernelFixtureAgent::fake(['Never sent.'])->preventStrayPrompts();
 
     expect(fn (): mixed => new KernelFixtureAgent($user, $organization)->prompt('Say hello.'))
-        ->toThrow(AiQuotaExceededException::class, 'AI is turned off for the platform');
+        ->toThrow(AiPlatformDisabledException::class, 'AI is turned off for the platform');
 
     resolve(OrganizationContext::class)->set($organization);
 
@@ -44,6 +44,16 @@ it('refuses every run with a blocked audit row and no provider call when the swi
         ->and($log->blocked_reason)->toBe('AI is turned off for the platform.');
 
     $this->assertDatabaseCount('ai_credit_reservations', 0);
+});
+
+it('answers a killed platform with 503, not a quota 429', function (): void {
+    $response = new AiPlatformDisabledException('AI is turned off for the platform.')->render(request());
+
+    expect($response->getStatusCode())->toBe(503)
+        ->and($response->getData(true))->toBe([
+            'error' => 'ai_platform_disabled',
+            'message' => 'AI is turned off for the platform.',
+        ]);
 });
 
 it('lets runs through again once the switch is off', function (): void {

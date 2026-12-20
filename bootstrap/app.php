@@ -26,7 +26,6 @@ use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Middleware\AddLinkHeadersForPreloadedAssets;
-use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Http\Request;
 use Illuminate\Routing\Middleware\SubstituteBindings;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -45,16 +44,6 @@ return Application::configure(basePath: dirname(__DIR__))
             // the database is down, and the web group's session store is the
             // database.
             Route::get('health', HealthController::class)->name('health');
-
-            // Without this the address is the load balancer's, and an
-            // organization's IP allowlist would compare against the wrong one.
-            // Set here because config is not loaded when the middleware
-            // closure runs.
-            $trustedProxies = config('security.trusted_proxies');
-
-            if (is_string($trustedProxies) && $trustedProxies !== '') {
-                TrustProxies::at($trustedProxies === '*' ? '*' : explode(',', $trustedProxies));
-            }
         },
     )
     ->withBroadcasting(

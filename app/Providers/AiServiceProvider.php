@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Providers;
 
+use App\Exceptions\AiPlatformDisabledException;
 use App\Exceptions\AiQuotaExceededException;
 use App\Exceptions\BlockedEgressException;
 use App\Support\AiAvailability;
@@ -37,6 +38,12 @@ final class AiServiceProvider extends ServiceProvider
             AiQuotaExceededException::class,
             429,
             'This organization has used its AI allowance for now. It resets shortly.',
+        );
+
+        UserFriendlyExceptionRegistrar::register(
+            AiPlatformDisabledException::class,
+            503,
+            'AI is turned off for the platform right now.',
         );
 
         UserFriendlyExceptionRegistrar::register(

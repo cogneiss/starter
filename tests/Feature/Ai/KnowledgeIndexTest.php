@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\PlatformSettingKey;
 use App\Jobs\IndexAiDocument;
 use App\Jobs\RemoveAiDocuments;
 use App\Models\AiDocument;
@@ -12,6 +13,7 @@ use App\Resources\IndexesKnowledge;
 use App\Resources\ResourceRegistry;
 use App\Resources\SyncKnowledgeIndex;
 use App\Support\OrganizationContext;
+use App\Support\PlatformSettings;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Queue;
 use Laravel\Ai\Embeddings;
@@ -139,4 +141,25 @@ it('keeps the shipped resources out of the knowledge corpus', function (): void 
     foreach (new ResourceRegistry()->all() as $resource) {
         expect($resource)->not->toBeInstanceOf(IndexesKnowledge::class);
     }
+});
+
+it('makes no embeddings call and queues nothing while the AI kill switch is on', function (): void {
+    optIn();
+
+    resolve(PlatformSettings::class)->set(PlatformSettingKey::AiKillSwitch, true);
+
+    $calls = 0;
+    Embeddings::fake(function (EmbeddingsPrompt $prompt) use (&$calls): array {
+        $calls++;
+
+        return array_map(fn (): array => Embeddings::fakeEmbedding(1536), $prompt->inputs);
+    });
+
+    SavedSearch::factory()->create(['organization_id' => $this->organization->id, 'user_id' => $this->user->id]);
+
+    Queue::assertNothingPushed();
+
+    asOrganization($this->organization, fn () => new IndexAiDocument($this->organization->id, 'note', '1', 'Handbook', 'secret text')->handle());
+
+    expect($calls)->toBe(0);
 });

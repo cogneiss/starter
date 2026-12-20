@@ -39,6 +39,7 @@ use App\Webhooks\ResolvesHostnames;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Http\Client\Factory as HttpFactory;
+use Illuminate\Http\Middleware\TrustProxies;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -97,6 +98,16 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Set here, not in the routing callback in bootstrap/app.php: Laravel
+        // skips that callback when routes are cached, which is how production
+        // runs. Without it the address is the load balancer's, and an
+        // organization's IP allowlist would compare against the wrong one.
+        $trustedProxies = config('security.trusted_proxies');
+
+        if (is_string($trustedProxies) && $trustedProxies !== '') {
+            TrustProxies::at($trustedProxies === '*' ? '*' : explode(',', $trustedProxies));
+        }
+
         UserFriendlyExceptionRegistrar::register(
             RegistrationClosedException::class,
             403,
