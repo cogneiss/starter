@@ -141,7 +141,7 @@ return [
                 'resources/js/components/ai/blocks/FormBlock.tsx',
             ],
             'composer' => ['laravel/ai', 'pestphp/pest-plugin-evals'],
-            'env' => ['FEATURE_AI_BRIEFING_ENABLED', 'AI_DEFAULT_PROVIDER', 'AI_MODEL_CHEAP', 'AI_MODEL_SMART', 'AI_MODEL_CHEAP_FAILOVER', 'AI_MODEL_SMART_FAILOVER', 'AI_FAKE', 'AI_QUOTA_USER_HOUR', 'AI_QUOTA_ORG_DAY', 'AI_BUDGET_ORG_MONTH', 'AI_EGRESS_ALLOWLIST', 'AI_DENIED_TOPICS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY'],
+            'env' => ['FEATURE_AI_BRIEFING_ENABLED', 'AI_DEFAULT_PROVIDER', 'AI_MODEL_CHEAP', 'AI_MODEL_SMART', 'AI_MODEL_CHEAP_FAILOVER', 'AI_MODEL_SMART_FAILOVER', 'AI_FAKE', 'AI_QUOTA_USER_HOUR', 'AI_QUOTA_ORG_DAY', 'AI_BUDGET_ORG_MONTH', 'AI_MCP_REMOTE', 'AI_EGRESS_ALLOWLIST', 'AI_DENIED_TOPICS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY'],
             'edit' => [
                 'bootstrap/providers.php' => [
                     ['    '.AiServiceProvider::class."::class,\n"],

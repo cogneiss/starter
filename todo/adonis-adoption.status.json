@@ -150,7 +150,7 @@
                 "T10",
                 "T13"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Mcp/RemoteMcpEndpointTest.php tests/Feature/Mcp/McpProtocolTest.php --compact --no-coverage"
         },
         {

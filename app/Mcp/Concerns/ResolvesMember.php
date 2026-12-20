@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Mcp\Concerns;
 
 use App\Ai\Tools\Concerns\AuthorizesToolCall;
+use App\Models\ApiToken;
 use App\Models\Organization;
 use App\Models\User;
+use App\Resources\ResourceRegistry;
 use App\Support\AiAvailability;
 use App\Support\OrganizationContext;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -37,11 +39,38 @@ trait ResolvesMember
 
         throw_unless($user instanceof User, AuthenticationException::class, 'This server answers a signed-in member only. Over stdio, set STARTER_MCP_USER to the email of your account.');
 
+        $pinned = resolve(OrganizationContext::class)->get();
+
+        if ($pinned instanceof Organization) {
+            throw_unless($user->belongsToOrganization($pinned), AuthorizationException::class, "This member has no active membership in the token's organization.");
+
+            return [$user, $pinned];
+        }
+
         $organization = $user->currentOrganization;
 
         throw_unless($organization instanceof Organization, AuthorizationException::class, 'This member has no current organization to work in.');
 
         return [$user, $organization];
+    }
+
+    /**
+     * The resource keys this caller may read. Over stdio, and for a caller with
+     * no API token, that is every registered resource; a token holds only the
+     * `read:<key>` abilities it was created with, so any other key does not
+     * exist as far as it can tell.
+     *
+     * @return list<string>
+     */
+    protected function readableKeys(mixed $user): array
+    {
+        $keys = resolve(ResourceRegistry::class)->keys();
+
+        if (! $user instanceof User || ! $user->currentAccessToken() instanceof ApiToken) {
+            return $keys;
+        }
+
+        return array_values(array_filter($keys, static fn (string $key): bool => $user->tokenCan('read:'.$key)));
     }
 
     /**

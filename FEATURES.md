@@ -231,6 +231,21 @@ list is `organization-export.index`, the signed 30-minute download is
 (`export_retention_days` in `config/organizations.php`), when
 `organizations:prune-exports` deletes it. The `organization.export`
 permission belongs to the owner role only.
+An organization can lock itself to a network and end idle sessions. An owner
+opens `organization-security.edit` and saves on `organization-security.update`
+(`UpdateOrganizationSecurity`) a list of up to 50 IPv4 or IPv6 addresses or
+CIDR ranges, each with an optional label, and an optional idle timeout in
+minutes, bounded by `idle_timeout_bounds` in `config/organizations.php`.
+`EnforceOrganizationNetworkPolicy` refuses requests from outside the list with
+a 403 on the web, on `/api/v1` and, with no exemption for super-admins, during
+impersonation; logout, the organization switch, organization creation and the
+profile, password, two-factor, passkey and email-verification routes stay
+reachable so no one is locked out of their account. Saving a list that leaves
+out the saver's own address is refused unless they confirm with their password.
+`EnforceOrganizationIdleTimeout` signs a member out of the web app after the
+idle minutes, capped by the session lifetime. Set `TRUSTED_PROXIES` when the app
+runs behind a load balancer so the address checked is the visitor's. The audit
+log records a count of ranges, never the ranges.
 
 ### Pages
 
@@ -850,6 +865,7 @@ two prompts (`InspectRecord`, `SummarizeResource`) and one resource
 tools delegate to the AI tools rather than reimplementing their checks. It ships disabled in `.mcp.json`.
 
 **Proposals inbox.** Every proposal an agent or a form block raises waits as a confirm token, and the inbox at `ai-proposal.index` lists them, filtered by status (pending, confirmed or expired, derived from the token's own columns). A member sees the proposals addressed to them; an owner or admin with `ai.view` sees the organization's, through `AiConfirmTokenPolicy::viewAll`. `ai-proposal.show` opens one proposal and links it to the audit rows of the agent run that raised it. The run id comes from `CurrentAiRun`, which `RecordAudit` binds for the run and `CreateConfirmToken` stores in the new `run_id` column of `ai_confirm_tokens`; a proposal from a form block has none. The inbox only reads: confirming is still the existing `ai-confirm.store` route, and only the addressee can use it. A proposal of another organization is a 404. No new config key or Action class was added.
+**Remote MCP endpoint.** With `AI_MCP_REMOTE` on (default off, `config/ai.php`), `routes/ai.php` also serves the same server at `POST /mcp` to API tokens. A token needs the new `mcp:use` ability, is pinned to its own organization, passes the organization's IP allowlist, and is logged and rate-limited like `/api/v1`; `ValidateMcpOrigin` refuses a browser origin other than the app. The tools show only the resources whose `read:<key>` the token holds, writes stay propose-only, and the platform AI kill switch refuses calls.
 
 The long version, one page per piece, starts at
 [`wiki/domains/ai-layer-overview.md`](wiki/domains/ai-layer-overview.md).

@@ -14,6 +14,8 @@ code_refs:
     - app/Mcp/Prompts/SummarizeResource.php
     - app/Mcp/Prompts/InspectRecord.php
     - routes/ai.php
+    - app/Http/Middleware/ValidateMcpOrigin.php
+    - tests/Feature/Mcp/RemoteMcpEndpointTest.php
     - .mcp.json
     - tests/Feature/Ai/McpServerTest.php
     - tests/Feature/Mcp/McpProtocolTest.php
@@ -24,8 +26,9 @@ updated: 2026-12-20
 
 `starter-ai` offers this application's resource registry to an MCP client —
 Claude Code, an editor, anything that speaks the protocol. It is registered in
-`routes/ai.php` with `Mcp::local()`: stdio only, started by a client on a
-developer's own machine, as themselves, never exposed over HTTP.
+`routes/ai.php` with `Mcp::local()`: stdio, started by a client on a developer's
+own machine, as themselves. A second, remote entry (`Mcp::web('/mcp')`) exists
+only when `AI_MCP_REMOTE` is on; see "The remote endpoint" below.
 
 ## Three record tools, and none of them are new
 
@@ -99,7 +102,25 @@ The same test drives the protocol directly: `server/discover`, `tools/list`,
 removing a tool, resource or prompt fails it until the list is updated on
 purpose.
 
-## It ships disabled
+## The remote endpoint
+
+`config('ai.mcp.remote_enabled')` (env `AI_MCP_REMOTE`, default false) decides in
+`routes/ai.php` whether `POST /mcp` is registered at all; off, it is a 404. On,
+it runs the `/api/v1` token pipeline: `ValidateMcpOrigin` (a browser `Origin`
+other than the app URL is a 403, localhost included), `auth:sanctum`,
+`EnsureTokenMatchesOrganization` (revoked token 401, another organization 404),
+Sanctum's `CheckAbilities` for `mcp:use` (403), `EnforceOrganizationNetworkPolicy`
+(IP allowlist, no exemption), `LogApiRequest` and `ApplyRateTier`.
+
+`ResolvesMember` uses the organization the token pinned and requires the token's
+user to hold an active membership there; it refuses every call while the
+platform AI kill switch is on. `mcp:use` only opens the door: the catalog, and
+the `list-records` and `show-record` tools, cover only the resources whose
+`read:<key>` the token holds, and any other key answers "Resource not found".
+Writes stay propose-only, spent by a human in the app. `.mcp.json` is unchanged.
+Proof: `tests/Feature/Mcp/RemoteMcpEndpointTest.php`.
+
+## The stdio entry ships disabled
 
 The `.mcp.json` entry carries `"disabled": true`. The repository's standing rule
 is that no MCP server is always on: each one re-sends its tool schemas every

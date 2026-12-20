@@ -159,7 +159,7 @@ it('abilities are derived from the resource registry', function (): void {
         resolve(ResourceRegistry::class)->keys(),
     );
 
-    expect(ApiAbilities::all())->toBe($registryAbilities);
+    expect(ApiAbilities::all())->toBe([...$registryAbilities, 'mcp:use']);
 
     $key = withFakeResource();
 

@@ -39,7 +39,8 @@ final class ResourceCatalog extends Resource
      */
     public function handle(Request $request): Response
     {
-        $this->authorizedMember($request);
+        [$user] = $this->authorizedMember($request);
+        $readable = $this->readableKeys($user);
 
         $catalog = array_map(fn (ResourceContract $resource): array => [
             'key' => $resource->key(),
@@ -47,7 +48,7 @@ final class ResourceCatalog extends Resource
             'searchable' => $resource->searchable(),
             'sortable' => $resource->sortable(),
             'filters' => array_map(fn (ResourceFilter $filter): string => $filter->key, $resource->filters()),
-        ], array_values($this->registry->all()));
+        ], array_values(array_filter($this->registry->all(), fn (ResourceContract $resource): bool => in_array($resource->key(), $readable, true))));
 
         return Response::text(json_encode(['resources' => $catalog], JSON_THROW_ON_ERROR));
     }

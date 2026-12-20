@@ -31,6 +31,25 @@ trait DelegatesToAiTool
     use ResolvesMember;
 
     /**
+     * Answers a record tool call, once the resource is one the caller may read.
+     * An unreadable key gets the answer an unknown key would.
+     *
+     * @param  Closure(User, Organization): AiTool  $delegate
+     *
+     * @throws AuthenticationException|AuthorizationException
+     */
+    protected function answerForResource(Request $request, Closure $delegate): Response
+    {
+        $key = $request->get('resource');
+
+        if (! is_string($key) || ! in_array($key, $this->readableKeys($request->user()), true)) {
+            return Response::error('Resource not found.');
+        }
+
+        return $this->answer($request, $delegate);
+    }
+
+    /**
      * @param  Closure(User, Organization): AiTool  $delegate
      *
      * @throws AuthenticationException|AuthorizationException

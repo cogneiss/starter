@@ -285,4 +285,19 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Remote MCP Endpoint
+    |--------------------------------------------------------------------------
+    |
+    | Whether routes/ai.php registers the token-authenticated, organization
+    | pinned MCP endpoint at POST /mcp. Off by default: with it off the route
+    | does not exist and answers 404. The stdio server is unaffected.
+    |
+    */
+
+    'mcp' => [
+        'remote_enabled' => env('AI_MCP_REMOTE', false) === true,
+    ],
+
 ];

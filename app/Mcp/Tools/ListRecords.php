@@ -28,7 +28,7 @@ final class ListRecords extends Tool
 
     public function handle(Request $request): Response
     {
-        return $this->answer($request, $this->delegate(...));
+        return $this->answerForResource($request, $this->delegate(...));
     }
 
     public function delegate(User $user, Organization $organization): ListResourceRecords
@@ -42,7 +42,7 @@ final class ListRecords extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'resource' => $schema->string()->enum($this->registry->keys())->required()
+            'resource' => $schema->string()->enum($this->readableKeys(auth()->user()))->required()
                 ->description('The resource key to list.'),
             'limit' => $schema->integer()->min(1)->max(50)
                 ->description('How many records to return. Defaults to 25.'),

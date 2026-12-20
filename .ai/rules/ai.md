@@ -73,8 +73,13 @@ build rather than leaking across organizations.
 
 `app/Mcp` builds on it, so `composer.json` requires it. Without that line only
 `laravel/boost` pulls it in, and Boost is a dev dependency, so a `--no-dev`
-install would lose the package. `composer.lock` has the version. The server in
-`app/Mcp` ships disabled.
+install would lose the package. `composer.lock` has the version. The stdio
+server's `.mcp.json` entry ships disabled. The remote endpoint (`POST /mcp`) ships
+off behind `AI_MCP_REMOTE`: token-authenticated, pinned to the token's
+organization, and read-only tools. A token needs `mcp:use` to reach it and
+`read:<key>` for each resource its tools may show; the organization's IP
+allowlist applies with no exemption, and the platform AI kill switch refuses
+tool calls.
 
 ## Map a block enum to its class with a const array
 

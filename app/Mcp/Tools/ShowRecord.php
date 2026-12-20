@@ -27,7 +27,7 @@ final class ShowRecord extends Tool
 
     public function handle(Request $request): Response
     {
-        return $this->answer($request, $this->delegate(...));
+        return $this->answerForResource($request, $this->delegate(...));
     }
 
     public function delegate(User $user, Organization $organization): ShowResourceRecord
@@ -41,7 +41,7 @@ final class ShowRecord extends Tool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'resource' => $schema->string()->enum($this->registry->keys())->required()
+            'resource' => $schema->string()->enum($this->readableKeys(auth()->user()))->required()
                 ->description('The resource key the record belongs to.'),
             'id' => $schema->string()->required()->description('The record id.'),
         ];
