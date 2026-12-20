@@ -88,7 +88,6 @@ boots the app with the keys empty and fails a change that makes one required.
 | `phpstan/phpstan-strict-rules` | Extra strictness in `composer test:strict`. | `phpstan-strict.neon` | [[operations/commands]] |
 | `phpstan/phpstan-deprecation-rules` | Flags calls to deprecated APIs in `composer test:strict`. | `phpstan-strict.neon` | [[operations/commands]] |
 | `shipmonk/phpstan-rules` | More strict rules in `composer test:strict`. | `phpstan-strict.neon` | [[operations/commands]] |
-| `tomasvotruba/cognitive-complexity` | Caps method and class complexity in `composer test:strict`. | `phpstan-strict.neon` | [[operations/commands]] |
 | `shipmonk/dead-code-detector` | `composer test:dead-code`. | `phpstan-deadcode.neon` | [[operations/tooling]] |
 | `nikic/php-parser` | Reads PHP as a syntax tree for `bin/tamper-guard`, which refuses a commit that adds a skipped test, and for `tests/Unit/Conventions/RawSqlConventionTest.php`. Required directly, since otherwise only dev tools would pull it in. | none | [[operations/contributing]] |
 | `rector/rector` | Automated refactors, run by `composer lint` and the pre-commit hook. | `rector.php` | [[operations/tooling]] |

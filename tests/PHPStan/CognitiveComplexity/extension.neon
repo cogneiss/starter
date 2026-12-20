@@ -1,0 +1,26 @@
+parametersSchema:
+    cognitive_complexity: structure([
+        class: int()
+        function: int()
+        paths: listOf(structure([
+            path: string()
+            ?class: int()
+            ?function: int()
+        ]))
+    ])
+
+parameters:
+    cognitive_complexity:
+        class: 40
+        function: 9
+        paths: []
+
+services:
+    - Tests\PHPStan\CognitiveComplexity\Analyzer
+    - Tests\PHPStan\CognitiveComplexity\LimitResolver
+    -
+        factory: Tests\PHPStan\CognitiveComplexity\Configuration::fromParameters(%cognitive_complexity%, %currentWorkingDirectory%)
+
+rules:
+    - Tests\PHPStan\CognitiveComplexity\ClassLikeRule
+    - Tests\PHPStan\CognitiveComplexity\FunctionLikeRule

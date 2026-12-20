@@ -1,0 +1,15 @@
+# Runs the cognitive complexity extension over Rules/ with small limits and one
+# path override, so CognitiveComplexityRulesTest can assert the real wiring.
+includes:
+    - ../../PHPStan/CognitiveComplexity/extension.neon
+
+parameters:
+    level: 0
+    tmpDir: %currentWorkingDirectory%/tmp/phpstan-cognitive-complexity
+    cognitive_complexity:
+        class: 12
+        function: 5
+        paths:
+            -
+                path: 'tests/Fixtures/CognitiveComplexity/Rules/Relaxed/*'
+                function: 12

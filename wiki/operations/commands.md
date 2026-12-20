@@ -9,6 +9,7 @@ code_refs:
     - bin/bundle-budget
     - bin/check-migrations
     - phpunit.xml
+    - tests/PHPStan/CognitiveComplexity/bin/report.php
 updated: 2026-12-20
 ---
 
@@ -32,7 +33,8 @@ blocking versus reporting ([[architecture/fast-blocking-gates]]).
 | `composer test:deps`      | `composer-unused` — Composer packages nothing requires           |
 | `composer test:knip`      | knip — unused frontend files, exports and dependencies           |
 | `composer test:js`        | Vitest through `vp test` — the unit tests under `resources/js`   |
-| `composer test:strict`   | PHPStan strict-rules, deprecation, ShipMonk and cognitive-complexity |
+| `composer test:strict`   | PHPStan strict-rules, deprecation, ShipMonk and the in-house cognitive-complexity rule |
+| `composer complexity:report` | Top functions by cognitive complexity, `-- --top=N --json [path ...]`; a report: exits 0 on success, 2 on a bad argument ([[decisions/in-house-cognitive-complexity]]) |
 | `composer test:wiki`      | `wiki:lint` — dead code refs, dangling links, stale pages        |
 | `composer test:migrations` | `bin/check-migrations`: every migration up, down and up again on SQLite, PostgreSQL and MySQL. MySQL is skipped when no server answers |
 | `composer verify`         | `test`, migrations, dead code, deps, knip, wiki, audit and jscpd |

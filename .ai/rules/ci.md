@@ -36,3 +36,7 @@ This kit is a fork. Removing `Copyright (c) Nuno Maduro` is an MIT violation, no
 Xdebug is loaded through Herd's `php.ini` with `xdebug.mode=off` (`SETUP.md`, "First time on a new machine"), so `composer test:unit`, `composer test` and `php artisan app:doctor` need no `PHPRC` export. Herd's PHP still ignores `-d memory_limit` for parallel workers, so a bare `php -d memory_limit=2G vendor/bin/phpstan analyse` crashes. Pass `--memory-limit=2G` to phpstan itself, which `composer test:types` already does.
 
 Pest TIA is on (`pest()->tia()->locally()`). `Pest\Support\Coverage::report()` merges the TIA baseline (`~/.pest/tia/<project>/coverage.bin.gz`) into the terminal report, so after you move lines in a file the baseline's old line map shows up as uncovered lines that are blank or docblock in the file on disk. Clover from the same run is written by PHPUnit directly, skips the merge and reports the truth — when the two disagree, believe clover and reseed with `composer test:tia-seed`. Never delete the TIA directory by hand; `--fresh` rebuilds it.
+
+## Cognitive complexity limits are raised per symbol, with a reason
+
+`#[AllowComplexity(max: N, reason: '...')]` (`Tests\PHPStan\CognitiveComplexity`, matched by its resolved full name) on a method, function or class; an empty reason, a non-literal `max` or a `max` at or below the limit is itself a `composer test:strict` error. Never raise `cognitive_complexity` in `phpstan-strict.neon` for `app/`.

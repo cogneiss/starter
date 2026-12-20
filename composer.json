@@ -54,8 +54,7 @@
         "rector/rector": "^2.9.4",
         "roave/security-advisories": "dev-latest",
         "shipmonk/dead-code-detector": "^1.6.1",
-        "shipmonk/phpstan-rules": "^4.4.1",
-        "tomasvotruba/cognitive-complexity": "^1.3"
+        "shipmonk/phpstan-rules": "^4.4.1"
     },
     "autoload": {
         "psr-4": {
@@ -139,6 +138,7 @@
             "bun audit --prod --ignore=GHSA-fc5q-39xc-vjpf"
         ],
         "test:strict": "phpstan analyse -c phpstan-strict.neon --memory-limit=2G",
+        "complexity:report": "@php tests/PHPStan/CognitiveComplexity/bin/report.php",
         "test:dead-code": "phpstan analyse -c phpstan-deadcode.neon --memory-limit=2G",
         "test:deps": "composer-unused --no-progress",
         "test:knip": "bun run knip",
@@ -196,8 +196,7 @@
         "audit": {
             "ignore-abandoned": [
                 "composer-unused/symbol-parser",
-                "symplify/rule-doc-generator-contracts",
-                "tomasvotruba/cognitive-complexity"
+                "symplify/rule-doc-generator-contracts"
             ]
         },
         "policy": {

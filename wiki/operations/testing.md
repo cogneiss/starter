@@ -4,6 +4,7 @@ status: current
 supersedes: []
 code_refs:
     - tests/Pest.php
+    - tests/Unit/PHPStan/CognitiveComplexityRulesTest.php
     - tests/TestCase.php
     - tests/Unit/ArchTest.php
     - tests/Browser/AccessibilityTest.php
@@ -26,6 +27,9 @@ Pest 5, covering every controller, action, rule and middleware.
   minimum: new untested code fails, and so does code nothing reaches. That second
   half is why the coverage gate doubles as a dead-code gate.
 - **100% type coverage** (`composer test:type-coverage`).
+- **The cognitive-complexity extension is tested here too** — `tests/Unit/PHPStan/CognitiveComplexity*Test.php`
+  score known fixtures, run PHPStan once over `tests/Fixtures/CognitiveComplexity` with small limits,
+  and run the report script. The fixtures are `.php.inc`, so Pint, Rector and the normal PHPStan runs skip them.
 - **Architecture presets** — php, strict, laravel, security — in
   `tests/Unit/ArchTest.php`, catching `dd()` leftovers, loose comparisons,
   non-final classes and insecure calls. The AI layer adds five rules of its own

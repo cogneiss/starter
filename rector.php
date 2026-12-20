@@ -44,7 +44,11 @@ return RectorConfig::configure()
         // Roles are cloned from role templates, never faked.
         AddHasFactoryToModelsRector::class => [__DIR__.'/app/Models/Role.php'],
         // The test bootstrap runs before the autoloader, so no facade exists yet.
-        ServerVariableToRequestFacadeRector::class => [__DIR__.'/tests/bootstrap.php'],
+        ServerVariableToRequestFacadeRector::class => [
+            __DIR__.'/tests/bootstrap.php',
+            // A plain CLI script with no application booted, so no facade exists.
+            __DIR__.'/tests/PHPStan/CognitiveComplexity/bin/report.php',
+        ],
         MakeInheritedMethodVisibilitySameAsParentRector::class,
         AddOverrideAttributeToOverriddenPropertiesRector::class,
     ])

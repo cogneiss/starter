@@ -9,6 +9,8 @@ code_refs:
     - knip.json
     - composer-unused.php
     - boost.json
+    - phpstan-strict.neon
+    - tests/PHPStan/CognitiveComplexity/extension.neon
 updated: 2026-12-20
 ---
 
@@ -25,6 +27,10 @@ updated: 2026-12-20
   Each records its accepted findings in its own baseline with a comment saying
   why, rather than being silenced by loosening the tool
   ([[architecture/fast-blocking-gates]]).
+- **Cognitive complexity** is capped by an in-house PHPStan extension in
+  `tests/PHPStan/CognitiveComplexity/` (15 per function, 50 per class, in
+  `phpstan-strict.neon`). `#[AllowComplexity(max:, reason:)]` raises one symbol's
+  limit; `composer complexity:report` ranks the worst ([[decisions/in-house-cognitive-complexity]]).
 - **Pail** tails logs readably in development.
 
 Some skips in those configs are decisions rather than noise. `rector.php` skips

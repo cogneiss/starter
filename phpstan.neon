@@ -16,6 +16,8 @@ parameters:
         # traits they exercise (app/Ai/Concerns) inside PHPStan's view. Pest
         # test files themselves are not analysable at this level.
         - tests/Fixtures
+        # The in-house PHPStan extensions (cognitive complexity) are real code.
+        - tests/PHPStan
 
 
     level: max

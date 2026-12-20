@@ -94,6 +94,13 @@
             "status": "passing",
             "command": "out=$(composer test:sqlite -- --list-tests 2>/dev/null); printf '%s' \"$out\" | rg -aq ArchTest && ! printf '%s' \"$out\" | rg -aq 'ReadmeScreenshotsTest|Tests.Evals.'",
             "note": "A command-line `--exclude-group` replaces the exclude list in phpunit.xml, so the script names every excluded group itself. Without them the run rewrites docs/images and leaves the tree unclean."
+        },
+        {
+            "id": 15,
+            "name": "in-house cognitive complexity rule, allow attribute, report",
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/PHPStan && composer test:strict && composer complexity:report -- --top=3",
+            "note": "Replaces the abandoned tomasvotruba/cognitive-complexity; see wiki/decisions/in-house-cognitive-complexity.md."
         }
     ],
     "release": {

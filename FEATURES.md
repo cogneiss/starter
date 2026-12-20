@@ -64,7 +64,9 @@ lives inside it.
 
 ### Pages
 
-A public welcome page at `/`, a Markdown blog (`content/blog/*.md`, drafts hidden
+A public landing page at `/`, a features page for every section of this file at
+`/features` and the developer docs at `/docs` (rendered from `FEATURES.md`,
+`SETUP.md` and `wiki/`, so they cannot drift from the code), a Markdown blog (`content/blog/*.md`, drafts hidden
 in production), a changelog page rendered from `CHANGELOG.md`, `/sitemap.xml`,
 `/robots.txt` and a reusable SEO head component (description, canonical, Open
 Graph, Twitter) with no CMS and no pricing page, a dashboard behind auth and email verification
@@ -602,7 +604,8 @@ green:
 | `composer test:deps`      | `composer-unused` — Composer packages nothing requires.                |
 | `composer test:knip`      | knip — unused frontend files, exports and dependencies.                |
 | `composer test:js`        | Vitest unit tests under `resources/js`. Runs `bun run test:js`.        |
-| `composer test:strict`   | PHPStan strict-rules, deprecation, ShipMonk and cognitive-complexity. |
+| `composer test:strict`   | PHPStan strict-rules, deprecation, ShipMonk and the in-house cognitive-complexity rule. |
+| `composer complexity:report` | The most complex functions under `app/`, with their limit. `-- --top=N --json [path ...]`. Exits 0 on success, 2 on a bad argument. |
 | `composer test:wiki`      | `php artisan wiki:lint` — the wiki rules, all five blocking.           |
 | `composer test:migrations` | `bin/check-migrations`: every migration up, down and up again on SQLite, PostgreSQL and MySQL. Skips MySQL when no server answers. |
 | `composer verify`         | `test`, `test:migrations`, `test:dead-code`, `test:deps`, `test:knip`, `test:js`, `test:wiki`, `test:audit` and the copy-paste report, in one run. |
