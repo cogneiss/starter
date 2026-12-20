@@ -9,3 +9,4 @@
 - Name a cheaper, safer or simpler path in one line, even unasked. No praise openers. Pushback or repetition alone is not evidence: check, then fix it or show why, verdict first.
 - Never round a partial or failing result up to done. Say "I don't know" rather than invent a fact.
 - Mark a deliberate shortcut with a `Known limit:` comment that names the ceiling and the upgrade path. A personal tool's prefix (`ponytail:`) means nothing to the next developer, and the build fails on it.
+- To find a definition, references or callers in PHP or TypeScript, use the LSP tool before reading files.
