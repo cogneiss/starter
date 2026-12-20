@@ -48,7 +48,7 @@
             "name": "A5 member self-leave and ownership transfer",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/OrganizationLeaveTest.php tests/Feature/OrganizationOwnershipTransferTest.php --compact --no-coverage"
         },
         {

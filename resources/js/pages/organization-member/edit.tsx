@@ -1,4 +1,4 @@
-import { Form, Head, Link, router } from '@inertiajs/react';
+import { Form, Head, Link, router, usePage } from '@inertiajs/react';
 import { useMemo, type ComponentProps } from 'react';
 import OrganizationMemberController from '@/actions/App/Http/Controllers/OrganizationMemberController';
 import { useConfirm } from '@/components/confirm-dialog';
@@ -9,6 +9,8 @@ import {
 } from '@/components/data-table';
 import { DetailDrawer } from '@/components/detail-drawer';
 import Heading from '@/components/heading';
+import LeaveOrganization from '@/components/leave-organization';
+import TransferOwnership from '@/components/transfer-ownership';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
 import { type PatchPayload, usePendingPatch } from '@/hooks/use-pending-patch';
@@ -56,6 +58,7 @@ function memberColumns(
     roles: string[],
     pending: Record<string, string>,
     patch: ComponentProps<typeof MemberActions>['patch'],
+    transferFrom: string | null,
 ) {
     return helper.columns([
         helper.accessor('name', {
@@ -79,6 +82,11 @@ function memberColumns(
                     roles={roles}
                     pendingRole={pending[row.original.id]}
                     patch={patch}
+                    canTransfer={
+                        transferFrom !== null &&
+                        row.original.email !== transferFrom &&
+                        row.original.status === 'active'
+                    }
                 />
             ),
         }),
@@ -90,9 +98,14 @@ export default function Edit({ members, roles = [] }: Props) {
     // so two rows edited at once keep their own spinner and their own value.
     const { pending, patch } = usePendingPatch<string>();
 
+    const { auth } = usePage().props;
+    const own = members.rows.find((row) => row.email === auth.user?.email);
+    // Only an owner sees the hand-over button; the server refuses anyone else.
+    const transferFrom = own?.role === 'Owner' ? own.email : null;
+
     const columns = useMemo(
-        () => memberColumns(roles, pending, patch),
-        [roles, pending, patch],
+        () => memberColumns(roles, pending, patch, transferFrom),
+        [roles, pending, patch, transferFrom],
     );
 
     return (
@@ -120,6 +133,7 @@ export default function Edit({ members, roles = [] }: Props) {
                         >
                             Pending invitations
                         </Button>
+                        <LeaveOrganization />
                     </div>
 
                     <DataTable<OrganizationMember>
@@ -154,10 +168,12 @@ function MemberActions({
     roles,
     pendingRole,
     patch,
+    canTransfer,
 }: {
     member: OrganizationMember;
     roles: string[];
     pendingRole?: string;
+    canTransfer: boolean;
     patch: (
         key: string,
         value: string,
@@ -261,6 +277,13 @@ function MemberActions({
                     </>
                 )}
             </Form>
+
+            {canTransfer ? (
+                <TransferOwnership
+                    membershipId={member.id}
+                    name={member.name}
+                />
+            ) : null}
 
             <Button
                 type="button"

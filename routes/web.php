@@ -37,8 +37,10 @@ use App\Http\Controllers\OrganizationApiUsageController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationAcceptanceController;
 use App\Http\Controllers\OrganizationInvitationController;
+use App\Http\Controllers\OrganizationLeaveController;
 use App\Http\Controllers\OrganizationMemberBulkController;
 use App\Http\Controllers\OrganizationMemberController;
+use App\Http\Controllers\OrganizationOwnershipTransferController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
 use App\Http\Controllers\SavedSearchController;
@@ -199,6 +201,16 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-member.update');
         Route::delete('settings/members/{membership}', [OrganizationMemberController::class, 'destroy'])
             ->name('organization-member.destroy');
+
+        // Membership lifecycle... a member leaves on their own, an owner hands
+        // the role on. Both ask for the password again and are closed to an
+        // impersonated session.
+        Route::post('organization/leave', [OrganizationLeaveController::class, 'store'])
+            ->middleware('not-impersonating')
+            ->name('organization-leave.store');
+        Route::post('organization/ownership-transfer', [OrganizationOwnershipTransferController::class, 'store'])
+            ->middleware('not-impersonating')
+            ->name('organization-ownership-transfer.store');
 
         // Imports... the batch routes come first so a batch id is never read as
         // an import key.

@@ -197,4 +197,21 @@ return [
     'reserved_slug' => [
         'message' => 'Deze naam is gereserveerd. Kies een andere naam.',
     ],
+
+    'membership_lifecycle' => [
+        'password' => 'Wachtwoord',
+        'cancel' => 'Annuleren',
+        'leave' => [
+            'button' => 'Organisatie verlaten',
+            'title' => 'Deze organisatie verlaten?',
+            'description' => 'Je verliest direct de toegang. Voer je wachtwoord in om te bevestigen. De laatste eigenaar en een persoonlijke organisatie kunnen niet worden verlaten.',
+            'confirm' => 'Verlaten',
+        ],
+        'transfer' => [
+            'button' => 'Eigenaar maken',
+            'title' => 'Eigenaar maken:',
+            'description' => 'Dit lid wordt eigenaar en jij wordt beheerder. Voer je wachtwoord in om te bevestigen.',
+            'confirm' => 'Eigenaarschap overdragen',
+        ],
+    ],
 ];

@@ -199,4 +199,21 @@ return [
     'reserved_slug' => [
         'message' => 'This name is reserved. Choose another one.',
     ],
+
+    'membership_lifecycle' => [
+        'password' => 'Password',
+        'cancel' => 'Cancel',
+        'leave' => [
+            'button' => 'Leave organization',
+            'title' => 'Leave this organization?',
+            'description' => 'You lose access straight away. Enter your password to confirm. The last owner and a personal organization cannot be left.',
+            'confirm' => 'Leave',
+        ],
+        'transfer' => [
+            'button' => 'Make owner',
+            'title' => 'Make owner:',
+            'description' => 'They become the owner and you become an admin. Enter your password to confirm.',
+            'confirm' => 'Transfer ownership',
+        ],
+    ],
 ];

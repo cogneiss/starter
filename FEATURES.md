@@ -127,6 +127,14 @@ of every registered route is reserved on top of that, so a new route reserves
 its own name. Renaming to a reserved slug is refused with a validation error,
 `CreateOrganization` skips reserved slugs when it generates one, and the
 subdomain resolver never resolves a reserved label.
+A member can leave on their own and an owner can hand the role on, each behind
+a password check and closed to an impersonated session. `organization-leave.store`
+runs `LeaveOrganization`, which removes the membership through
+`RemoveOrganizationMembership` and moves the person to another organization
+they belong to; the last owner and a personal organization are refused.
+`organization-ownership-transfer.store` runs `TransferOrganizationOwnership`:
+the chosen active member becomes owner and the old owner becomes an admin in one
+transaction, with an audit entry for each change.
 
 ### Pages
 
