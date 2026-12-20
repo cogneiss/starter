@@ -4,8 +4,8 @@
  
          $slug = $base;
  
--        while (Organization::query()->withTrashed()->where('slug', $slug)->exists()) {
-+        while (Organization::query()->where('slug', $slug)->exists()) {
+-        while ($this->reserved->has($slug) || Organization::query()->withTrashed()->where('slug', $slug)->exists()) {
++        while ($this->reserved->has($slug) || Organization::query()->where('slug', $slug)->exists()) {
              $slug = $base.'-'.Str::lower(Str::random(6));
          }
  

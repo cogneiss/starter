@@ -775,6 +775,8 @@ audit and credit pipeline as every other agent. The field must be registered in
 flag must be on; otherwise the answer is a 404 and the button does not render.
 The admin announcement message is the first field wired.
 
+**Kill switch and budget holds.** The `ai_kill_switch` platform setting turns the AI layer off for every organization: `EnforceQuota` refuses each run with a blocked audit row before any provider call, `AiAvailability::killed()` hides the assistant and the AI fields, and the MCP tools refuse too. A run that passes first holds an estimate of its cost, `ReserveAiCredits`, behind a lock on the organization row, so concurrent runs cannot jointly overshoot the month's budget (the check is spend plus held plus the new estimate). `RecordAudit` settles the hold with the real charge through `SettleAiReservation`, and a run that throws releases it. The `ai:release-stale-reservations` command, scheduled every five minutes, releases holds past their expiry. The estimate and its lifetime are the `quotas.reservation_micros` and `quotas.reservation_ttl_minutes` keys in `config/ai.php`. The holds live in the `ai_credit_reservations` table, and the credit ledger still records real charges only.
+
 **MCP.** `app/Mcp` exposes four tools (`AppInfo`, `ListRecords`, `ShowRecord`, `ProposeChange`),
 two prompts (`InspectRecord`, `SummarizeResource`) and one resource
 (`ResourceCatalog`) over the Model Context Protocol for a local client. The
@@ -867,6 +869,7 @@ Local loops:
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |
+| `php artisan ai:release-stale-reservations`    | Release AI budget holds past their expiry. Scheduled every five minutes.      |
 | `php artisan brand:preview <primary> <accent>` | Print the palette two brand hexes derive, with every measured contrast ratio. |
 | `php artisan wiki:lint`                        | The five wiki rules. What `composer test:wiki` runs.                          |
 | `php artisan wiki:audit`                       | Rewrite `wiki/_meta/audit.json`, the worklist `/document` reads.              |

@@ -67,6 +67,10 @@ return [
         'joined' => 'Joined',
     ],
 
+    'ai_budget' => [
+        'platform_disabled' => 'AI is turned off for the platform.',
+    ],
+
     'platform_settings' => [
         'title' => 'Platform settings',
         'saved' => 'Platform settings saved.',

@@ -96,7 +96,7 @@
             "depends_on": [
                 "T01"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Ai/AiKillSwitchTest.php tests/Feature/Ai/AiBudgetReservationTest.php tests/Feature/Ai/AiQuotaTest.php tests/Feature/Console/ReleaseStaleAiReservationsCommandTest.php --compact --no-coverage"
         },
         {

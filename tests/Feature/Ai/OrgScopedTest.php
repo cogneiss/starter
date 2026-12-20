@@ -6,6 +6,7 @@ use App\Ai\Memory\AssistantMemory;
 use App\Models\AiAuditLog;
 use App\Models\AiConfirmToken;
 use App\Models\AiCreditLedgerEntry;
+use App\Models\AiCreditReservation;
 use App\Models\AiDocument;
 use App\Models\AiMemory;
 use App\Models\Organization;
@@ -24,7 +25,7 @@ use Illuminate\Support\Facades\File;
  */
 function orgScopedAiModels(): array
 {
-    return [AiAuditLog::class, AiConfirmToken::class, AiCreditLedgerEntry::class, AiDocument::class];
+    return [AiAuditLog::class, AiConfirmToken::class, AiCreditLedgerEntry::class, AiCreditReservation::class, AiDocument::class];
 }
 
 it('reads only the acting organization rows, for every OrgScoped AI model', function (string $model): void {

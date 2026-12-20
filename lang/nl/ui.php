@@ -65,6 +65,10 @@ return [
         'joined' => 'Aangemeld',
     ],
 
+    'ai_budget' => [
+        'platform_disabled' => 'AI is voor het platform uitgeschakeld.',
+    ],
+
     'platform_settings' => [
         'title' => 'Platforminstellingen',
         'saved' => 'Platforminstellingen opgeslagen.',

@@ -54,6 +54,15 @@ final class AiAvailability
     }
 
     /**
+     * Whether an administrator has switched the AI layer off for the whole
+     * platform. The UI hides its AI surfaces and every run is refused.
+     */
+    public static function killed(): bool
+    {
+        return resolve(PlatformSettings::class)->aiKillSwitch();
+    }
+
+    /**
      * The tier agents fall back to when they express no preference.
      */
     public static function defaultTier(): string

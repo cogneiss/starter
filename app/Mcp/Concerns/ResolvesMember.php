@@ -7,9 +7,11 @@ namespace App\Mcp\Concerns;
 use App\Ai\Tools\Concerns\AuthorizesToolCall;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\AiAvailability;
 use App\Support\OrganizationContext;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\AuthenticationException;
+use Illuminate\Support\Facades\Lang;
 use Laravel\Mcp\Request;
 
 /**
@@ -29,6 +31,8 @@ trait ResolvesMember
      */
     protected function member(Request $request): array
     {
+        throw_if(AiAvailability::killed(), AuthorizationException::class, Lang::string('ui.ai_budget.platform_disabled'));
+
         $user = $request->user();
 
         throw_unless($user instanceof User, AuthenticationException::class, 'This server answers a signed-in member only. Over stdio, set STARTER_MCP_USER to the email of your account.');

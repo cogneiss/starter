@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Ai\Middleware;
 
 use App\Actions\DebitAiCredits;
+use App\Actions\SettleAiReservation;
 use App\Ai\Contracts\OrganizationScoped;
 use App\Enums\AiAuditStatus;
+use App\Enums\AiReservationStatus;
 use App\Models\AiAuditLog;
 use App\Support\AiPricing;
 use App\Support\OrganizationContext;
@@ -29,6 +31,10 @@ use Throwable;
  * Middleware wraps every generation step and every step is a billed round trip,
  * so a run that calls tools writes one row per step. The rows of one run share
  * a run id, which is the SDK's invocation id, and quota counts runs.
+ *
+ * The estimate EnforceQuota held for the run is settled in the transaction that
+ * writes the run's last charge: the first step that asks for no tool. A run that
+ * throws releases it. One that does neither is released by the sweep.
  */
 final readonly class RecordAudit
 {
@@ -41,6 +47,7 @@ final readonly class RecordAudit
     public function __construct(
         private OrganizationContext $context,
         private DebitAiCredits $debits,
+        private SettleAiReservation $settlements,
     ) {}
 
     public function handle(PendingStep $step, Closure $next): mixed
@@ -159,6 +166,10 @@ final readonly class RecordAudit
                 if ($costMicros > 0) {
                     $this->debits->handle($agent->organization, $costMicros, 'AI usage', $log);
                 }
+
+                if ($response->toolCalls === []) {
+                    $this->settlements->handle($agent->organization, $runId);
+                }
             });
         } catch (UniqueConstraintViolationException) {
             // This step was already metered; the rolled-back transaction wrote nothing the second time.
@@ -172,6 +183,8 @@ final readonly class RecordAudit
     private function recordError(OrganizationScoped $agent, PendingStep $step, string $runId, Throwable $exception, int $startedAt): void
     {
         try {
+            $this->settlements->handle($agent->organization, $runId, AiReservationStatus::Released);
+
             $this->context->runAs($agent->organization, fn (): AiAuditLog => AiAuditLog::query()->create([
                 'user_id' => $agent->user->id,
                 'run_id' => $runId,

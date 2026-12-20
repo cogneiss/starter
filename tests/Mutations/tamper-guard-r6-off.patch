@@ -7,6 +7,6 @@ index 8755d0a..ff68fa1 100755
  function ruleSix(array $paths, array $base, array $index): array
  {
 +    return [];
-     $protected = ['bin/tamper-guard', '.githooks/commit-msg', 'bin/prove-control.sh', 'tests/Feature/Docs/TamperGuardTest.php'];
+     $protected = ['bin/tamper-guard', '.githooks/commit-msg', 'bin/prove-control.sh', 'tests/Feature/Docs/TamperGuardTest.php', 'tests/Unit/Conventions/InstructionIntegrityTest.php', 'tests/Fixtures/mcp-allowlist.json'];
      $findings = [];
  

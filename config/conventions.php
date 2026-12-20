@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AiAuditLog;
 use App\Models\AiCreditLedgerEntry;
+use App\Models\AiCreditReservation;
 use App\Models\AiDocument;
 use App\Models\AiMemory;
 use App\Models\Announcement;
@@ -36,6 +37,7 @@ return [
     'non_resource_models' => [
         AiAuditLog::class => 'Append-only AI usage log, reported in aggregate by ai:usage, never linked.',
         AiCreditLedgerEntry::class => 'Append-only AI credit ledger, summed for a balance, never listed as a record.',
+        AiCreditReservation::class => "A run's held budget estimate, summed by AiQuota and settled by the run, never listed or linked as a record.",
         AiDocument::class => 'Retrieval corpus rows, reached only through an agent tool, never listed or linked.',
         AiMemory::class => "One person's private assistant memory, written by one tool and read into their own prompt, never listed or linked.",
         Announcement::class => 'A platform banner written on one admin form and shown in the app shell, never listed or linked as a record.',

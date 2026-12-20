@@ -16,6 +16,7 @@ use App\Enums\MembershipStatus;
 use App\Models\Announcement;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\AiAvailability;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
 use Closure;
@@ -91,6 +92,7 @@ final class HandleInertiaRequests extends Middleware
                 ? $this->announcementsFor($user, $organization)
                 : [],
             'aiAssist' => $user instanceof User && $organization instanceof Organization
+                && ! AiAvailability::killed()
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),
             'helpTopic' => $user instanceof User
                 ? resolve(ResolveHelpTopic::class)->handle($request->route()?->getName())

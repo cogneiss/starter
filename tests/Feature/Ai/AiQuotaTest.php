@@ -153,6 +153,7 @@ it('measures another organization spend against its own budget', function (): vo
     [, $other] = quotaMember();
 
     config()->set('ai.quotas.org_budget_micros_per_month', 1_000);
+    config()->set('ai.quotas.reservation_micros', 100);
 
     AiCreditLedgerEntry::factory()->create([
         'organization_id' => $other->id,

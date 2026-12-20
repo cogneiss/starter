@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Enums\AiAuditStatus;
+use App\Enums\AiReservationStatus;
 use App\Models\AiAuditLog;
 use App\Models\AiCreditLedgerEntry;
+use App\Models\AiCreditReservation;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -24,8 +26,10 @@ final class AiQuota
 {
     /**
      * The reason the next request has to be refused, or null to let it run.
+     * The month's spend, what other runs still hold and this run's estimate
+     * together must fit the budget.
      */
-    public function exceededReason(User $user): ?string
+    public function exceededReason(User $user, int $estimateMicros = 0): ?string
     {
         $userLimit = config()->integer('ai.quotas.user_requests_per_hour');
 
@@ -41,7 +45,9 @@ final class AiQuota
 
         $budget = config()->integer('ai.quotas.org_budget_micros_per_month');
 
-        if ($this->spentThisMonthMicros() >= $budget) {
+        $committed = $this->spentThisMonthMicros() + $this->heldMicros();
+
+        if ($committed >= $budget || $committed + $estimateMicros > $budget) {
             return 'This organization has spent its AI budget for the month.';
         }
 
@@ -64,6 +70,19 @@ final class AiQuota
 
         return $query()->whereNotNull('run_id')->distinct()->count('run_id')
             + $query()->whereNull('run_id')->count();
+    }
+
+    /**
+     * What runs still in flight have reserved and not yet been charged, in
+     * micros. A hold past its expiry no longer counts, whether or not the sweep
+     * has marked it released yet.
+     */
+    private function heldMicros(): int
+    {
+        return (int) AiCreditReservation::query()
+            ->where('status', AiReservationStatus::Held)
+            ->where('expires_at', '>', now())
+            ->sum('amount_micros');
     }
 
     /**

@@ -23,3 +23,4 @@ Schedule::command('audit:verify')->dailyAt('00:30');
 Schedule::command('gdpr:purge')->daily();
 Schedule::command('organizations:purge-archived')->daily();
 Schedule::command('impersonation:end-stale')->hourly();
+Schedule::command('ai:release-stale-reservations')->everyFiveMinutes();

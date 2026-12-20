@@ -113,6 +113,8 @@ return [
         'user_requests_per_hour' => (int) env('AI_QUOTA_USER_HOUR', 60),
         'org_requests_per_day' => (int) env('AI_QUOTA_ORG_DAY', 2000),
         'org_budget_micros_per_month' => (int) env('AI_BUDGET_ORG_MONTH', 50_000_000),
+        'reservation_micros' => (int) env('AI_RESERVATION_MICROS', 250_000),
+        'reservation_ttl_minutes' => (int) env('AI_RESERVATION_TTL_MINUTES', 15),
     ],
 
     /*
