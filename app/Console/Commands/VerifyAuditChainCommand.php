@@ -10,6 +10,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Query\Builder;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -31,7 +32,7 @@ final class VerifyAuditChainCommand extends Command
             ->orderBy('chain_key')
             ->get();
 
-        $failed = 0;
+        $failed = $this->failOrphanedChains($chains, is_string($only) && $only !== '' ? $only : null);
 
         foreach ($chains as $chain) {
             $badRowId = $this->firstBadRow($chain, $hasher);
@@ -49,6 +50,35 @@ final class VerifyAuditChainCommand extends Command
         }
 
         return $failed === 0 ? self::SUCCESS : self::FAILURE;
+    }
+
+    /**
+     * A chain with hashed rows but no audit_chains row was deleted, which hides
+     * whatever was done to its rows. Reports each one.
+     *
+     * @param  Collection<int, AuditChain>  $chains
+     * @return int how many hashed chains have no chain row
+     */
+    private function failOrphanedChains(Collection $chains, ?string $only): int
+    {
+        $known = $chains->pluck('chain_key')->all();
+        $orphaned = 0;
+
+        $ids = DB::table('activity_log')->whereNotNull('hash')->distinct()->pluck('organization_id');
+
+        foreach ($ids as $organizationId) {
+            $id = is_string($organizationId) ? $organizationId : null;
+            $key = AuditChain::keyFor($id);
+
+            if (in_array($key, $known, true) || ($only !== null && $key !== ($only === 'platform' ? 'platform' : AuditChain::keyFor($only)))) {
+                continue;
+            }
+
+            $orphaned++;
+            $this->components->error(sprintf('Audit chain %s has hashed rows but no chain record.', $key));
+        }
+
+        return $orphaned;
     }
 
     /**

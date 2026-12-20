@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Actions\AppendToAuditChain;
 use App\Concerns\BelongsToOrganization;
 use App\Support\Analytics\Attributes\NoTrack;
+use App\Support\OrganizationContext;
 use Database\Factories\ActivityFactory;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -50,10 +51,24 @@ final class Activity extends SpatieActivity
     }
 
     /**
+     * The chain is picked before the trait's creating hook could run, so this
+     * model stamps the bound organization itself, and only when the caller did
+     * not name one: an explicit null (a platform row) stays on the platform chain.
+     */
+    public function stampsOrganizationOnCreate(): bool
+    {
+        return false;
+    }
+
+    /**
      * @param  Builder<static>  $query
      */
     protected function performInsert(Builder $query): bool
     {
+        if (! array_key_exists('organization_id', $this->getAttributes())) {
+            $this->setAttribute('organization_id', resolve(OrganizationContext::class)->id());
+        }
+
         return resolve(AppendToAuditChain::class)->handle($this, fn (): bool => parent::performInsert($query));
     }
 }

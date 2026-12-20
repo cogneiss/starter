@@ -10,6 +10,7 @@ use App\Models\PlatformSetting;
 use App\Models\User;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use InvalidArgumentException;
 
 /**
@@ -51,7 +52,7 @@ final class PlatformSettings
             ['value' => $stored, 'updated_by_id' => $actor?->id],
         );
 
-        Cache::forget(self::cacheKey($key));
+        DB::afterCommit(fn (): bool => Cache::forget(self::cacheKey($key)));
     }
 
     private function get(PlatformSettingKey $key): bool|int|string|null

@@ -40,8 +40,8 @@ trait BelongsToOrganization
             $builder->where($model->qualifyColumn('organization_id'), $organizationId);
         });
 
-        static::creating(function (Model $model): void {
-            if ($model->getAttribute('organization_id') === null) {
+        static::creating(function (self $model): void {
+            if ($model->getAttribute('organization_id') === null && $model->stampsOrganizationOnCreate()) {
                 $model->setAttribute('organization_id', resolve(OrganizationContext::class)->id());
             }
         });
@@ -57,6 +57,15 @@ trait BelongsToOrganization
     public static function withoutOrganizationScope(): Builder
     {
         return self::query()->withoutGlobalScope('organization');
+    }
+
+    /**
+     * A model that stamps the organization itself, before its own insert hook
+     * runs, overrides this to false so the creating hook leaves it alone.
+     */
+    public function stampsOrganizationOnCreate(): bool
+    {
+        return true;
     }
 
     /**

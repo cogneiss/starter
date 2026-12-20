@@ -86,3 +86,9 @@ it('verifies the platform chain and keeps organizations independent', function (
     $this->artisan('audit:verify', ['--organization' => $other->id])->assertSuccessful();
     $this->artisan('audit:verify', ['--organization' => $this->organization->id])->assertSuccessful();
 });
+
+it('fails when an organization chain record was deleted', function (): void {
+    AuditChain::query()->where('chain_key', $this->chainKey)->delete();
+
+    $this->artisan('audit:verify')->expectsOutputToContain($this->chainKey.' has hashed rows but no chain record')->assertFailed();
+});

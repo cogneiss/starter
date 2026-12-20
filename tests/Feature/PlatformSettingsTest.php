@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Enums\PlatformSettingKey;
 use App\Enums\SignupMode;
 use App\Models\Activity;
+use App\Models\Organization;
 use App\Models\PlatformSetting;
 use App\Models\User;
 use App\Support\PlatformSettings;
@@ -62,4 +63,18 @@ it('hides the form from a non-admin with a 404', function (): void {
 
     $this->get(route('admin.settings.edit'))->assertNotFound();
     $this->patch(route('admin.settings.update'), ['signup_mode' => 'open', 'ai_kill_switch' => false])->assertNotFound();
+});
+
+it('keeps the audit rows on the platform chain when the admin has a current organization', function (): void {
+    $organization = Organization::factory()->create();
+    $admin = User::factory()->superAdmin()->create(['current_organization_id' => $organization->id]);
+    $organization->memberships()->create(['user_id' => $admin->id, 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($admin)
+        ->patch(route('admin.settings.update'), ['signup_mode' => 'invite_only', 'ai_kill_switch' => true])
+        ->assertRedirectToRoute('admin.settings.edit');
+
+    expect(Activity::withoutOrganizationScope()->where('log_name', 'admin')->pluck('organization_id')->all())->toBe([null, null]);
+
+    $this->artisan('audit:verify')->assertSuccessful();
 });

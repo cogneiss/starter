@@ -116,3 +116,21 @@ it('prunes legacy null-hash rows before the chain began without moving the ancho
 
     expect(DB::table('activity_log')->count())->toBe(0);
 });
+
+it('refuses to prune and deletes nothing when a backdated row no longer fits the chain', function (): void {
+    $organization = Organization::factory()->create();
+    $expired = now()->subDays(config()->integer('audit.retention') + 1);
+
+    Activity::factory()->create(['organization_id' => $organization->id, 'created_at' => $expired]);
+    $victim = Activity::factory()->create(['organization_id' => $organization->id]);
+    Activity::factory()->create(['organization_id' => $organization->id]);
+
+    DB::table('activity_log')->where('id', $victim->id)->update(['created_at' => $expired]);
+
+    $this->artisan('audit:prune')
+        ->expectsOutputToContain(sprintf('failed at row %d.', $victim->id))
+        ->assertFailed();
+
+    expect(DB::table('activity_log')->count())->toBe(3)
+        ->and(AuditChain::query()->sole()->anchor_hash)->toBe(Hasher::GENESIS);
+});
