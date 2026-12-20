@@ -139,8 +139,8 @@
             "depends_on": [
                 "T13"
             ],
-            "status": "failing",
-            "command": "vendor/bin/pest tests/Feature/Ai/AiProposalInboxTest.php --compact --no-coverage"
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/Ai/AiProposalInboxTest.php tests/Feature/Ai/ConfirmTokenTest.php --compact --no-coverage"
         },
         {
             "id": "T19",

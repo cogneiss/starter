@@ -222,11 +222,13 @@ it('validates the payload against the action data object', function (): void {
 it('shows a pending confirmation only to the person it was raised for', function (): void {
     [$organization, $owner, $token] = pendingConfirmToken();
 
-    $other = User::factory()->forOrganization($organization)->create();
+    $other = User::factory()->forOrganization($organization, 'Member')->create();
+    $admin = User::factory()->forOrganization($organization, 'Admin')->create();
     $elsewhere = Organization::factory()->create();
 
-    resolve(OrganizationContext::class)->runAs($organization, function () use ($owner, $other, $token): void {
+    resolve(OrganizationContext::class)->runAs($organization, function () use ($owner, $other, $admin, $token): void {
         expect($owner->can('viewAny', AiConfirmToken::class))->toBeTrue()
+            ->and($admin->can('view', $token))->toBeTrue()
             ->and($owner->can('view', $token))->toBeTrue()
             ->and($other->can('view', $token))->toBeFalse();
     });

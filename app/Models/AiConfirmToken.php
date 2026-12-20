@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Concerns\BelongsToOrganization;
+use App\Enums\AiProposalStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\AiConfirmTokenFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
@@ -27,6 +28,7 @@ use Illuminate\Support\Facades\Crypt;
  * @property-read array<string, mixed> $payload
  * @property-read string $signature
  * @property-read string $summary
+ * @property-read string|null $run_id
  * @property-read CarbonInterface $expires_at
  * @property-read CarbonInterface|null $consumed_at
  * @property-read CarbonInterface $created_at
@@ -65,6 +67,15 @@ final class AiConfirmToken extends Model
             self::signatureFor($this->id, $this->action, $this->payload),
             $this->signature,
         );
+    }
+
+    public function status(): AiProposalStatus
+    {
+        return match (true) {
+            $this->consumed_at !== null => AiProposalStatus::Confirmed,
+            $this->expires_at->isPast() => AiProposalStatus::Expired,
+            default => AiProposalStatus::Pending,
+        };
     }
 
     /**

@@ -21,6 +21,10 @@ const copy: Record<string, EmptyStateCopy> = {
         title: 'Nothing matches that search',
         body: 'Try fewer words, or a name rather than a description.',
     },
+    'ai-proposals': {
+        title: 'No proposals',
+        body: 'Changes the assistant proposes for you to confirm will be listed here.',
+    },
     'ai-blocks': {
         title: 'Nothing to show yet',
         body: 'The assistant answered without any content to render.',

@@ -337,6 +337,10 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::middleware('organization')->group(function (): void {
             Route::post('ai/blocks', [AiBlockController::class, 'store'])
                 ->name('ai-block.store');
+            Route::get('ai/proposals', [AiProposalController::class, 'index'])
+                ->name('ai-proposal.index');
+            Route::get('ai/proposals/{proposal}', [AiProposalController::class, 'show'])
+                ->name('ai-proposal.show');
             Route::post('ai/proposals', [AiProposalController::class, 'store'])
                 ->name('ai-proposal.store');
             Route::post('ai/draft', [AiDraftController::class, 'store'])

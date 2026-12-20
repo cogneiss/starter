@@ -5,13 +5,16 @@ declare(strict_types=1);
 namespace App\Resources\Definitions;
 
 use App\Data\AiConfirmTokenData;
+use App\Enums\FilterType;
 use App\Models\AiConfirmToken;
+use App\Models\User;
 use App\Policies\AiConfirmTokenPolicy;
 use App\Resources\ResourceColumn;
 use App\Resources\ResourceContract;
 use App\Support\ResourceFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\Gate;
 
 final class AiConfirmTokenResource implements ResourceContract
 {
@@ -41,12 +44,12 @@ final class AiConfirmTokenResource implements ResourceContract
     }
 
     /**
-     * A confirmation is answered where it was raised — the assistant panel on
-     * the dashboard, not a page of its own.
+     * A proposal has a page in the inbox: what it asks, and the audit rows of
+     * the run that raised it.
      */
     public function url(Model $record): string
     {
-        return route('dashboard');
+        return route('ai-proposal.show', ['proposal' => $record->getKey()]);
     }
 
     /**
@@ -72,7 +75,16 @@ final class AiConfirmTokenResource implements ResourceContract
      */
     public function filters(): array
     {
-        return [];
+        return [
+            new ResourceFilter(
+                key: 'status',
+                label: __('Status'),
+                type: FilterType::MultiSelect,
+                column: 'consumed_at',
+                options: ['pending', 'confirmed', 'expired'],
+                using: $this->narrowToStatus(...),
+            ),
+        ];
     }
 
     /**
@@ -104,13 +116,45 @@ final class AiConfirmTokenResource implements ResourceContract
     /**
      * A confirmation is addressed to one person, so the organization scope the
      * model carries is not enough on its own: the acting user is part of the
-     * where clause, matching what AiConfirmTokenPolicy::view allows. No signed
+     * where clause, matching what AiConfirmTokenPolicy::view allows. An
+     * administrator is let past it by AiConfirmTokenPolicy::viewAll. No signed
      * in user means no rows.
      *
      * @return Builder<AiConfirmToken>
      */
     public function scopedQuery(): Builder
     {
-        return AiConfirmToken::query()->where('user_id', auth()->id());
+        $query = AiConfirmToken::query();
+
+        $user = auth()->user();
+
+        if ($user instanceof User && Gate::forUser($user)->allows('viewAll', AiConfirmToken::class)) {
+            return $query;
+        }
+
+        return $query->where('user_id', auth()->id());
+    }
+
+    /**
+     * Status is not a column: a spent token is confirmed, an unspent one past
+     * its expiry is expired, and the rest is pending.
+     *
+     * @param  Builder<covariant Model>  $query
+     * @param  string|bool|array<int|string, int|float|string|null>  $statuses
+     */
+    private function narrowToStatus(Builder $query, string|bool|array $statuses): void
+    {
+        $statuses = is_array($statuses) ? $statuses : [$statuses];
+
+        $query->where(function (Builder $any) use ($statuses): void {
+            foreach ($statuses as $status) {
+                match ($status) {
+                    'confirmed' => $any->orWhereNotNull('consumed_at'),
+                    'expired' => $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '<=', now())),
+                    'pending' => $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '>', now())),
+                    default => null,
+                };
+            }
+        });
     }
 }

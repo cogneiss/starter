@@ -10,7 +10,9 @@ use App\Support\OrganizationContext;
 
 /**
  * A confirmation is addressed to one person. Reading one is gated on the bound
- * organization, on being that person, and on the AI permission.
+ * organization and on the AI permission, and then on being that person or on
+ * holding an administrating role, which may read every proposal in the
+ * organization. An administrator reads; only the addressee can confirm.
  *
  * Running one is not gated here: App\Actions\ConsumeConfirmToken re-checks the
  * proposed action's own ability, which is a stronger check than any verb on
@@ -28,7 +30,15 @@ final readonly class AiConfirmTokenPolicy
     public function view(User $user, AiConfirmToken $confirmation): bool
     {
         return $this->context->id() === $confirmation->organization_id
-            && $confirmation->user_id === $user->id
-            && $user->can('ai.view');
+            && $user->can('ai.view')
+            && ($confirmation->user_id === $user->id || $this->viewAll($user));
+    }
+
+    /**
+     * Whether the user sees the organization's proposals rather than their own.
+     */
+    public function viewAll(User $user): bool
+    {
+        return $this->viewAny($user) && $user->hasAnyRole(['Owner', 'Admin']);
     }
 }

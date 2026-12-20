@@ -7,6 +7,7 @@ namespace App\Providers;
 use App\Exceptions\AiQuotaExceededException;
 use App\Exceptions\BlockedEgressException;
 use App\Support\AiAvailability;
+use App\Support\CurrentAiRun;
 use App\Support\UserFriendlyExceptionRegistrar;
 use Illuminate\Support\ServiceProvider;
 use Laravel\Ai\Ai;
@@ -22,6 +23,11 @@ use Laravel\Ai\StructuredAnonymousAgent;
  */
 final class AiServiceProvider extends ServiceProvider
 {
+    public function register(): void
+    {
+        $this->app->scoped(CurrentAiRun::class);
+    }
+
     public function boot(): void
     {
         // The two failures this layer knows better than the status code does.

@@ -5,6 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Separator } from '@/components/ui/separator';
 import { useCurrentUrl } from '@/hooks/use-current-url';
 import { cn, toUrl } from '@/lib/utils';
+import { index as aiProposals } from '@/routes/ai-proposal';
 import { edit as editApiTokens } from '@/routes/api-token';
 import { edit as editAppearance } from '@/routes/appearance';
 import { index as auditLog } from '@/routes/audit-log';
@@ -68,6 +69,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Webhooks',
         href: editWebhooks(),
+        icon: null,
+    },
+    {
+        title: 'AI Proposals',
+        href: aiProposals(),
         icon: null,
     },
     {

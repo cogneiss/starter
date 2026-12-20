@@ -8,6 +8,7 @@ use App\Ai\ConfirmableActions;
 use App\Exceptions\InvalidConfirmToken;
 use App\Models\AiConfirmToken;
 use App\Models\User;
+use App\Support\CurrentAiRun;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Str;
 
@@ -19,6 +20,8 @@ use Illuminate\Support\Str;
  */
 final readonly class CreateConfirmToken
 {
+    public function __construct(private CurrentAiRun $run) {}
+
     /**
      * @param  array<string, mixed>  $payload
      */
@@ -40,6 +43,7 @@ final readonly class CreateConfirmToken
             'payload' => $payload,
             'signature' => AiConfirmToken::signatureFor($id, $action, $payload),
             'summary' => $confirmable->summary($data),
+            'run_id' => $this->run->id(),
             'expires_at' => now()->addMinutes(config()->integer('ai.confirm.ttl')),
         ]);
     }

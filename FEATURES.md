@@ -782,6 +782,8 @@ two prompts (`InspectRecord`, `SummarizeResource`) and one resource
 (`ResourceCatalog`) over the Model Context Protocol for a local client. The
 tools delegate to the AI tools rather than reimplementing their checks. It ships disabled in `.mcp.json`.
 
+**Proposals inbox.** Every proposal an agent or a form block raises waits as a confirm token, and the inbox at `ai-proposal.index` lists them, filtered by status (pending, confirmed or expired, derived from the token's own columns). A member sees the proposals addressed to them; an owner or admin with `ai.view` sees the organization's, through `AiConfirmTokenPolicy::viewAll`. `ai-proposal.show` opens one proposal and links it to the audit rows of the agent run that raised it. The run id comes from `CurrentAiRun`, which `RecordAudit` binds for the run and `CreateConfirmToken` stores in the new `run_id` column of `ai_confirm_tokens`; a proposal from a form block has none. The inbox only reads: confirming is still the existing `ai-confirm.store` route, and only the addressee can use it. A proposal of another organization is a 404. No new config key or Action class was added.
+
 The long version, one page per piece, starts at
 [`wiki/domains/ai-layer-overview.md`](wiki/domains/ai-layer-overview.md).
 

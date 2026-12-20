@@ -97,6 +97,25 @@ return [
         'granted' => 'AI-krediet toegekend.',
     ],
 
+    'ai_proposals' => [
+        'title' => 'AI-voorstellen',
+        'description' => 'Wijzigingen die de assistent heeft voorgesteld. Er gebeurt niets totdat de persoon aan wie het is gericht het bevestigt.',
+        'summary' => 'Samenvatting',
+        'action' => 'Actie',
+        'status' => 'Status',
+        'proposed_by' => 'Voorgesteld door',
+        'raised' => 'Aangemaakt',
+        'expires' => 'Verloopt',
+        'confirm' => 'Bevestigen',
+        'back' => 'Terug naar voorstellen',
+        'run_title' => 'Auditregels van deze run',
+        'run_empty' => 'Dit voorstel komt niet uit een agent-run, dus er zijn geen auditregels om te tonen.',
+        'read_only' => 'Alleen de persoon aan wie dit voorstel is gericht kan het bevestigen.',
+        'pending' => 'In afwachting',
+        'confirmed' => 'Bevestigd',
+        'expired' => 'Verlopen',
+    ],
+
     'ai_draft' => [
         'button' => 'Opstellen met AI',
         'working' => 'Bezig met opstellen…',

@@ -6,6 +6,7 @@ namespace App\Support;
 
 use App\Enums\FilterType;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,7 @@ final readonly class ResourceFilter
     /**
      * @param  string  $column  Column on the resource's table, or 'relation.column' through a belongsTo.
      * @param  list<string>  $options  The allowed values for a select or multi-select. Anything else is discarded.
+     * @param  Closure(Builder<covariant Model>, string|bool|array<int|string, int|float|string|null>): void|null  $using  Narrows the query itself, for a value derived from several columns. A filter that has one is not counted per option.
      */
     public function __construct(
         public string $key,
@@ -38,6 +40,7 @@ final readonly class ResourceFilter
         public FilterType $type,
         public string $column,
         public array $options = [],
+        public ?Closure $using = null,
     ) {}
 
     /**
@@ -93,6 +96,12 @@ final readonly class ResourceFilter
      */
     public function apply(Builder $query, string|bool|array $value): void
     {
+        if ($this->using instanceof Closure) {
+            ($this->using)($query, $value);
+
+            return;
+        }
+
         if (! str_contains($this->column, '.')) {
             $this->constrain($query, $this->column, $value);
 
@@ -119,7 +128,7 @@ final readonly class ResourceFilter
      */
     public function counts(Builder $query): array
     {
-        if (! $this->type->countsOptions()) {
+        if (! $this->type->countsOptions() || $this->using instanceof Closure) {
             return [];
         }
 

@@ -24,6 +24,11 @@ id: string,
 action: string,
 summary: string,
 expires_at: string,
+status: AiProposalStatus,
+created_at: string,
+proposed_by: string | null,
+run_id: string | null,
+can_confirm: boolean,
 };
 export type AiFormBlock = {
 type: AiBlockType,
@@ -53,6 +58,15 @@ delta: string | null,
 trend: AiMetricTrend | null,
 };
 export type AiMetricTrend = 'up' | 'down' | 'flat';
+export type AiProposalRunEntry = {
+id: string,
+agent: string,
+status: AiAuditStatus,
+tool_calls: string[],
+created_at: string,
+};
+export type AiProposalStatus = 'pending' | 'confirmed' | 'expired';
+export type AiReservationStatus = 'held' | 'settled' | 'released';
 export type AiTableBlock = {
 type: AiBlockType,
 columns: string[],

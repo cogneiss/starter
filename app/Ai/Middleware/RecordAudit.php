@@ -11,6 +11,7 @@ use App\Enums\AiAuditStatus;
 use App\Enums\AiReservationStatus;
 use App\Models\AiAuditLog;
 use App\Support\AiPricing;
+use App\Support\CurrentAiRun;
 use App\Support\OrganizationContext;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -48,6 +49,7 @@ final readonly class RecordAudit
         private OrganizationContext $context,
         private DebitAiCredits $debits,
         private SettleAiReservation $settlements,
+        private CurrentAiRun $currentRun,
     ) {}
 
     public function handle(PendingStep $step, Closure $next): mixed
@@ -62,9 +64,16 @@ final readonly class RecordAudit
 
         $runId = $step->invocationId ?? (string) Str::uuid();
 
+        // A step that asks for tools is followed by the tools running, outside
+        // this middleware, so the run stays bound until the run's last step is
+        // recorded or a step fails.
+        $this->currentRun->set($runId);
+
         try {
             $result = $next($step);
         } catch (Throwable $throwable) {
+            $this->currentRun->forget();
+
             $this->recordError($agent, $step, $runId, $throwable, $startedAt);
 
             throw $throwable;
@@ -75,6 +84,8 @@ final readonly class RecordAudit
         // answered by a provider — passes through unmetered rather than being
         // charged for a guess.
         if (! $result instanceof StepResult) {
+            $this->currentRun->forget();
+
             return $result;
         }
 
@@ -169,6 +180,7 @@ final readonly class RecordAudit
 
                 if ($response->toolCalls === []) {
                     $this->settlements->handle($agent->organization, $runId);
+                    $this->currentRun->forget();
                 }
             });
         } catch (UniqueConstraintViolationException) {

@@ -99,6 +99,25 @@ return [
         'granted' => 'AI credit granted.',
     ],
 
+    'ai_proposals' => [
+        'title' => 'AI proposals',
+        'description' => 'Changes the assistant proposed. Nothing happens until the person it is addressed to confirms.',
+        'summary' => 'Summary',
+        'action' => 'Action',
+        'status' => 'Status',
+        'proposed_by' => 'Proposed by',
+        'raised' => 'Raised',
+        'expires' => 'Expires',
+        'confirm' => 'Confirm',
+        'back' => 'Back to proposals',
+        'run_title' => 'Audit entries of this run',
+        'run_empty' => 'This proposal was not raised by an agent run, so there are no audit entries to show.',
+        'read_only' => 'Only the person this proposal is addressed to can confirm it.',
+        'pending' => 'Pending',
+        'confirmed' => 'Confirmed',
+        'expired' => 'Expired',
+    ],
+
     'ai_draft' => [
         'button' => 'Draft with AI',
         'working' => 'Drafting…',
