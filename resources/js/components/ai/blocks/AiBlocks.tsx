@@ -32,13 +32,10 @@ function Block({ block }: { block: AiBlock }) {
             return <FormBlock block={block} />;
         case 'confirm':
             return <ConfirmBlock block={block} />;
-        default: {
-            const unknown: never = block;
-
-            void unknown;
+        default:
+            block satisfies never;
 
             return null;
-        }
     }
 }
 

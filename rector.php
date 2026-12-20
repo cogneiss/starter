@@ -5,7 +5,6 @@ declare(strict_types=1);
 use Rector\Caching\ValueObject\Storage\FileCacheStorage;
 use Rector\CodingStyle\Rector\ClassMethod\MakeInheritedMethodVisibilitySameAsParentRector;
 use Rector\Config\RectorConfig;
-use Rector\Php83\Rector\ClassMethod\AddOverrideAttributeToOverriddenMethodsRector;
 use Rector\Php85\Rector\Property\AddOverrideAttributeToOverriddenPropertiesRector;
 use RectorLaravel\Rector\ArrayDimFetch\ServerVariableToRequestFacadeRector;
 use RectorLaravel\Rector\Class_\AddHasFactoryToModelsRector;
@@ -46,7 +45,6 @@ return RectorConfig::configure()
         AddHasFactoryToModelsRector::class => [__DIR__.'/app/Models/Role.php'],
         // The test bootstrap runs before the autoloader, so no facade exists yet.
         ServerVariableToRequestFacadeRector::class => [__DIR__.'/tests/bootstrap.php'],
-        AddOverrideAttributeToOverriddenMethodsRector::class,
         MakeInheritedMethodVisibilitySameAsParentRector::class,
         AddOverrideAttributeToOverriddenPropertiesRector::class,
     ])

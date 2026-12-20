@@ -30,6 +30,7 @@
 - Name a cheaper, safer or simpler path in one line, even unasked. No praise openers. Pushback or repetition alone is not evidence: check, then fix it or show why, verdict first.
 - Never round a partial or failing result up to done. Say "I don't know" rather than invent a fact.
 - Mark a deliberate shortcut with a `Known limit:` comment that names the ceiling and the upgrade path. A personal tool's prefix (`ponytail:`) means nothing to the next developer, and the build fails on it.
+- To find a definition, references or callers in PHP or TypeScript, use the LSP tool before reading files.
 
 === .ai/platform-ops rules ===
 
@@ -55,7 +56,7 @@ Before relying on a package's API, confirm its installed version:
 
 ## Skills Activation
 
-This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain—don't wait until you're stuck.
+This project has domain-specific skills available in `**/skills/**`. You MUST activate the relevant skill whenever you work in that domain — don't wait until you're stuck.
 
 ## Conventions
 
@@ -177,6 +178,13 @@ This project has domain-specific skills available in `**/skills/**`. You MUST ac
 ## URL Generation
 
 - When generating links to other pages, prefer named routes and the `route()` function.
+
+=== laravel/v13 rules ===
+
+# Laravel 13
+
+- Use `search-docs` for version-specific Laravel documentation and code examples before changes that depend on Laravel APIs or behavior.
+- This project uses the streamlined Laravel 11+ structure: register middleware, exceptions, and routing in `bootstrap/app.php` and service providers in `bootstrap/providers.php`. There is no `app/Http/Kernel.php` or `app/Console/Kernel.php`, and commands in `app/Console/Commands/` auto-register.
 
 === pint/core rules ===
 

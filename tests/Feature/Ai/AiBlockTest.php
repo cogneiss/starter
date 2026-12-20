@@ -100,8 +100,8 @@ it('refuses a table row that does not fit its columns', function (): void {
 });
 
 it('renders a list either way round', function (): void {
-    expect((new ListBlock(['One']))->ordered)->toBeFalse()
-        ->and((new ListBlock(['One'], ordered: true))->ordered)->toBeTrue();
+    expect(new ListBlock(['One'])->ordered)->toBeFalse()
+        ->and(new ListBlock(['One'], ordered: true)->ordered)->toBeTrue();
 });
 
 it('carries a metric without a delta or a trend', function (): void {
@@ -109,7 +109,7 @@ it('carries a metric without a delta or a trend', function (): void {
 
     expect($block->delta)->toBeNull()
         ->and($block->trend)->toBeNull()
-        ->and((new MetricBlock('Members', '12', '-2', AiMetricTrend::Down))->trend)
+        ->and(new MetricBlock('Members', '12', '-2', AiMetricTrend::Down)->trend)
         ->toBe(AiMetricTrend::Down);
 });
 

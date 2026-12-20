@@ -11,11 +11,19 @@ declare(strict_types=1);
  * reads $_SERVER first, so the keys are cleared from all three here, before
  * the framework boots and reads them.
  *
+ * Every `*_API_KEY` is cleared, not a fixed list: laravel/ai adds providers in
+ * minor releases (openrouter, xai, ...) and each reads its own variable.
+ *
  * `--evals` is the one opt-in to a real provider: the eval suite grades real
  * answers, and without this exception it could never see a key at all.
  */
 if (! in_array('--evals', $_SERVER['argv'] ?? [], true)) {
-    foreach (['ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY'] as $key) {
+    $providerKeys = array_filter(
+        array_keys(getenv() + $_ENV + $_SERVER),
+        static fn (int|string $name): bool => is_string($name) && str_ends_with($name, '_API_KEY'),
+    );
+
+    foreach ([...$providerKeys, 'AWS_BEARER_TOKEN_BEDROCK'] as $key) {
         putenv($key.'=');
         $_ENV[$key] = '';
         $_SERVER[$key] = '';

@@ -1,6 +1,6 @@
 # Project Rules Index
 
-Before planning or editing, find the row whose globs match the file's path and read that rule file.
+Before planning or editing, check every row for a glob matching the file's path and read every matching rule file. A file may match multiple rows.
 
 | Applies to | Rule file |
 | --- | --- |
@@ -11,6 +11,8 @@ Before planning or editing, find the row whose globs match the file's path and r
 | app/Admin/**, app/Http/Controllers/Api/**, app/Http/Middleware/**, app/Support/Analytics/**, app/Support/Health/**, app/Support/Reporting/**, app/Webhooks/**, config/api.php, config/audit.php, config/webhooks.php, routes/api.php | .ai/rules/boost/admin-analytics-api-health-middleware-reporting-webhooks-config-routes.md |
 | app/Ai/**, app/Mcp/**, config/ai.php, tests/Evals/** | .ai/rules/boost/ai-evals-mcp-config.md |
 | app/Http/**, routes/** | .ai/rules/boost/http-routes.md |
+| database/migrations/** | .ai/rules/boost/migrations.md |
+| app/Models/**, database/migrations/** | .ai/rules/boost/models-migrations.md |
 | app/Models/** | .ai/rules/boost/models.md |
 | tests/** | .ai/rules/boost/tests.md |
 | bootstrap/** | .ai/rules/bootstrap.md |

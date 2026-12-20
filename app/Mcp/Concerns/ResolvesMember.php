@@ -23,7 +23,7 @@ trait ResolvesMember
     use AuthorizesToolCall;
 
     /**
-     * @return array{0: User, 1: Organization}
+     * @return list{User, Organization}
      *
      * @throws AuthenticationException|AuthorizationException
      */
@@ -44,7 +44,7 @@ trait ResolvesMember
      * The member, once allowed into their organization. Authorizing runs inside
      * the organization context so a refusal can be audited against it.
      *
-     * @return array{0: User, 1: Organization}
+     * @return list{User, Organization}
      *
      * @throws AuthenticationException|AuthorizationException
      */

@@ -5,6 +5,7 @@
 Read each of these, then follow them:
 
 - `.ai/rules/app.md`
+- `.ai/rules/boost/models-migrations.md`
 - `.ai/rules/boost/models.md`
 - `.ai/rules/resources.md`
 

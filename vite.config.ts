@@ -63,6 +63,8 @@ export default defineConfig({
             'jsx-a11y/no-autofocus': 'off',
             // Flags valid ARIA widgets (combobox listbox/option, splitter separator, grouped fields) that have no native tag equivalent.
             'jsx-a11y/prefer-tag-over-role': 'off',
+            // A focusable separator is the WAI-ARIA window splitter pattern (data-table-resizer.tsx).
+            'jsx-a11y/no-noninteractive-tabindex': ['error', { roles: ['separator'] }],
             'better-tailwindcss/no-unknown-classes': 'error',
             'better-tailwindcss/no-conflicting-classes': 'error',
             'better-tailwindcss/no-deprecated-classes': 'error',

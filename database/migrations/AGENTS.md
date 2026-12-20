@@ -4,6 +4,8 @@
 
 Read each of these, then follow them:
 
+- `.ai/rules/boost/migrations.md`
+- `.ai/rules/boost/models-migrations.md`
 - `.ai/rules/database.md`
 
 Load the matching skill before you start:
