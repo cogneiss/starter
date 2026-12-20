@@ -13,7 +13,8 @@ declare(strict_types=1);
  *   R3  a .sloppy-baseline.json fingerprint that is new or counts higher
  *   R4  more skip markers across the staged PHP files under tests/
  *   R5  a --min or --exactly threshold in a composer.json script lowered or removed
- *   R6  this guard, its hook, its test, its patches or the phase "1" command changed
+ *   R6  this guard, its hook, its test, its patches, the instruction-integrity test and
+ *       its MCP fixture, or the phase "1" command changed
  *
  * It reads the index, never the working tree, and inherits GIT_INDEX_FILE, so
  * `git commit -a` and `git commit <paths>` are judged on what git is about to
@@ -517,7 +518,7 @@ function thresholds(?string $content): ?array
  */
 function ruleSix(array $paths, array $base, array $index): array
 {
-    $protected = ['bin/tamper-guard', '.githooks/commit-msg', 'bin/prove-control.sh', 'tests/Feature/Docs/TamperGuardTest.php'];
+    $protected = ['bin/tamper-guard', '.githooks/commit-msg', 'bin/prove-control.sh', 'tests/Feature/Docs/TamperGuardTest.php', 'tests/Unit/Conventions/InstructionIntegrityTest.php', 'tests/Fixtures/mcp-allowlist.json'];
     $findings = [];
 
     foreach ($paths as $path) {

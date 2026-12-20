@@ -465,6 +465,13 @@ or `delay-*` class, a millisecond or second string, a `setTimeout` or
 Colours come from the brand tokens and durations from `resources/js/lib/motion.ts`.
 Allowed paths sit under `ux_token_exemptions` in `config/conventions.php`, each
 with a reason.
+An instruction-integrity test, `tests/Unit/Conventions/InstructionIntegrityTest.php`,
+scans `AGENTS.md`, `CLAUDE.md`, every nested `AGENTS.md`, `.ai/`, `.claude/skills/`,
+`.claude/hooks/` and `.githooks/` for characters a reviewer cannot see (zero-width
+characters, bidirectional overrides, the Unicode tag block, a byte-order mark and
+NUL) and names the file, line and code point. It also compares `.mcp.json` with
+`tests/Fixtures/mcp-allowlist.json`, so a new MCP server fails until a reviewed
+change to the fixture. Both files are protected by `bin/tamper-guard`.
 
 ### Testing
 

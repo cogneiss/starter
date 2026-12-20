@@ -1,0 +1,14 @@
+{
+    "laravel-boost": {
+        "command": "php",
+        "args": ["artisan", "boost:mcp"],
+        "env": [],
+        "disabled": false
+    },
+    "starter-ai": {
+        "command": "php",
+        "args": ["artisan", "mcp:start", "starter-ai"],
+        "env": ["STARTER_MCP_USER"],
+        "disabled": true
+    }
+}

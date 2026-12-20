@@ -12,3 +12,6 @@
 /knip.json                @coding-sunshine
 /vite.config.ts           @coding-sunshine
 /tests/Unit/ArchTest.php  @coding-sunshine
+/tests/Unit/Conventions/InstructionIntegrityTest.php  @coding-sunshine
+/tests/Fixtures/mcp-allowlist.json  @coding-sunshine
+/.mcp.json  @coding-sunshine

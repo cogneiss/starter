@@ -104,7 +104,7 @@
             "name": "A8 instruction-integrity convention test (hidden Unicode, .mcp.json allowlist)",
             "wave": 2,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Conventions/InstructionIntegrityTest.php --compact --no-coverage"
         },
         {
