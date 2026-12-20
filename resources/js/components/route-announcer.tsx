@@ -1,6 +1,9 @@
 import { usePage } from '@inertiajs/react';
 import { useEffect, useState } from 'react';
 
+/** How long the title is given to settle before it is read. */
+const ANNOUNCE_DELAY_MS = 50;
+
 /**
  * Says out loud which page a single-page navigation landed on.
  *
@@ -22,7 +25,7 @@ export function RouteAnnouncer() {
         // yet when this one does, so the read waits for the frame after.
         const timer = window.setTimeout(
             () => setAnnouncement(document.title),
-            50,
+            ANNOUNCE_DELAY_MS,
         );
 
         return () => window.clearTimeout(timer);

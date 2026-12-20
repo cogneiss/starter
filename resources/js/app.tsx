@@ -32,7 +32,7 @@ void createInertiaApp({
             </ConfirmProvider>
         </TooltipProvider>
     ),
-    progress: { color: '#4B5563' },
+    progress: { color: 'var(--primary)' },
 });
 
 if (inBrowser) {

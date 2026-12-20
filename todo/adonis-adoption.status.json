@@ -172,7 +172,7 @@
                 "T19",
                 "T20"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Conventions/UxTokenConventionTest.php --compact --no-coverage"
         },
         {

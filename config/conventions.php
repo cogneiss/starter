@@ -56,4 +56,11 @@ return [
         WebhookDelivery::class => 'One send attempt, shown on the webhooks settings page, never listed as a record of its own.',
         WebhookEndpoint::class => 'A delivery target with a signing secret, managed on its own settings page, never listed or linked as data.',
     ],
+
+    /** Frontend paths allowed to carry a hex colour or a hard-coded duration, with a reason. A directory exempts everything under it. */
+    'ux_token_exemptions' => [
+        'resources/js/lib/motion.ts' => 'The module that defines the named durations the rest of the interface reads.',
+        'resources/js/components/ui' => 'Vendored shadcn primitives, regenerated from upstream rather than edited by hand.',
+        'resources/js/pages/welcome.tsx' => 'The stock Laravel splash page with its own palette, replaced by the product landing page.',
+    ],
 ];

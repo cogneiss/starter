@@ -443,6 +443,15 @@ string** as the value rather than a flat list, so a reviewer can see why one
 exists and a stale one is obvious. Add the exception; never weaken the guard.
 Each failure message names the exact command that fixes it.
 
+`tests/Unit/Conventions/UxTokenConventionTest.php` guards the frontend the same
+way: it scans every app-owned `.ts` and `.tsx` file under `resources/js`,
+including files added later, and fails on a hex colour, a Tailwind `duration-*`
+or `delay-*` class, a millisecond or second string, a `setTimeout` or
+`setInterval` with an inline non-zero delay, or a numeric `duration:` key.
+Colours come from the brand tokens and durations from `resources/js/lib/motion.ts`.
+Allowed paths sit under `ux_token_exemptions` in `config/conventions.php`, each
+with a reason.
+
 ### Testing
 
 - Pest 5 with more than 2,200 tests covering every controller, action, rule, and middleware.
