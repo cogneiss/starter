@@ -183,7 +183,7 @@
                 "T03",
                 "T19"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/AgentDocPathsTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage"
         },
         {

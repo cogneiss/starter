@@ -88,7 +88,7 @@ loosen the regex, never blanket-skip a class.
 
 ## Rule 5 — permissions come from the catalog
 
-`app/Support/PermissionCatalog::all()` is the only place a permission is
+`PermissionCatalog::all()` (`app/Support/PermissionCatalog.php`) is the only place a permission is
 declared. Names are `<resource>.<verb>`, lowercase, dot-separated — existing ones
 are `organization.view/update/delete`, `members.view/invite/update/remove`,
 `roles.view/manage`. Add yours there, as a `PermissionDefinition` with its group,

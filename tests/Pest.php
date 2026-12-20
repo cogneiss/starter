@@ -18,6 +18,7 @@ use App\Support\AiAvailability;
 use App\Webhooks\ResolvesHostnames;
 use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Http;
@@ -172,6 +173,82 @@ function wikiPage(string $root, string $slug, string $frontmatter, string $body 
 
     File::ensureDirectoryExists(dirname($path));
     File::put($path, "---\n".$frontmatter."\n---\n\n".$body."\n");
+}
+
+/**
+ * Paths, artisan commands and composer scripts a markdown file cites that do not exist.
+ * Each problem names the file and line. Tokens holding a placeholder (`<`, `{`, `$`) are skipped.
+ * Known limit: `wiki/_meta/audit.json` is generated and git-ignored, so it is never required to exist,
+ * and `boost:` and `brain:` commands come from dev packages that do not register under the testing
+ * environment, so they are not checked against Artisan::all().
+ *
+ * @param  list<string>  $allowed  tokens that are intentional examples
+ * @return list<string>
+ */
+function docReferenceProblems(string $file, array $allowed = []): array
+{
+    $prefixes = '/^(app|config|routes|resources|database|tests|bin|lang|stubs|\.ai|\.githooks|wiki)\//';
+    $composer = json_decode((string) file_get_contents(base_path('composer.json')), true);
+    $scripts = array_keys($composer['scripts'] ?? []);
+    $builtIns = ['install', 'update', 'require', 'remove', 'dump-autoload', 'dumpautoload', 'audit', 'show', 'outdated', 'validate', 'config', 'run-script', 'init', 'create-project', 'exec', 'why', 'why-not', 'bump', 'diagnose', 'clear-cache', 'global', 'reinstall', 'search', 'status', 'check-platform-reqs', 'licenses', 'fund', 'home', 'archive', 'prohibits', 'depends', 'self-update'];
+    $commands = array_keys(Artisan::all());
+    $generated = ['wiki/_meta/audit.json'];
+    $unregisteredInTests = ['boost', 'brain'];
+    $relative = Str::after($file, base_path().'/');
+    $problems = [];
+    $inFence = false;
+
+    foreach (preg_split('/\R/', (string) file_get_contents($file)) ?: [] as $index => $line) {
+        if (str_starts_with(mb_ltrim($line), '```')) {
+            $inFence = ! $inFence;
+
+            continue;
+        }
+
+        $tokens = [];
+
+        if ($inFence) {
+            $tokens[] = mb_trim($line);
+        } elseif (preg_match_all('/`([^`\n]+)`/', $line, $matches) > 0) {
+            $tokens = $matches[1];
+        }
+
+        foreach ($tokens as $token) {
+            if (in_array($token, $allowed, true) || preg_match('/[<{$]/', $token) === 1) {
+                continue;
+            }
+
+            $where = "{$relative}:".($index + 1)." `{$token}`";
+
+            if (preg_match($prefixes, $token) === 1 && ! str_contains($token, ' ') && ! in_array($token, $generated, true)) {
+                $found = str_contains($token, '*')
+                    ? File::glob(base_path($token)) !== []
+                    : file_exists(base_path($token));
+
+                if (! $found) {
+                    $problems[] = "{$where}: path does not exist";
+                }
+            }
+
+            if (preg_match_all('/\bphp artisan ([a-z][a-z0-9:_-]*)/', $token, $found) > 0) {
+                foreach ($found[1] as $name) {
+                    if (! in_array($name, $commands, true) && ! in_array(Str::before($name, ':'), $unregisteredInTests, true)) {
+                        $problems[] = "{$where}: artisan command {$name} is not registered";
+                    }
+                }
+            }
+
+            if (preg_match_all('/(?<![\w\/-])composer ([a-z][a-z0-9:_-]*)/', $token, $found) > 0) {
+                foreach ($found[1] as $name) {
+                    if (! in_array($name, [...$scripts, ...$builtIns], true)) {
+                        $problems[] = "{$where}: composer script {$name} is not defined";
+                    }
+                }
+            }
+        }
+    }
+
+    return $problems;
 }
 
 /**
