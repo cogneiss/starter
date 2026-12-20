@@ -23,7 +23,7 @@ code_refs:
     - app/Ai/Agents/BlockComposer.php
     - app/Http/Controllers/AiBlockController.php
     - app/Http/Controllers/AiProposalController.php
-updated: 2026-11-18
+updated: 2026-12-20
 ---
 
 # AI blocks
@@ -38,7 +38,7 @@ steps. A block is a typed shape the frontend knows how to draw.
 `metric`, `form`, `confirm`. Each has a PHP class under `app/Ai/Blocks`
 implementing `AiBlock`, and a React component under
 `resources/js/components/ai/blocks`. `AiBlocks.tsx` switches on `type`
-exhaustively, so a block added on one side without the other fails the type
+exhaustively (the default branch asserts `block satisfies never`), so a block added on one side without the other fails the type
 check rather than rendering nothing.
 
 ## The model names a block; the application decides whether it has one

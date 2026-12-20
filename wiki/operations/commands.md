@@ -9,7 +9,7 @@ code_refs:
     - bin/bundle-budget
     - bin/check-migrations
     - phpunit.xml
-updated: 2026-11-21
+updated: 2026-12-20
 ---
 
 # Commands
@@ -91,6 +91,11 @@ fails that run and opens an issue, for the reasons in [[domains/ai-evals]].
 
 `package.json` gained `recharts`, the runtime dependency of the dashboard
 activity chart; it adds no script, so the command tables are unchanged.
+
+`composer update:requirements` bumps to latest, with one exception: `.ncurc.json`
+rejects `playwright`, and `package.json` pins it at `1.65.1` because 1.66's
+`run-server` exits when stdin closes, which kills the server pest-plugin-browser
+depends on. Lift the pin once that is fixed upstream.
 
 Details per command sit with the thing it operates on:
 [[operations/testing]], [[operations/tooling]], [[domains/console-commands]],

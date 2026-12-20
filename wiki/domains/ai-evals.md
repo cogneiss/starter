@@ -11,12 +11,12 @@ code_refs:
     - tests/Evals/DashboardBriefingEvalTest.php
     - .github/workflows/evals.yml
     - composer.json
-updated: 2026-11-21
+updated: 2026-12-20
 ---
 
 # AI evals
 
-The SDK is `laravel/ai` `^1.4`, and `laravel/mcp` `^1.2` is required beside it (`composer.json`): the MCP server builds on it, and without the direct line only the dev-only `laravel/boost` would pull it in. The evals are written with `pestphp/pest-plugin-evals` `^5.1`, which adds `prompt()`, `toSatisfy()` and the LLM judge to `expect()`.
+The SDK is `laravel/ai` `^1.6`, and `laravel/mcp` `^1.4` is required beside it (`composer.json`): the MCP server builds on it, and without the direct line only the dev-only `laravel/boost` would pull it in. The evals are written with `pestphp/pest-plugin-evals` `^5.1`, which adds `prompt()`, `toSatisfy()` and the LLM judge to `expect()`.
 
 Two kinds of test exist here, and conflating them is how a suite ends up both
 flaky and expensive.
@@ -29,9 +29,11 @@ that forgets its own fake throws instead of dialling out. The protection is
 central rather than per-test, because the per-test version is the one someone
 forgets.
 
-`tests/bootstrap.php` goes one step further and blanks `ANTHROPIC_API_KEY`,
-`OPENAI_API_KEY` and `GEMINI_API_KEY` before the framework boots, so a key
-exported in your shell never reaches a test. It clears `$_SERVER` as well as the
+`tests/bootstrap.php` goes one step further and blanks every environment variable
+ending in `_API_KEY`, plus `AWS_BEARER_TOKEN_BEDROCK`, before the framework
+boots, so a key exported in your shell never reaches a test. It matches by suffix
+rather than a fixed list because `laravel/ai` adds providers in minor releases
+and each reads its own variable (`OPENROUTER_API_KEY`, say). It clears `$_SERVER` as well as the
 environment, because phpunit's `<env force>` misses `$_SERVER` and Laravel reads
 it first.
 

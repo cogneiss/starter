@@ -5,7 +5,7 @@ supersedes: []
 code_refs:
     - .ai/rules/index.md
     - config/boost.php
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # Wiki index

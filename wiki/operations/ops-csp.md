@@ -14,7 +14,7 @@ code_refs:
     - vite.config.ts
     - app/Support/FormFriction.php
     - config/security.php
-updated: 2026-11-18
+updated: 2026-12-20
 ---
 
 # Content Security Policy and form friction

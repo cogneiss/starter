@@ -17,7 +17,7 @@ code_refs:
     - .mcp.json
     - tests/Feature/Ai/McpServerTest.php
     - tests/Feature/Mcp/McpProtocolTest.php
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # AI MCP server

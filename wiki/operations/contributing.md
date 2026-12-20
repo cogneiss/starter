@@ -40,7 +40,7 @@ code_refs:
     - .ai/skills/triage-errors/SKILL.md
     - .claude/agents/auditor.md
     - tests/Feature/Docs/AgentKitIsSelfContainedTest.php
-updated: 2026-11-22
+updated: 2026-12-20
 ---
 
 # Contributing
@@ -216,7 +216,9 @@ The same settings file enables the `php-lsp` and `typescript-lsp` plugins, so
 the agent gets go-to-definition, references and type errors from Intelephense
 and `typescript-language-server` instead of guessing from grep. `composer setup`
 installs both binaries globally with bun. Without them the plugins stay quiet
-and nothing else breaks.
+and nothing else breaks. A generated guideline line in `AGENTS.md` tells the
+agent to use the LSP tool for definitions, references and callers before it
+reads files.
 
 ## Agents work inside a sandbox and ask before a push
 
@@ -346,8 +348,8 @@ Parallel runs append `_test_N` to that name as usual.
 its own browser state file, through `PEST_BROWSER_STATE_FILE` in the system temp
 directory, because pest-plugin-browser otherwise keeps one file per checkout and
 a second run (a targeted run beside the gate, say) would delete it from under the
-gate's workers. Workers inherit the path. The same file clears the provider keys
-before the framework boots, except when `--evals` is on the command line.
+gate's workers. Workers inherit the path. The same file clears every `*_API_KEY`
+variable (and `AWS_BEARER_TOKEN_BEDROCK`) before the framework boots, except when `--evals` is on the command line.
 
 Vite needed nothing: each worktree has its own `public/hot`, and the dev server
 takes the next free port when 5173 is busy. Removing a worktree does not drop its

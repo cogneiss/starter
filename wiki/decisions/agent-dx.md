@@ -8,7 +8,7 @@ code_refs:
     - bin/recheck-todo
     - bin/prove-todo-gate.sh
     - .ai/guidelines/general.blade.php
-updated: 2026-11-21
+updated: 2026-12-20
 ---
 
 # Decision log — agent developer experience

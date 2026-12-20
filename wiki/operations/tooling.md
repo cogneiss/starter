@@ -9,7 +9,7 @@ code_refs:
     - knip.json
     - composer-unused.php
     - boost.json
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # Tooling

@@ -15,7 +15,7 @@ code_refs:
     - app/Console/Commands/AgentsContextCommand.php
     - tests/Feature/Docs/NestedAgentContextTest.php
     - .claude/hooks/guard-generated.sh
-updated: 2026-11-20
+updated: 2026-12-20
 ---
 
 # Documentation
@@ -51,6 +51,9 @@ them — `app/Support/ResourceQuery.php`, `app/Http/Controllers/Concerns/**`,
 reaches across the request cycle, the queue and the browser has no single
 directory to name, and a row that named only one of them would leave the rest
 editable without the rule ever loading ([[domains/ux-list-kit]]).
+A file can match several rows (a migration matches `database.md`,
+`boost/migrations.md` and `boost/models-migrations.md`), and the index tells the
+agent to read every matching rule file, not the first.
 `.ai/rules/platform-ops.md` has the same shape for the same reason: the API
 routes, webhooks, admin area and provider seams span `routes/`, `app/` and
 `config/`, so its row names each of them ([[operations/ops-read-api]]).
