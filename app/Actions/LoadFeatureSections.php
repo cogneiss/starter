@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Support\Site\FeatureSection;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Str;
 use LogicException;
 
@@ -122,10 +123,21 @@ final readonly class LoadFeatureSections
             $slugs[$slug] = true;
             $body = mb_trim(implode("\n", $item['lines']));
 
-            $sections[] = new FeatureSection($slug, $item['group'], $item['title'], $this->summary($body), $body, $this->named->handle($body));
+            $sections[] = new FeatureSection($slug, $item['group'], $this->displayTitle($slug, $item['title']), $this->summary($body), $body, $this->named->handle($body));
         }
 
         return collect($sections);
+    }
+
+    /**
+     * The site may show a section under another name than its heading in
+     * FEATURES.md; the slug stays the one the heading makes.
+     */
+    private function displayTitle(string $slug, string $heading): string
+    {
+        $key = 'ui.site.section_titles.'.$slug;
+
+        return Lang::has($key) ? __($key) : $heading;
     }
 
     private function summary(string $body): string

@@ -161,6 +161,9 @@ return [
         'features' => 'Features',
         'docs' => 'Docs',
         'setup_title' => 'Setup',
+        'section_titles' => [
+            'not-included' => 'Left out on purpose',
+        ],
     ],
 
     'member_remove' => [

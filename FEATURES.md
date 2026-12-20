@@ -24,18 +24,24 @@ challenge screen instead of logging them straight in. An organization can also
 require two-factor for everyone in it — members without it are held on the setup
 screen until they enable it.
 
-The routes behind these screens are named `register`, `register.store`,
-`login.store`, `logout`, `password.request`, `password.email`, `password.reset`,
-`password.store`, `password.edit`, `password.update`, `verification.notice`,
-`verification.send`, `verification.verify`, `magic-link.create`,
-`magic-link.store`, `magic-link.update`, `passkey.show`, `well-known.passkeys`
-(the `/.well-known/passkey-endpoints` document that lets a password manager
-find the enrol and manage pages), `social-auth.show`, `social-auth.update` and
-`two-factor.show`. `CreateUser`, `CreateUserPassword`, `UpdateUser`,
-`UpdateUserPassword`, `DeleteUser`, `CreateSessionFromMagicLink`,
-`CreateUserMagicLinkNotification`, `CreateUserEmailResetNotification`,
-`CreateUserEmailVerificationNotification`, `EnabledSocialProviders` and
-`LinkSocialAccount` are the actions they call.
+Behind these screens: registering (`register`, `register.store`) runs
+`CreateUser`, which also creates the personal organization. Password sign-in is
+`login.store` and `logout`. A forgotten password goes through `password.request`
+and `password.email` (`CreateUserEmailResetNotification` sends the link), then
+`password.reset` and `password.store` (`CreateUserPassword` saves the new one).
+Changing it from settings uses `password.edit` and `password.update`, which call
+`UpdateUserPassword`. Email verification uses `verification.notice`,
+`verification.send` and `verification.verify`, and
+`CreateUserEmailVerificationNotification` sends the message. A magic link is
+requested on `magic-link.create`, mailed by `magic-link.store` through
+`CreateUserMagicLinkNotification`, and spent on `magic-link.update`, where
+`CreateSessionFromMagicLink` takes the token out of the cache so it works once.
+Passkeys are managed on `passkey.show`; `well-known.passkeys` serves
+`/.well-known/passkey-endpoints`, which lets a password manager find the enrol
+and manage pages. Social login starts at `social-auth.show` and returns to
+`social-auth.update`; `EnabledSocialProviders` lists only the providers that
+have credentials in the environment and `LinkSocialAccount` finds or creates the
+user behind an OAuth identity. Two-factor setup is `two-factor.show`.
 
 ### Account settings
 
@@ -56,12 +62,17 @@ find the enrol and manage pages), `social-auth.show`, `social-auth.update` and
 - **Personal data export** — request a download of everything held about you,
   queued and delivered as a file.
 
-Routes: `user-profile.edit`, `user-profile.update`, `user.destroy`,
-`appearance.edit`, `browser-session.show`, `browser-session.destroy`,
-`user-locale.update`, `user-notification-preference.edit`,
-`user-notification-preference.update`, `gdpr-export.store`,
-`gdpr-export.download`, `api-token.edit`, `api-token.store` and
-`api-token.destroy`. `DeleteOtherBrowserSessions` signs the other browsers out.
+Behind these screens: the profile form is `user-profile.edit` and
+`user-profile.update` (`UpdateUser` clears email verification when the address
+changes), and account deletion is `user.destroy`, which runs `DeleteUser`.
+Theme is `appearance.edit`. Browser sessions are listed on `browser-session.show`
+and signed out on `browser-session.destroy`, which calls
+`DeleteOtherBrowserSessions`. The language choice is saved by
+`user-locale.update`. Per-channel notification settings are
+`user-notification-preference.edit` and `user-notification-preference.update`.
+The personal data export is requested on `gdpr-export.store` and fetched from
+`gdpr-export.download`. API tokens are managed on `api-token.edit`,
+`api-token.store` and `api-token.destroy`.
 
 ### Organizations
 
@@ -84,24 +95,29 @@ lives inside it.
   authentication from every member.
 - **Impersonation** — a super admin can sign in as a user to reproduce a
   support issue. Every session is written to an audit log, and destructive
-  actions are blocked while impersonating (`StartImpersonation`,
-  `StopImpersonation`, routes `user-impersonation.store` and
-  `user-impersonation.destroy`).
+  actions are blocked while impersonating. `user-impersonation.store` runs
+  `StartImpersonation` and `user-impersonation.destroy` runs `StopImpersonation`.
 
-Routes: `organization.create`, `organization.store`, `organization.edit`,
-`organization.update`, `organization-switch.update`, `organization-member.edit`,
-`organization-member.update`, `organization-member.destroy`,
-`organization-member.bulk`, `organization-invitation.index`,
-`organization-invitation.create`, `organization-invitation.store`,
-`organization-invitation.destroy`,
-`organization-invitation-acceptance.show` and
-`organization-invitation-acceptance.update`. The actions are `CreateOrganization`,
-`UpdateOrganization`, `SwitchOrganization`, `SeedOrganizationRoles`,
-`CreateOrganizationInvitation`, `ResendOrganizationInvitation`,
-`RevokeOrganizationInvitation`, `AcceptOrganizationInvitation`,
-`UpdateOrganizationMembershipRole`, `SuspendOrganizationMembership`,
-`ReactivateOrganizationMembership`, `RemoveOrganizationMembership` and
-`AssertNotLastActiveOwner`, which is the check that keeps the last owner in.
+Behind these screens: creating an organization is `organization.create` and
+`organization.store` (`CreateOrganization`, with `SeedOrganizationRoles` copying
+the role templates into it). Settings are `organization.edit` and
+`organization.update`, which call `UpdateOrganization`. The sidebar switcher
+posts to `organization-switch.update`, and `SwitchOrganization` points the
+session at another organization the user actively belongs to. The member list
+is `organization-member.edit`; a role change goes through
+`organization-member.update` (`UpdateOrganizationMembershipRole`, or
+`SuspendOrganizationMembership` and `ReactivateOrganizationMembership` for
+suspension), removal through `organization-member.destroy`
+(`RemoveOrganizationMembership`), and `organization-member.bulk` applies one of
+those to several members. `AssertNotLastActiveOwner` is the check that keeps the
+last owner in. Invitations are listed on `organization-invitation.index`, sent
+from `organization-invitation.create` and `organization-invitation.store`
+(`CreateOrganizationInvitation`, with `ResendOrganizationInvitation` to resend),
+and revoked on `organization-invitation.destroy`
+(`RevokeOrganizationInvitation`). The invitee opens
+`organization-invitation-acceptance.show` and accepts on
+`organization-invitation-acceptance.update`, which runs
+`AcceptOrganizationInvitation`.
 
 ### Pages
 
@@ -115,11 +131,14 @@ Graph, Twitter) with no CMS and no pricing page, a dashboard behind auth and ema
 and the auth and settings screens listed above. Everything else is yours to
 build.
 
-Route names: `home`, `blog.index`, `blog.show`, `docs.index`, `docs.show`,
-`features.index` and `features.show`. Their content comes from `LoadBlogPosts`,
-`LoadDocPages`, `LoadFeatureSections`, `GroupDocPages`, `GroupFeatureSections`,
-`ParseFrontMatter`, `ExtractNamedFeatures`, `InjectFeatureAnchors`,
-`RenderMarkdown` and `RewriteDocLinks`; `site` in `config/`
+The public routes are `home`, `blog.index`, `blog.show`, `docs.index`,
+`docs.show`, `features.index` and `features.show`. The blog is read by
+`LoadBlogPosts`, the docs by `LoadDocPages` and `GroupDocPages`, and the features
+pages by `LoadFeatureSections` and `GroupFeatureSections`. `ParseFrontMatter`
+reads the header of each file, `ExtractNamedFeatures` and `InjectFeatureAnchors`
+turn every named feature in this file into a link target, `RenderMarkdown` turns
+the Markdown into safe HTML (raw HTML is escaped) and `RewriteDocLinks` points
+links between wiki pages at the right `/docs` URL. The `site` file in `config/`
 holds the paths they read.
 
 ### Interface
@@ -141,9 +160,9 @@ holds the paths they read.
   em-dash with a screen-reader label, never `NaN`, `null` or `Invalid Date`.
   Formatting goes through the platform's `Intl` APIs, so currency, number and
   date rendering follow the locale instead of a hand-rolled helper. `/_value-gallery`
-  renders all of them, with a value and without, outside production
-  (route `value-gallery`). The `block-gallery` route does the same for the AI
-  block components.
+  renders all of them, with a value and without, outside production (route
+  `value-gallery`); `/_block-gallery` (route `block-gallery`) does the same for
+  the AI block components.
 - Breadcrumbs, flash toasts (Sonner, flashed from the server with
   `Inertia::flash('toast', ...)`), loading spinners on every submit, and inline
   field errors.
@@ -215,13 +234,17 @@ never decides what a person is allowed to see.
     suite; durations from `resources/js/lib/motion.ts`, which answers zero under
     reduced motion.
 
-Route names for the pieces above: `notification.update`,
-`notification.update-all`, `saved-search.show`, `saved-search.store`,
-`saved-search.update`, `saved-search.destroy`, `onboarding.show`,
-`onboarding.skip`, `import.create`, `import.store`, `import.show`,
-`import.retry`, `import.template` and `import.download`. `SearchResources`
-backs the palette search, `ExportResource` the CSV export, and
-`PromoteTempUpload` releases an upload from quarantine.
+Behind these pieces: the bell marks one notification read on
+`notification.update` and all of them on `notification.update-all`. Saved
+searches are opened on `saved-search.show`, created on `saved-search.store`,
+renamed on `saved-search.update` and deleted on `saved-search.destroy`. The
+onboarding checklist is `onboarding.show` and can be dismissed on
+`onboarding.skip`. Imports start at `import.create` (with a template from
+`import.template`), upload on `import.store`, report progress on `import.show`,
+re-run failed rows on `import.retry` and hand back the original file on
+`import.download`. `SearchResources` answers the palette search across every
+registered resource, `ExportResource` streams the CSV, and `PromoteTempUpload`
+is the only way a file leaves quarantine.
 
 ## Platform
 
@@ -261,19 +284,23 @@ credential resolves, never to a header or a route parameter.
    `app/Actions/DismissAnnouncement.php`,
    `resources/js/components/announcement-banners.tsx`).
 
-Route names: `api.catalogue`, `api.resources.index` and `api.resources.show`
-for the read API; `api-token.*` above for token management;
-`organization.api-usage`, `organization.ai-usage` and `audit-log.index` for the
-usage and audit pages; `webhook.store`, `webhook.edit`, `webhook.update`,
-`webhook.destroy` and `webhook.replay` for webhooks; and `admin.index`,
-`admin.pages`, `admin.announcements.create`, `admin.announcements.store`,
-`admin.announcements.edit`, `admin.announcements.update`,
-`admin.announcements.destroy`, `admin.ai-credits.create` and
-`admin.ai-credits.store` for the admin area, plus `announcement.dismiss` for a
-member dismissing a banner. The actions are `RevokeApiToken`,
-`SummarizeApiUsage`, `CreateWebhookEndpoint`, `ReplayWebhookDelivery`,
-`SaveAnnouncement`, `VisibleAnnouncements`, `GrantAiCredits` (an admin adds
-credit to an organization) and `SummarizeAiUsage`.
+Where to find these: the read API answers on `api.catalogue` (the list of
+resources), `api.resources.index` and `api.resources.show`. Tokens are created
+and revoked on the `api-token.*` routes above (`CreateApiToken` and
+`RevokeApiToken`). `organization.api-usage` shows what the API served, built by
+`SummarizeApiUsage`, and `organization.ai-usage` shows AI runs and cost, built by
+`SummarizeAiUsage`; `audit-log.index` is the audit log. Webhook endpoints are
+managed on `webhook.edit`, `webhook.store`, `webhook.update` and
+`webhook.destroy` (`CreateWebhookEndpoint`), and a failed delivery is re-sent
+from `webhook.replay` (`ReplayWebhookDelivery`). The admin area is `admin.index`
+and `admin.pages`; announcements are written on `admin.announcements.create`,
+`admin.announcements.store`, `admin.announcements.edit`,
+`admin.announcements.update` and `admin.announcements.destroy`
+(`SaveAnnouncement`), shown to members through `VisibleAnnouncements` and
+dismissed on `announcement.dismiss`. An admin adds AI credit to an organization
+on `admin.ai-credits.create` and `admin.ai-credits.store`, which run
+`GrantAiCredits`. `SyncPermissions` creates any permission in the catalog that
+is missing from the database and reports the ones the catalog no longer knows.
 
 ## Developer experience
 
@@ -281,15 +308,6 @@ credit to an organization) and `SummarizeAiUsage`.
 
 - **Actions** — business logic lives in single-method `app/Actions` classes,
   callable from controllers, jobs, commands, or MCP tools.
-- **Action catalogue** — the shipped actions by area. Account and sign-in:
-  `CreateUser`, `UpdateUser`, `DeleteUser`, `CreateUserPassword`,
-  `UpdateUserPassword`, `LinkSocialAccount`. Organizations and members: the
-  organization actions listed under Organizations above. Platform:
-  `CreateApiToken`, `RevokeApiToken`, `CreateWebhookEndpoint`,
-  `ReplayWebhookDelivery`, `SaveAnnouncement`, `SyncPermissions`. AI:
-  `SendAssistantMessage`, `AssistantConversations`, `AssistantBlocks`,
-  `StreamBlocks`, `CreateConfirmToken`, `ConsumeConfirmToken`, `DebitAiCredits`.
-  Content for the public site: the loaders named under Pages.
 - **Cruddy by design** — controllers stay at `create`/`store`/`edit`/`update`/
   `show`/`destroy`, one resource each. An architecture test forbids controllers
   from being used anywhere but routes.
@@ -622,11 +640,11 @@ rather than remembered. Agents pick a tier (`cheap`, `standard` or `smart`), nev
 model name, and `config/ai.php` maps each tier to a provider and model.
 
 **Tools ask the policy.** `app/Ai/Tools` reads through the resource registry —
-`ListResourceRecords`, `ShowResourceRecord`, `SearchKnowledge` (the
-organization's documents) and `RememberFact` —
-and every tool calls `authorizeFor()` before it answers, so an agent can reach
+`ListResourceRecords` and `ShowResourceRecord` read records,
+`SearchKnowledge` searches the organization's documents and `RememberFact`
+stores a fact for later, and every tool calls `authorizeFor()` before it answers, so an agent can reach
 exactly what the person driving it can reach. Writes are never performed by an
-agent: `ProposeAction` (a fifth tool) returns a single-use confirm token, and the write happens
+agent: `ProposeAction` returns a single-use confirm token, and the write happens
 when a human confirms it.
 
 **Injection defence.** Customer text reaches a prompt fenced by
@@ -650,16 +668,21 @@ rather than a wall of prose.
 `assistant.show`, `assistant.store`). `SendAssistantMessage` runs one turn,
 `AssistantConversations` is the only way to read a saved conversation and
 scopes it to the member and organization, and a foreign id is a 404. Without
-the `ai-assist-enabled` flag the whole area is a 404. The supporting routes
-are `ai-block.store`, `ai-proposal.store` and `ai-confirm.store`.
+the `ai-assist-enabled` flag the whole area is a 404. Three routes
+support it: `ai-block.store` streams an agent's answer to a prompt as one block per line,
+`ai-proposal.store` turns a submitted form block into a confirm block
+(`CreateConfirmToken`), and `ai-confirm.store` runs the write once the person
+approves it (`ConsumeConfirmToken`). `StreamBlocks` turns an agent's output into
+blocks so the model's own text never reaches the browser, `AssistantBlocks`
+lifts only the confirmation blocks out of a turn's tool results, and
+`DebitAiCredits` charges the organization for the turn.
 
 **Dashboard briefing.** The `DashboardBriefing` agent writes a short summary
 from an organization's own counts and caches it for a configured time. It runs
 only with `ai-briefing-enabled` on, and no page renders it yet.
 
 **Draft with AI.** A form field can offer a "Draft with AI" button
-(`resources/js/components/ai/ai-draft-button.tsx`). It posts to `POST /ai/draft` (route `ai-draft.store`),
-where `DraftFieldText` runs the `FieldDrafter` agent through the same quota,
+(`resources/js/components/ai/ai-draft-button.tsx`). It posts to `POST /ai/draft` (route `ai-draft.store`), where `DraftFieldText` runs the `FieldDrafter` agent through the same quota,
 audit and credit pipeline as every other agent. The field must be registered in
 `DraftableFields`, the user must pass its ability, and the `ai-assist-enabled`
 flag must be on; otherwise the answer is a 404 and the button does not render.

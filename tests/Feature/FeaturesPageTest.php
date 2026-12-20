@@ -105,6 +105,17 @@ it('Features links the neighbours and the group navigation', function (): void {
             ->where('previous.slug', 'releases'));
 });
 
+it('Features shows the not-included section as Left out on purpose', function (): void {
+    $this->get(route('features.show', 'not-included'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('section.title', 'Left out on purpose'));
+
+    $this->withSession(['locale' => 'nl'])->get(route('features.show', 'not-included'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('section.title', 'Bewust weggelaten')
+            ->where('section.slug', 'not-included'));
+});
+
 it('Features answers 404 for a slug that is not a section', function (string $slug): void {
     $this->get('/features/'.$slug)->assertNotFound();
 })->with(['nope', '..%2F.env']);

@@ -159,6 +159,9 @@ return [
         'features' => 'Functies',
         'docs' => 'Documentatie',
         'setup_title' => 'Installatie',
+        'section_titles' => [
+            'not-included' => 'Bewust weggelaten',
+        ],
     ],
 
     'member_remove' => [
