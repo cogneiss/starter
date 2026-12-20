@@ -4,12 +4,19 @@ declare(strict_types=1);
 
 use App\Actions\CreateOrganization;
 use App\Actions\DecideWaitlistEntry;
+use App\Actions\DeleteAccount;
+use App\Actions\SeedOrganizationRoles;
 use App\Actions\UpdatePlatformSettings;
 use App\Enums\SignupMode;
 use App\Enums\WaitlistStatus;
+use App\Exceptions\LastActiveOwnerException;
+use App\Jobs\BuildGdprExport;
 use App\Models\Activity;
 use App\Models\AuditChain;
+use App\Models\OnboardingProgress;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
+use App\Models\OrganizationMembership;
 use App\Models\SupportAccessGrant;
 use App\Models\User;
 use App\Models\WaitlistEntry;
@@ -19,6 +26,7 @@ use App\Support\RowSecurity;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 /**
@@ -277,4 +285,122 @@ it('fails the doctor check when row security is off and the role is subject to t
 
 it('passes the doctor check when row security is off and the role skips the policies', function (): void {
     expect(rowSecurityDoctorCheck()['ok'])->toBeTrue();
+});
+
+/**
+ * Memberships are the join table the app reads across organizations, so they
+ * stay outside the policy. Each test below acts as a person whose request
+ * binds one organization while the code needs another.
+ */
+it('lists every organization the member belongs to in the switcher', function (): void {
+    OrganizationMembership::factory()->create(['organization_id' => $this->orgB->id, 'user_id' => $this->user->id]);
+
+    enforceRowSecurity();
+
+    $this->withoutVite()->actingAs($this->user)->get('/dashboard')
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('organizations', 2));
+});
+
+it('lists and restores an archived organization while another is bound', function (): void {
+    $archived = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($archived)->create();
+    OrganizationMembership::factory()->create(['organization_id' => $this->orgA->id, 'user_id' => $owner->id]);
+    $owner->forceFill(['current_organization_id' => $this->orgA->id])->save();
+    $archived->forceFill(['deleted_at' => now()->subDay()])->save();
+
+    enforceRowSecurity();
+
+    $this->withoutVite()->actingAs($owner)->get(route('organization-archived.index'))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page->has('organizations', 1));
+
+    $this->actingAs($owner)->patch(route('organization-archived.update', $archived->id))
+        ->assertRedirectToRoute('organization-archived.index');
+
+    expect($archived->refresh()->trashed())->toBeFalse();
+});
+
+it('moves a member who leaves to their next organization', function (): void {
+    $left = Organization::factory()->create();
+    User::factory()->forOrganization($left)->create();
+    $member = User::factory()->forOrganization($this->orgA, 'Owner')->create();
+    OrganizationMembership::factory()->create(['organization_id' => $left->id, 'user_id' => $member->id]);
+    User::factory()->forOrganization($this->orgA)->create();
+    $member->forceFill(['current_organization_id' => $left->id])->save();
+    resolve(OrganizationContext::class)->runAs($left, fn () => $member->assignRole('Member'));
+
+    enforceRowSecurity();
+
+    $this->actingAs($member)->post(route('organization-leave.store'), ['password' => 'password'])->assertRedirectToRoute('dashboard');
+
+    expect($member->fresh()->current_organization_id)->toBe($this->orgA->id);
+});
+
+it('refuses to delete an account that is the only owner of another organization', function (): void {
+    $solo = Organization::factory()->create();
+    $person = User::factory()->forOrganization($solo)->create();
+    OrganizationMembership::factory()->create(['organization_id' => $this->orgA->id, 'user_id' => $person->id]);
+    $person->forceFill(['current_organization_id' => $this->orgA->id])->save();
+
+    enforceRowSecurity();
+    resolve(OrganizationContext::class)->set($this->orgA);
+
+    expect(fn () => resolve(DeleteAccount::class)->handle($person))->toThrow(LastActiveOwnerException::class)
+        ->and($person->fresh()->trashed())->toBeFalse();
+});
+
+it('anonymises an account and audits every organization it belonged to', function (): void {
+    $person = User::factory()->forOrganization($this->orgA, 'Owner')->create();
+    User::factory()->forOrganization($this->orgA)->create();
+    User::factory()->forOrganization($this->orgB)->create();
+    OrganizationMembership::factory()->create(['organization_id' => $this->orgB->id, 'user_id' => $person->id]);
+
+    enforceRowSecurity();
+
+    resolve(DeleteAccount::class)->handle($person);
+
+    $audited = RowSecurity::bypass(fn (): array => Activity::query()->withoutGlobalScopes()->where('event', 'anonymised')->pluck('organization_id')->all());
+
+    expect($audited)->toContain($this->orgA->id, $this->orgB->id)
+        ->and($person->fresh()->trashed())->toBeTrue();
+});
+
+it('accepts an invitation with nothing bound', function (): void {
+    $invited = Organization::factory()->create();
+    resolve(SeedOrganizationRoles::class)->handle($invited);
+    OrganizationInvitation::factory()->create([
+        'organization_id' => $invited->id,
+        'email' => $this->user->email,
+        'role' => 'Member',
+        'token' => hash('sha256', 'raw-token'),
+    ]);
+
+    enforceRowSecurity();
+
+    $this->actingAs($this->user)
+        ->post(route('organization-invitation-acceptance.update', ['token' => 'raw-token']), ['_friction' => frictionToken()])
+        ->assertRedirectToRoute('dashboard');
+
+    expect($this->user->belongsToOrganization($invited))->toBeTrue()
+        ->and(RowSecurity::bypass(fn (): bool => OrganizationInvitation::withoutOrganizationScope()->where('organization_id', $invited->id)->whereNotNull('accepted_at')->exists()))->toBeTrue();
+});
+
+it("exports a person's rows from every organization", function (): void {
+    Storage::fake('local');
+    OrganizationMembership::factory()->create(['organization_id' => $this->orgB->id, 'user_id' => $this->user->id]);
+    OnboardingProgress::factory()->skipped()->create(['organization_id' => $this->orgB->id, 'user_id' => $this->user->id]);
+
+    enforceRowSecurity();
+    resolve(OrganizationContext::class)->set($this->orgA);
+
+    new BuildGdprExport($this->user->id)->handle();
+
+    $zip = new ZipArchive();
+    $zip->open(Storage::disk('local')->path(Storage::disk('local')->files("gdpr/{$this->user->id}")[0]));
+
+    $organizations = collect(json_decode((string) $zip->getFromName('tables/onboarding_progress.json'), true))->pluck('organization_id')->all();
+
+    expect($organizations)->toContain($this->orgA->id, $this->orgB->id)
+        ->and(json_decode((string) $zip->getFromName('tables/organization_memberships.json'), true))->toHaveCount(2);
 });

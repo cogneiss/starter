@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Concerns\BelongsToOrganization;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -30,8 +32,12 @@ it('puts the organization_isolation policy on every table with an organization_i
          where p.schemaname = current_schema() and p.policyname = 'organization_isolation'",
     ))->filter(fn (object $row): bool => (bool) $row->relrowsecurity)->pluck('tablename');
 
+    // Read across organizations by design, so the policy would only break it.
+    $excluded = ['organization_memberships'];
+
     expect($tables)->not->toBeEmpty()
-        ->and($tables->diff($policed)->values()->all())->toBe([]);
+        ->and($tables->diff($policed)->diff($excluded)->values()->all())->toBe([])
+        ->and($policed->intersect($excluded)->values()->all())->toBe([]);
 })->group('pgsql');
 
 /**
@@ -57,4 +63,40 @@ it('decides what a null organization_id means for every nullable table', functio
 
     expect(array_values(array_diff($nullable, $strict)))->toEqualCanonicalizing($platform)
         ->and(array_diff($strict, $nullable))->toBe([]);
+})->group('pgsql');
+
+/**
+ * A policed table whose model has no organization scope is read by something
+ * other than the scope, so a query on it can disagree with the policy. Each
+ * one is listed here with the reason, and a new one fails until it is.
+ */
+it('names every policed table whose model has no organization scope', function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row-level security is PostgreSQL only.');
+    }
+
+    $policed = collect(DB::select(
+        "select tablename from pg_policies where schemaname = current_schema() and policyname = 'organization_isolation'",
+    ))->pluck('tablename')->all();
+
+    $unscoped = collect(glob(app_path('Models/*.php')))
+        ->map(fn (string $file): string => 'App\\Models\\'.basename($file, '.php'))
+        ->filter(fn (string $class): bool => is_subclass_of($class, Model::class))
+        ->reject(fn (string $class): bool => in_array(BelongsToOrganization::class, class_uses_recursive($class), true))
+        ->map(fn (string $class): string => new $class()->getTable())
+        ->intersect($policed)
+        ->sort()
+        ->values()
+        ->all();
+
+    $listed = [
+        'ai_memories' => 'per user, purged across organizations by DeleteUser',
+        'announcements' => 'null organization means every organization',
+        'audit_chains' => 'written by the audit hasher, null is the platform chain',
+        'feature_overrides' => 'swept across organizations by ExpireFeatureOverridesCommand under bypass',
+        'impersonation_logs' => 'platform trail, null organization allowed',
+        'roles' => 'permission package model, team id is set by OrganizationContext',
+    ];
+
+    expect($unscoped)->toBe(array_keys($listed));
 })->group('pgsql');

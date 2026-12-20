@@ -6,7 +6,6 @@ namespace App\Models;
 
 use App\Concerns\LowercasesEmail;
 use App\Enums\MembershipStatus;
-use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
 use Database\Factories\UserFactory;
 use Illuminate\Contracts\Auth\MustVerifyEmail;
@@ -112,12 +111,10 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public function belongsToOrganization(Organization $organization): bool
     {
-        // Resolvers ask this before any organization is bound, so the row
-        // security policy would hide the membership being looked for.
-        return RowSecurity::bypass(fn (): bool => $this->memberships()
+        return $this->memberships()
             ->where('organization_id', $organization->id)
             ->where('status', MembershipStatus::Active)
-            ->exists());
+            ->exists();
     }
 
     /**

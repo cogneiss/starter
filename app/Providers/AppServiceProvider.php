@@ -23,6 +23,7 @@ use App\Resources\ResourceRegistry;
 use App\Resources\SyncKnowledgeIndex;
 use App\Support\Analytics\NullAnalyticsReporter;
 use App\Support\Analytics\PostHogReporter;
+use App\Support\CrossOrganizationPermissionRegistrar;
 use App\Support\Health\Checks\DatabaseCheck;
 use App\Support\Health\Checks\DebugModeCheck;
 use App\Support\Health\Checks\DiskCheck;
@@ -56,6 +57,7 @@ use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Health\Checks\Checks\CacheCheck;
 use Spatie\Health\Facades\Health;
+use Spatie\Permission\PermissionRegistrar;
 
 final class AppServiceProvider extends ServiceProvider
 {
@@ -103,6 +105,11 @@ final class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Rebound here because the package registers its own after this
+        // provider's register(), and the later binding wins.
+        $this->app->forgetInstance(PermissionRegistrar::class);
+        $this->app->singleton(PermissionRegistrar::class, CrossOrganizationPermissionRegistrar::class);
+
         // Set here, not in the routing callback in bootstrap/app.php: Laravel
         // skips that callback when routes are cached, which is how production
         // runs. Without it the address is the load balancer's, and an

@@ -7,6 +7,7 @@ namespace App\Jobs;
 use App\Models\Activity;
 use App\Models\User;
 use App\Notifications\GdprExportReady;
+use App\Support\RowSecurity;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\DB;
@@ -28,6 +29,12 @@ final class BuildGdprExport implements ShouldQueue
     public function __construct(private readonly string $userId) {}
 
     public function handle(): void
+    {
+        // The export gathers a person's rows from every organization.
+        RowSecurity::bypass($this->build(...));
+    }
+
+    private function build(): void
     {
         $user = User::query()->findOrFail($this->userId);
 

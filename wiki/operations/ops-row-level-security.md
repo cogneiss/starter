@@ -8,6 +8,18 @@ code_refs:
     - config/database.php
     - database/migrations/2026_12_24_000100_enable_row_level_security.php
     - tests/Feature/RowSecurityTest.php
+    - tests/Feature/RowSecurityEnforcedTest.php
+    - app/Console/Commands/DoctorCommand.php
+    - app/Providers/AppServiceProvider.php
+    - app/Support/CrossOrganizationPermissionRegistrar.php
+    - app/Models/OrganizationInvitation.php
+    - app/Models/SupportAccessGrant.php
+    - app/Support/PurgeOrganizationExportFiles.php
+    - app/Actions/DeleteAccount.php
+    - app/Actions/DeleteUser.php
+    - app/Console/Commands/GdprPurgeCommand.php
+    - app/Console/Commands/ExpireFeatureOverridesCommand.php
+    - app/Jobs/BuildGdprExport.php
     - tests/Unit/Conventions/RowSecurityConventionTest.php
     - app/Models/ApiToken.php
     - app/Actions/AssertRegistrationAllowed.php
@@ -27,9 +39,15 @@ updated: 2026-12-21
 # PostgreSQL row-level security
 
 Row-level security (RLS) is an optional second wall behind the application's
-organization scope ([[architecture/fail-closed-scoping]]). It is off by default
-and then changes nothing. Turned on, the database itself refuses to return or
-write another organization's rows even if a query forgets its scope.
+organization scope ([[architecture/fail-closed-scoping]]). It is off by default.
+The policies exist in the database either way, so "off" does not mean "nothing
+changes": a role subject to them sees no scoped rows unless RLS is on and
+`RowSecurity` binds the organization. With it off the app must connect as the
+table owner (or a `BYPASSRLS` role). Turned on, the database itself refuses to
+return or write another organization's rows even if a query forgets its scope.
+`php artisan app:doctor` runs a "Row-level security role" check
+(`app/Console/Commands/DoctorCommand.php`) that fails when the role and the flag
+disagree, in either direction.
 
 It is defence in depth for a forgotten `where`, not a defence against SQL
 injection: the application's own role can call `set_config` itself, so an
@@ -49,9 +67,25 @@ base table in the current schema with an `organization_id` column, and on each:
   OR current_setting('app.rls_bypass', true) = 'on'`
 
 `down()` drops the policies and disables RLS. A row whose `organization_id` is
-null never matches, so those rows (the audit log's platform entries, for one) are
-visible only under the bypass. Tables without the column, such as `organizations`,
-`users` and Spatie's `team_id` tables, are not covered.
+null never matches `organization_isolation`, so it is visible only under the
+bypass, except where a second policy named `platform_rows` says what a null means:
+
+- `activity_log`, `announcements`, `audit_chains` and `impersonation_logs`: a null
+  is a platform row, readable and writable with nothing bound.
+- `agent_conversations` and `notifications`: a null is a row raised outside any
+  organization. An insert policy lets it be written with nothing bound; it is read
+  only under bypass.
+- any other nullable table (`roles`) stays strict: a null row there is a mistake.
+
+`organization_memberships` is excluded on purpose. It is the join table the
+organization switcher, the archived list and restore, the next-organization pick
+when leaving or archiving, the last-owner guard, invitation acceptance and the
+GDPR export all read across organizations, its model has no tenant scope, and
+every query on it already names a user or an organization. A policy there broke
+all of those, so the migration's `EXCLUDED` list leaves it out and
+`RowSecurityConventionTest` holds the exclusion. Tables without an
+`organization_id` column, such as `organizations`, `users` and Spatie's
+`team_id` tables, are not covered either.
 
 ### Tables added later
 
@@ -59,7 +93,9 @@ The migration lists tables once, when it runs. A table created by a later
 migration gets no policy from it. The convention test
 `RowSecurityConventionTest` reads the catalog and fails any `organization_id`
 table that lacks `organization_isolation` with RLS enabled, so the omission is
-caught. The spec planned a `RowSecurity::policyFor($table)` helper for new
+caught. It also fails a nullable table nobody has decided a null for, and a
+policed table whose model has no organization scope unless the test names it with
+a reason. The spec planned a `RowSecurity::policyFor($table)` helper for new
 migrations; it does not exist in `app/Support/RowSecurity.php`. How a new table's
 migration should add its policy is therefore not documented beyond copying the
 statements above.
@@ -106,8 +142,15 @@ GRANT starter_rls_probe TO <test user>;
 The test user must be a member of the role (`pg_has_role`). The tests assert that
 another organization's row is not returned, that nothing is returned when no
 organization is bound, that an insert for another organization fails `WITH CHECK`,
-that the bypass setting shows every organization, and that nothing happens while
-RLS is off.
+that the bypass setting shows every organization, and that `RowSecurity` sets
+nothing while RLS is off.
+
+`tests/Feature/RowSecurityEnforcedTest.php` holds the application on top of the
+policy, with every query running as that role and `DB_RLS` on: the dashboard
+binding, organization creation, platform audit writes, the switcher, archived
+list and restore, leaving, deleting an account, accepting an invitation, the GDPR
+export, the `app:doctor` role check in all four combinations, and the session
+settings after a rollback or a failed job.
 
 ## How the app keeps the setting in step
 
@@ -118,7 +161,20 @@ string when nothing is bound). `runAs()` restores the previous organization in a
 query returns zero rows: fail-closed, matching `ORGANIZATIONS_STRICT`. The
 queue middleware `WithOrganizationContext` wraps a job in `runAs()`, so the
 `finally` restores the previous setting when the job ends
-(`app/Queue/Middleware/WithOrganizationContext.php`). No test here exercises that.
+(`app/Queue/Middleware/WithOrganizationContext.php`).
+
+Two listeners in `app/Providers/AppServiceProvider.php` repair the session after
+the fact. When a job ends, `RowSecurity::reset()` clears a bypass it left on and
+puts the organization back (a `sync` job inside a request only resyncs, keeping
+its own). When a transaction rolls back, `RowSecurity::resync()` runs, because
+PostgreSQL reverts a `set_config` made inside the rolled-back transaction and the
+database would otherwise disagree with PHP. `RowSecurityEnforcedTest` covers the
+cleared bypass ("clears a bypass a failed job left on") and both rollback cases.
+
+Spatie's permission map is cached once for all organizations. Read with one
+organization bound, it would hold only that organization's roles, so
+`CrossOrganizationPermissionRegistrar` loads it under bypass and
+`AppServiceProvider::boot()` binds it in place of the package's registrar.
 
 ## What `RowSecurity::bypass` is for
 
@@ -130,11 +186,16 @@ the application scope alone returns nothing, so every such site is also wrapped.
 The sites that exist:
 
 - lookups before an organization is bound: `ApiToken` finding its token by id,
-  `ConsumeConfirmToken`, and `AssertRegistrationAllowed` looking for a pending
-  invitation of someone registering
+  `ConsumeConfirmToken`, `AssertRegistrationAllowed` looking for a pending
+  invitation of someone registering, `OrganizationInvitation::findByToken`, and
+  `SupportAccessGrant::activeFor`
+- a person's rows across every organization: `DeleteAccount`, `DeleteUser`,
+  `GdprPurgeCommand` and the `BuildGdprExport` job
 - scheduled and console sweeps across organizations: stale AI reservations,
   organization exports, API token and request log pruning, upload pruning,
-  and the organization purge's file purgers
+  expired feature overrides (`ExpireFeatureOverridesCommand`), and the
+  organization purge's file purgers (`PurgeOrganizationExportFiles`,
+  `PurgeTempUploadFiles`)
 - platform admin screens (`AdminResourceController`, `AdminResources`) and
   platform-wide usage summaries
 

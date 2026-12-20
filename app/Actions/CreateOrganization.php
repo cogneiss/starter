@@ -11,7 +11,6 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use App\Support\ReservedSlugs;
-use App\Support\RowSecurity;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -36,12 +35,11 @@ final readonly class CreateOrganization
                 'personal' => $personal,
             ]);
 
-            // No organization is bound yet, so the policy would refuse the row.
-            RowSecurity::bypass(fn () => $organization->memberships()->create([
+            $organization->memberships()->create([
                 'user_id' => $user->id,
                 'status' => MembershipStatus::Active,
                 'joined_at' => now(),
-            ]));
+            ]);
 
             $user->forceFill(['current_organization_id' => $organization->id])->save();
 

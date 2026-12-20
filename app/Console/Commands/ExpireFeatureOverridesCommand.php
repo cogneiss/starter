@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Models\FeatureOverride;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -19,9 +20,14 @@ final class ExpireFeatureOverridesCommand extends Command
             ->whereNotNull('expires_at')
             ->where('expires_at', '<=', now());
 
-        $deleted = $expired->count();
+        // Sweeps every organization, so it runs across the row security policy.
+        $deleted = RowSecurity::bypass(function () use ($expired): int {
+            $count = $expired->count();
 
-        $expired->delete();
+            $expired->delete();
+
+            return $count;
+        });
 
         $this->components->info(sprintf('Deleted %d expired feature override(s).', $deleted));
 

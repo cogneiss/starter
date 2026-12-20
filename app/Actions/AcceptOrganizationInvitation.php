@@ -53,9 +53,9 @@ final readonly class AcceptOrganizationInvitation
                 if ($role instanceof Role) {
                     $user->assignRole($role);
                 }
-            });
 
-            $invitation->forceFill(['accepted_at' => now()])->save();
+                $invitation->forceFill(['accepted_at' => now()])->save();
+            });
 
             if ($user->current_organization_id === null) {
                 $user->forceFill(['current_organization_id' => $organization->id])->save();

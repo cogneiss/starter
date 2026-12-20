@@ -149,10 +149,12 @@ return [
     | Row-Level Security
     |--------------------------------------------------------------------------
     |
-    | Optional PostgreSQL defence in depth behind the organization scope. Off by
-    | default, and then nothing changes. On, the policies from the
-    | enable_row_level_security migration take effect for any role that is not
-    | the table owner, so the app must connect as such a role.
+    | Optional PostgreSQL defence in depth behind the organization scope. The
+    | policies from the enable_row_level_security migration exist either way and
+    | bind any role that is not the table owner. On, the app must connect as
+    | such a role and RowSecurity keeps the session settings in step. Off, the
+    | app must connect as the table owner (or a BYPASSRLS role), or scoped
+    | queries return nothing; app:doctor checks the role against this flag.
     |
     */
 

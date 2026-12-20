@@ -7,6 +7,7 @@ namespace App\Console\Commands;
 use App\Actions\DeleteUser;
 use App\Models\Activity;
 use App\Models\User;
+use App\Support\RowSecurity;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -32,7 +33,8 @@ final class GdprPurgeCommand extends Command
             return self::SUCCESS;
         }
 
-        $due->each(function (User $user) use ($delete): void {
+        // Purging reaches every organization the person was in.
+        RowSecurity::bypass(fn () => $due->each(function (User $user) use ($delete): void {
             $user->memberships()->pluck('organization_id')->unique()
                 ->each(fn (mixed $organizationId) => Activity::query()->create([
                     'organization_id' => $organizationId,
@@ -43,7 +45,7 @@ final class GdprPurgeCommand extends Command
                 ]));
 
             $delete->handle($user);
-        });
+        }));
 
         $this->components->info(sprintf('Purged %d account(s).', $due->count()));
 

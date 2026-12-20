@@ -26,8 +26,16 @@ return new class extends Migration
      *    It can be written with nothing bound but is read only under bypass.
      *  - Any other nullable table (roles) stays strict: nothing writes a null
      *    there, so a null row would be a mistake, not a platform row.
+     *
+     * EXCLUDED tables carry organization_id but are read across organizations
+     * by design, so the policy would only break them. organization_memberships
+     * is the join table behind the organization switcher, the archived list,
+     * the last-owner guard and account deletion; its model has no tenant scope
+     * and every query on it is already narrowed by user or by organization.
      */
     private const array PLATFORM_ROWS = ['activity_log', 'announcements', 'audit_chains', 'impersonation_logs'];
+
+    private const array EXCLUDED = ['organization_memberships'];
 
     private const array INSERT_ONLY_NULL = ['agent_conversations', 'notifications'];
 
@@ -101,6 +109,9 @@ return new class extends Migration
              order by c.table_name",
         );
 
-        return array_map(fn (object $row): string => $row->table_name, $rows);
+        return array_values(array_diff(
+            array_map(fn (object $row): string => $row->table_name, $rows),
+            self::EXCLUDED,
+        ));
     }
 };

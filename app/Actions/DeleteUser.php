@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\AiMemory;
 use App\Models\User;
+use App\Support\RowSecurity;
 use Illuminate\Support\Facades\DB;
 
 final readonly class DeleteUser
@@ -18,10 +19,12 @@ final readonly class DeleteUser
      */
     public function handle(User $user): void
     {
-        DB::transaction(function () use ($user): void {
-            AiMemory::query()->where('user_id', $user->id)->delete();
+        RowSecurity::bypass(function () use ($user): void {
+            DB::transaction(function () use ($user): void {
+                AiMemory::query()->where('user_id', $user->id)->delete();
 
-            $user->forceDelete();
+                $user->forceDelete();
+            });
         });
     }
 }
