@@ -6,7 +6,6 @@ namespace App\Actions;
 
 use App\Models\User;
 use App\Models\WebhookEndpoint;
-use Illuminate\Support\Str;
 
 final readonly class CreateWebhookEndpoint
 {
@@ -24,7 +23,7 @@ final readonly class CreateWebhookEndpoint
      */
     public function handle(User $user, string $url, ?string $description, array $events): array
     {
-        $secret = 'whsec_'.Str::random(40);
+        $secret = 'whsec_'.base64_encode(random_bytes(32));
 
         $endpoint = WebhookEndpoint::query()->create([
             'url' => $url,

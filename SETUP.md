@@ -320,7 +320,7 @@ dashboard in settings reads the same log rows, and
 ### Webhooks
 
 Each webhook endpoint gets a signing secret, shown once at creation. Deliveries
-carry an HMAC signature of `{timestamp}.{body}` computed with that secret.
+carry Standard Webhooks headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`) signed with that secret.
 Webhook secret rotation works the same way as token rotation: create a new
 endpoint (which mints a fresh secret), point your consumer at it and verify
 deliveries arrive, then deactivate the old endpoint. There is no in-place

@@ -16,7 +16,7 @@ return [
     'deactivate_after' => 10,
 
     /**
-     * Seconds either side of X-Timestamp inside which a signature is accepted.
+     * Seconds either side of webhook-timestamp inside which a signature is accepted.
      * Outside the window a replayed request is refused even with a valid HMAC.
      */
     'tolerance' => 300,

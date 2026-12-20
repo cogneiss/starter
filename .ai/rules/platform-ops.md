@@ -55,7 +55,7 @@ passing, never widen its exclusions.
 
 ## Webhooks are signed and SSRF-guarded twice
 
-Deliveries carry an HMAC of `{timestamp}.{body}`. `SsrfGuard` refuses
+Deliveries carry Standard Webhooks headers, signed as an HMAC of `{id}.{timestamp}.{body}`. `SsrfGuard` refuses
 non-routable destinations at save time and again at delivery time after DNS
 resolution — the second check defeats rebinding, so never "optimize" it away.
 Retry ladder and deactivation thresholds come from `config/webhooks.php`.

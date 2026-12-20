@@ -279,10 +279,11 @@ credential resolves, never to a header or a route parameter.
 7. **Error reporting and analytics seams** — Sentry and PostHog wired but
    silent until their keys exist (`config/services.php`,
    `app/Support/Analytics/`).
-8. **Signed outgoing webhooks** — per-endpoint secrets, HMAC signatures, a
-   retry ladder, deactivation after repeated failures and an SSRF guard that
-   re-checks the resolved address (`app/Webhooks/`,
-   `app/Jobs/SendWebhookDelivery.php`).
+8. **Signed outgoing webhooks** — per-endpoint secrets, Standard Webhooks
+   headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, secrets
+   shaped `whsec_<base64>`), a retry ladder, deactivation after repeated
+   failures and an SSRF guard that re-checks the resolved address
+   (`app/Webhooks/`, `app/Jobs/SendWebhookDelivery.php`).
 9. **Admin control plane** — a super-admin area on the same list kit, gated by
    the `platform` ability behind a 404 (`app/Admin/AdminResources.php`,
    `app/Http/Middleware/EnsurePlatformAdmin.php`). It also writes

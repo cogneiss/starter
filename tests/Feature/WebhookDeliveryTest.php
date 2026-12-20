@@ -210,7 +210,7 @@ it('scrubs the secret and the signature from the stored response snippet', funct
     // A hostile receiver echoing both the signing secret and the request's
     // own signature back in its response body.
     Http::fake(fn ($request) => Http::response(
-        'whsec_delivery_secret and '.$request->header('X-Signature')[0].' echoed',
+        'whsec_delivery_secret and '.$request->header('webhook-signature')[0].' echoed',
     ));
 
     dispatch(new SendWebhookDelivery($delivery->id, $this->organization->id));
@@ -219,7 +219,7 @@ it('scrubs the secret and the signature from the stored response snippet', funct
 
     expect($snippet)->toContain('[redacted]')
         ->and($snippet)->not->toContain('whsec_delivery_secret')
-        ->and(preg_match('/\b[0-9a-f]{64}\b/', $snippet))->toBe(0);
+        ->and(preg_match('/v1,[A-Za-z0-9+\/]{43}=/', $snippet))->toBe(0);
 });
 
 it('records a connection failure with no status code and retries', function (): void {

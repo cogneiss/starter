@@ -34,7 +34,7 @@ it('never logs or stores the canary secret or its signature in plaintext', funct
     $signature = null;
 
     Http::fake(function ($request) use (&$signature) {
-        $signature = $request->header('X-Signature')[0];
+        $signature = $request->header('webhook-signature')[0];
 
         return Http::response('ok');
     });

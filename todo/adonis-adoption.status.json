@@ -32,7 +32,7 @@
             "name": "A2 Standard Webhooks headers and whsec_ secrets",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/StandardWebhooksHeadersTest.php tests/Feature/WebhookSignatureTest.php tests/Feature/WebhookDeliveryTest.php tests/Feature/WebhookSecretLogCanaryTest.php --compact --no-coverage"
         },
         {

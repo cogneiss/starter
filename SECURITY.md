@@ -2,26 +2,37 @@
 
 ## Verifying webhook signatures
 
-Every webhook request carries an `X-Signature` header — an HMAC-SHA256 of
-`{timestamp}.{raw body}` keyed with your endpoint's signing secret — and an
-`X-Timestamp` header with the Unix time the signature was computed. Verify
-both before trusting a delivery: the signature proves the body was not
-altered, the timestamp bounds how long a captured request can be replayed.
+Every webhook request follows the [Standard Webhooks](https://www.standardwebhooks.com)
+scheme and carries three headers: `webhook-id` (the delivery's id, prefixed
+`msg_`, the same on every retry), `webhook-timestamp` (Unix seconds) and
+`webhook-signature` (one or more space-separated `v1,<base64>` entries). Each
+entry is the base64 HMAC-SHA256 of `{webhook-id}.{webhook-timestamp}.{raw body}`.
+The key is the base64-decoded part of the endpoint's signing secret after the
+`whsec_` prefix; a secret without that prefix is used as raw bytes. Verify the
+signature before trusting a delivery: it proves the body was not altered, and
+the timestamp bounds how long a captured request can be replayed.
 
 ```php
-function verifyWebhook(string $body, string $signature, int $timestamp, string $secret): bool
+function verifyWebhook(string $id, int $timestamp, string $body, string $signatures, string $secret): bool
 {
     if (abs(time() - $timestamp) > 300) {
         return false;
     }
 
-    $expected = hash_hmac('sha256', $timestamp.'.'.$body, $secret);
+    $key = str_starts_with($secret, 'whsec_') ? base64_decode(substr($secret, 6), true) : $secret;
+    $expected = 'v1,'.base64_encode(hash_hmac('sha256', $id.'.'.$timestamp.'.'.$body, $key, true));
 
-    return hash_equals($expected, $signature);
+    foreach (explode(' ', $signatures) as $candidate) {
+        if (hash_equals($expected, $candidate)) {
+            return true;
+        }
+    }
+
+    return false;
 }
 ```
 
-Compute the HMAC over the exact raw request body — re-encoding the JSON will
+Compute the HMAC over the exact raw request body; re-encoding the JSON will
 change the bytes and fail verification.
 
 ## Tenant isolation

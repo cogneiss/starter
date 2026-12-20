@@ -102,15 +102,17 @@ final class SendWebhookDelivery implements OrganizationAware, ShouldQueue
 
         $body = json_encode($delivery->payload, JSON_THROW_ON_ERROR);
         $timestamp = now()->getTimestamp();
-        $signature = Signature::sign($body, $endpoint->secret, $timestamp);
+        $messageId = 'msg_'.$delivery->id;
+        $signature = Signature::sign($messageId, $timestamp, $body, $endpoint->secret);
         $port = parse_url($endpoint->url, PHP_URL_PORT) ?? 443;
 
         $started = hrtime(true);
 
         try {
             $response = Http::withHeaders([
-                'X-Signature' => $signature,
-                'X-Timestamp' => (string) $timestamp,
+                'webhook-id' => $messageId,
+                'webhook-timestamp' => (string) $timestamp,
+                'webhook-signature' => $signature,
             ])
                 ->timeout(config()->integer('webhooks.timeout'))
                 ->withOptions([

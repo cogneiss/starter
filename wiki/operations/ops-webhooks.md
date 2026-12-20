@@ -37,9 +37,12 @@ become queued deliveries to it.
 
 ## Signature
 
-Every request carries `X-Signature`, an HMAC-SHA256 of
-`{timestamp}.{raw body}` keyed with the endpoint's secret, and `X-Timestamp`
-to bound replays. The verification recipe receivers follow is in
+Every request follows Standard Webhooks: `webhook-id` (`msg_` plus the
+delivery uuid, stable across retries), `webhook-timestamp` and
+`webhook-signature` (`v1,<base64 HMAC-SHA256>` over `{id}.{timestamp}.{raw body}`,
+keyed with the base64-decoded bytes after `whsec_`; a secret without the
+prefix is raw bytes). `Signature::verify` takes a space-separated list of
+signatures and enforces the tolerance. The verification recipe receivers follow is in
 `SECURITY.md`. The secret is stored encrypted, shown once and never
 logged — the delivery row's response snippet is scrubbed of both the secret
 and the signature, and `tests/Feature/WebhookSecretLogCanaryTest.php` sweeps
