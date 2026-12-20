@@ -14,6 +14,8 @@ use App\Models\User;
 use App\Models\WebhookEndpoint;
 use App\Notifications\OrganizationExportReady;
 use App\Support\OrganizationExportManifest;
+use Illuminate\Contracts\Filesystem\Filesystem;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\Schema;
@@ -272,6 +274,28 @@ it('marks a failed build with a fixed message key and no exception text', functi
         ->and($export->path)->toBeNull();
 
     $this->actingAs($this->owner)->get(route('organization-export.index'))->assertOk();
+});
+
+it('fails the export when the archive cannot be written to its disk', function (): void {
+    $disk = Mockery::mock(Filesystem::class);
+    $disk->shouldReceive('writeStream')->andReturn(false);
+    Storage::set('local', $disk);
+
+    $export = buildExport($this->organization, $this->owner);
+
+    expect($export->status)->toBe(OrganizationExportStatus::Failed)
+        ->and($export->path)->toBeNull();
+});
+
+it('keeps a finished export ready when announcing it fails', function (): void {
+    Event::listen('eloquent.creating: '.Activity::class, function (): void {
+        throw new RuntimeException('audit down');
+    });
+
+    $export = buildExport($this->organization, $this->owner);
+
+    expect($export->status)->toBe(OrganizationExportStatus::Ready)
+        ->and($export->path)->not->toBeNull();
 });
 
 it('skips a promoted upload whose bytes are already gone', function (): void {

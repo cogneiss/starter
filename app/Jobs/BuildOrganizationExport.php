@@ -71,6 +71,12 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
         } finally {
             File::deleteDirectory($work);
         }
+
+        if ($export->status === OrganizationExportStatus::Ready) {
+            // The archive is finished and saved; a failure to announce it must
+            // not flip it to failed.
+            rescue(fn () => $this->announce($export));
+        }
     }
 
     /**
@@ -144,8 +150,9 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
         $target = "organization-exports/{$organization->id}/{$export->id}.zip";
         $stream = fopen($zipPath, 'r');
         throw_if($stream === false, 'Cannot read the archive.');
-        Storage::disk($export->disk)->writeStream($target, $stream);
+        $written = Storage::disk($export->disk)->writeStream($target, $stream);
         fclose($stream);
+        throw_unless($written, 'Cannot store the archive.');
 
         $export->forceFill([
             'status' => OrganizationExportStatus::Ready,
@@ -156,9 +163,12 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
             'completed_at' => now(),
             'expires_at' => now()->addDays(config()->integer('organizations.export_retention_days')),
         ])->save();
+    }
 
+    private function announce(OrganizationExport $export): void
+    {
         Activity::query()->create([
-            'organization_id' => $organization->id,
+            'organization_id' => $export->organization_id,
             'log_name' => 'audit',
             'description' => 'An organization data export is ready.',
             'event' => 'export.ready',
