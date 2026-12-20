@@ -1,0 +1,226 @@
+{
+    "plan": "Adopt 20 approved features from the AdonisJS reference (todo/specs/adonis-adoption.md)",
+    "created": "2026-12-20",
+    "order_note": "Wave 0: owner approves schema section 5, commits the two plan files and answers section 10. Merge order within a wave is the phase order here. T16 (RLS) merges last. Each done-check also runs the FEATURES.md gate (FeaturesCoverageTest, FeaturesPathsTest, FeaturesPageTest), which is kept out of these status commands.",
+    "phases": [
+        {
+            "id": "T01",
+            "name": "platform settings foundation (A4/M1 prerequisite)",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/PlatformSettingsTest.php tests/Unit/Support/PlatformSettingsTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T14",
+            "name": "M3 hash-chained audit log + audit:verify, survives prune",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/AuditChainTest.php tests/Feature/Console/VerifyAuditChainCommandTest.php tests/Feature/Console/PruneAuditLogCommandTest.php tests/Unit/Support/AuditChainHasherTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T02",
+            "name": "A1 reserved organization slugs",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Rules/NotReservedSlugTest.php tests/Feature/ReservedSlugTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T03",
+            "name": "A2 Standard Webhooks headers and whsec_ secrets",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/StandardWebhooksHeadersTest.php tests/Feature/WebhookSignatureTest.php tests/Feature/WebhookDeliveryTest.php tests/Feature/WebhookSecretLogCanaryTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T04",
+            "name": "A3 HIBP breached-password check",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/BreachedPasswordTest.php tests/Feature/Controllers/UserControllerTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T05",
+            "name": "A5 member self-leave and ownership transfer",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationLeaveTest.php tests/Feature/OrganizationOwnershipTransferTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T10",
+            "name": "A7 per-organization IP allowlist and idle timeout",
+            "wave": 2,
+            "depends_on": [
+                "T02"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationNetworkPolicyTest.php tests/Feature/OrganizationIdleTimeoutTest.php tests/Unit/Rules/IpRangeTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T09",
+            "name": "A6 customer-approved support access before impersonation",
+            "wave": 2,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/SupportAccessGrantTest.php tests/Feature/ImpersonationRequiresGrantTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T11",
+            "name": "A7 organization archive, restore and purge",
+            "wave": 2,
+            "depends_on": [
+                "T02"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationArchiveTest.php tests/Feature/Console/PurgeArchivedOrganizationsCommandTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T12",
+            "name": "M1 signup modes and waitlist approval",
+            "wave": 2,
+            "depends_on": [
+                "T01"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/SignupModeTest.php tests/Feature/WaitlistTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T13",
+            "name": "A4 global AI kill switch + M2 budget reserve-then-settle",
+            "wave": 2,
+            "depends_on": [
+                "T01"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Ai/AiKillSwitchTest.php tests/Feature/Ai/AiBudgetReservationTest.php tests/Feature/Ai/AiQuotaTest.php tests/Feature/Console/ReleaseStaleAiReservationsCommandTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T06",
+            "name": "A8 instruction-integrity convention test (hidden Unicode, .mcp.json allowlist)",
+            "wave": 2,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Conventions/InstructionIntegrityTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T18",
+            "name": "M7 organization logo upload via scanned temp uploads",
+            "wave": 3,
+            "depends_on": [
+                "T10",
+                "T11"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationLogoTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T15",
+            "name": "M4 organization data export with manifest and checksum",
+            "wave": 3,
+            "depends_on": [
+                "T09",
+                "T10",
+                "T12",
+                "T13",
+                "T14"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationExportTest.php tests/Feature/Console/PruneOrganizationExportsCommandTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T17",
+            "name": "M6 AI proposals inbox linked to audit run",
+            "wave": 3,
+            "depends_on": [
+                "T13"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Ai/AiProposalInboxTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T19",
+            "name": "M8 remote organization-scoped MCP endpoint over HTTP",
+            "wave": 3,
+            "depends_on": [
+                "T10",
+                "T13"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Mcp/RemoteMcpEndpointTest.php tests/Feature/Mcp/McpProtocolTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T20",
+            "name": "M9 contextual help drawer over the public developer docs",
+            "wave": 3,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/HelpDrawerTest.php tests/Unit/Actions/ResolveHelpTopicTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T07",
+            "name": "M11 UX convention tests: no hex, no hard-coded duration",
+            "wave": 4,
+            "depends_on": [
+                "T18",
+                "T15",
+                "T17",
+                "T19",
+                "T20"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Conventions/UxTokenConventionTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T22",
+            "name": "M12 lint that paths and commands in .ai docs exist (extends FeaturesPathsTest)",
+            "wave": 4,
+            "depends_on": [
+                "T03",
+                "T19"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/AgentDocPathsTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T21",
+            "name": "M10 demo seeder that refuses production",
+            "wave": 4,
+            "depends_on": [
+                "T01",
+                "T09",
+                "T10",
+                "T12",
+                "T13",
+                "T14",
+                "T15",
+                "T17",
+                "T18"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/DemoSeederTest.php --compact --no-coverage"
+        },
+        {
+            "id": "T16",
+            "name": "M5 optional Postgres row-level security behind the org scope",
+            "wave": 4,
+            "depends_on": [
+                "T01",
+                "T09",
+                "T10",
+                "T12",
+                "T13",
+                "T14",
+                "T15",
+                "T17",
+                "T18"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/RowSecurityTest.php --compact --no-coverage"
+        }
+    ]
+}
