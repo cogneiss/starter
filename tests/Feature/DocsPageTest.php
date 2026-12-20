@@ -8,7 +8,7 @@ use Inertia\Testing\AssertableInertia;
 it('Docs serves every wiki page and SETUP.md without a database query', function (): void {
     $pages = expectedDocPages();
 
-    expect($pages)->toHaveCount(77);
+    expect($pages)->toHaveCount(94);
 
     DB::enableQueryLog();
 
