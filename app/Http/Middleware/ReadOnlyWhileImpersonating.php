@@ -31,6 +31,7 @@ final readonly class ReadOnlyWhileImpersonating
         'browser-session.show',
         'import.download',
         'gdpr-export.download',
+        'organization-export.download',
     ];
 
     public function __construct(private Impersonation $impersonation) {}

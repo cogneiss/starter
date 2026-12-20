@@ -108,6 +108,24 @@ describe('with the endpoint on', function (): void {
             ->and($reply->getContent())->not->toContain($this->owner->email);
     });
 
+    it('answers a prompt for a resource the token cannot read exactly like an unknown one, and lists no keys', function (): void {
+        [, $bearer] = apiBearer($this->organization, ['mcp:use', 'read:organization-members'], $this->owner);
+
+        foreach (['summarize-resource' => [], 'inspect-record' => ['id' => 'x']] as $prompt => $extra) {
+            $hidden = remoteMcpCall($this, $bearer, 'prompts/get', ['name' => $prompt, 'arguments' => ['resource' => 'users', ...$extra]]);
+            $unknown = remoteMcpCall($this, $bearer, 'prompts/get', ['name' => $prompt, 'arguments' => ['resource' => 'nope-xyz', ...$extra]]);
+
+            expect($hidden->getContent())->toContain('Resource not found')
+                ->and($hidden->getContent())->not->toContain('organization-members')
+                ->and($unknown->getContent())->toContain('Resource not found')
+                ->and($unknown->getContent())->not->toContain('organization-members');
+
+            $allowed = remoteMcpCall($this, $bearer, 'prompts/get', ['name' => $prompt, 'arguments' => ['resource' => 'organization-members', ...$extra]]);
+
+            expect($allowed->getContent())->toContain('list-records' === 'x' ? '' : 'organization-members');
+        }
+    });
+
     it('refuses a browser origin that is not the application', function (): void {
         [, $bearer] = apiBearer($this->organization, ['mcp:use'], $this->owner);
 

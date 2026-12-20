@@ -13,6 +13,7 @@ use App\Models\TempUpload;
 use App\Notifications\OrganizationExportReady;
 use App\Queue\Middleware\WithOrganizationContext;
 use App\Support\OrganizationExportManifest;
+use App\Support\RowSecurity;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\File;
@@ -70,6 +71,19 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
         } finally {
             File::deleteDirectory($work);
         }
+    }
+
+    /**
+     * The worker gave up (a timeout or a crash the catch above never saw), so
+     * the row must not stay in building for ever. Runs outside the job
+     * middleware, hence no organization context is bound here.
+     */
+    public function failed(Throwable $exception): void
+    {
+        RowSecurity::bypass(fn (): int => OrganizationExport::withoutOrganizationScope()
+            ->whereKey($this->exportId)
+            ->whereIn('status', [OrganizationExportStatus::Pending, OrganizationExportStatus::Building])
+            ->update(['status' => OrganizationExportStatus::Failed, 'failure_reason' => 'organization_export.failed']));
     }
 
     private function build(OrganizationExport $export, OrganizationExportManifest $manifest, string $work): void

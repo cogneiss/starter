@@ -34,7 +34,13 @@ final class SummarizeResource extends Prompt
     {
         $this->authorizedMember($request);
 
-        $resource = $this->registry->get($request->string('resource')->toString());
+        $key = $request->string('resource')->toString();
+
+        if (! in_array($key, $this->readableKeys($request->user()), true)) {
+            return Response::error('Resource not found.');
+        }
+
+        $resource = $this->registry->get($key);
 
         return Response::text(
             "Call the list-records tool with resource \"{$resource->key()}\" and limit 25. "

@@ -16,7 +16,9 @@ return [
     |
     */
 
-    'require_customer_grant' => filter_var(env('IMPERSONATION_REQUIRE_CUSTOMER_GRANT', true), FILTER_VALIDATE_BOOL),
+    // Fails closed: only a plain false switches the grant off; an empty value or
+    // a typo keeps it required.
+    'require_customer_grant' => filter_var(env('IMPERSONATION_REQUIRE_CUSTOMER_GRANT') === '' ? true : env('IMPERSONATION_REQUIRE_CUSTOMER_GRANT', true), FILTER_VALIDATE_BOOL, FILTER_NULL_ON_FAILURE) ?? true,
 
     /*
     |--------------------------------------------------------------------------

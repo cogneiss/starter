@@ -119,4 +119,11 @@ return [
 
     'export_retention_days' => 7,
 
+    /*
+    | Minutes an export may sit in pending or building before
+    | organizations:prune-exports marks it failed.
+    */
+
+    'export_stale_after_minutes' => 120,
+
 ];

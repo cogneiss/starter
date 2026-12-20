@@ -33,7 +33,13 @@ final class InspectRecord extends Prompt
     {
         $this->authorizedMember($request);
 
-        $resource = $this->registry->get($request->string('resource')->toString());
+        $key = $request->string('resource')->toString();
+
+        if (! in_array($key, $this->readableKeys($request->user()), true)) {
+            return Response::error('Resource not found.');
+        }
+
+        $resource = $this->registry->get($key);
         $id = UntrustedContent::fence($request->string('id')->toString(), 'record-id');
 
         return Response::text(

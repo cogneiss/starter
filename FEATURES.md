@@ -229,7 +229,8 @@ logo, plus a manifest of row counts and checksums, and zips them. Credentials
 list is `organization-export.index`, the signed 30-minute download is
 `organization-export.download`, and the file expires after seven days
 (`export_retention_days` in `config/organizations.php`), when
-`organizations:prune-exports` deletes it. The `organization.export`
+`organizations:prune-exports` deletes it and also marks an export stuck in
+pending or building for longer than `export_stale_after_minutes` as failed. The `organization.export`
 permission belongs to the owner role only.
 An organization can lock itself to a network and end idle sessions. An owner
 opens `organization-security.edit` and saves on `organization-security.update`
