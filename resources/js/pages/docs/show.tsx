@@ -1,4 +1,5 @@
 import { Link } from '@inertiajs/react';
+import { DocProse } from '@/components/doc-prose';
 import { DocsSidebar } from '@/components/docs-sidebar';
 import type { DocsSection } from '@/components/docs-sidebar';
 import { PublicShell } from '@/components/public-shell';
@@ -26,10 +27,6 @@ type Props = {
     sections: DocsSection[];
 };
 
-/**
- * The HTML was rendered on the server with raw HTML escaped and unsafe links
- * dropped, which is what makes setting it directly safe.
- */
 export default function DocsShow({ page, sections }: Props) {
     const t = useTranslate();
     const label =
@@ -60,10 +57,7 @@ export default function DocsShow({ page, sections }: Props) {
                     <h1 className="mt-4 text-3xl font-semibold tracking-tight">
                         {page.title}
                     </h1>
-                    <div
-                        className="prose mt-8 max-w-none dark:prose-invert prose-code:before:content-none prose-code:after:content-none"
-                        dangerouslySetInnerHTML={{ __html: page.html }}
-                    />
+                    <DocProse html={page.html} />
                     <a
                         href={page.sourceUrl}
                         className="mt-10 inline-block text-sm text-muted-foreground hover:underline"

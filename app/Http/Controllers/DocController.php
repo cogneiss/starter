@@ -6,9 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\GroupDocPages;
 use App\Actions\LoadDocPages;
-use App\Actions\RenderMarkdown;
-use App\Actions\RewriteDocLinks;
-use App\Support\Site\DocPage;
+use App\Actions\RenderDocPage;
+use App\Data\RenderedDocPageData;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -31,23 +30,15 @@ final readonly class DocController
         string $page,
         LoadDocPages $docs,
         GroupDocPages $sections,
-        RewriteDocLinks $links,
-        RenderMarkdown $markdown,
+        RenderDocPage $render,
     ): Response {
         $pages = $docs->handle();
-        $doc = $pages->first(fn (DocPage $doc): bool => $doc->section === $section && $doc->slug === $page);
+        $rendered = $render->handle($pages, $section, $page);
 
-        abort_unless($doc instanceof DocPage, 404);
+        abort_if(! $rendered instanceof RenderedDocPageData, 404);
 
         return Inertia::render('docs/show', [
-            'page' => [
-                'section' => $doc->section,
-                'slug' => $doc->slug,
-                'title' => $doc->title,
-                'description' => $doc->description,
-                'html' => $markdown->handle($links->handle($doc->body, $doc->path, $pages)),
-                'sourceUrl' => config()->string('site.repository_url').'/blob/main/'.$doc->path,
-            ],
+            'page' => $rendered,
             'sections' => $sections->handle($pages),
         ]);
     }

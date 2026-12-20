@@ -183,6 +183,12 @@ holds the paths they read.
   guest requests only.
 - Preload `Link` headers on responses, and `appearance` and `sidebar_state`
   cookies left unencrypted so the server can read them before hydration.
+- A contextual help button in the app header opens a drawer with the public
+  developer docs page that explains the current screen, with a link to the full
+  page. `ResolveHelpTopic` maps the route name (or its longest name prefix) to a
+  page through `help_topics` in `config/site.php`; with no mapping there is no
+  button. `RenderDocPage` is the one place a docs page is loaded, link-rewritten
+  and rendered, shared by the docs site and the drawer's JSON route `help.show`.
 
 ### The UX layer
 

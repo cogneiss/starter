@@ -2,6 +2,7 @@ import type { Auth } from '@/types/auth';
 import type {
     AnnouncementBanner,
     AppNotification,
+    HelpTopic,
     Impersonator,
     Organization,
 } from '@/types/generated';
@@ -29,6 +30,7 @@ declare module '@inertiajs/core' {
             impersonating: Impersonator | null;
             announcements: AnnouncementBanner[];
             aiAssist: boolean;
+            helpTopic: HelpTopic | null;
             locale: string;
             supportedLocales: string[];
             translations: Record<string, string>;

@@ -1,4 +1,5 @@
 import { Breadcrumbs } from '@/components/breadcrumbs';
+import { HelpDrawer } from '@/components/help-drawer';
 import { NotificationBell } from '@/components/notification-bell';
 import { SidebarTrigger } from '@/components/ui/sidebar';
 import type { BreadcrumbItem as BreadcrumbItemType } from '@/types';
@@ -16,6 +17,7 @@ export function AppSidebarHeader({
             </div>
 
             <div className="ml-auto flex items-center gap-2">
+                <HelpDrawer />
                 <NotificationBell />
             </div>
         </header>

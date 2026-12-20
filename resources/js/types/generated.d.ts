@@ -123,6 +123,10 @@ current: boolean,
 export type BulkMembershipAction = 'suspend' | 'reactivate' | 'remove';
 export type FilterType = 'select' | 'multi-select' | 'boolean' | 'range' | 'date-range';
 export type HealthStatus = 'ok' | 'degraded' | 'failed';
+export type HelpTopic = {
+section: string,
+page: string,
+};
 export type Impersonator = {
 id: string,
 name: string | null,
@@ -176,6 +180,14 @@ export type RecordPeek = {
 id: string,
 title: string,
 fields: Record<string, string>,
+};
+export type RenderedDocPage = {
+section: string,
+slug: string,
+title: string,
+description: string,
+html: string,
+sourceUrl: string,
 };
 export type ResourceFilter = {
 key: string,

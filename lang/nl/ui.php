@@ -114,6 +114,15 @@ return [
         'repository' => 'Repository',
     ],
 
+    'help' => [
+        'title' => 'Help',
+        'open' => 'Help voor deze pagina openen',
+        'description' => 'Help voor deze pagina',
+        'loading' => 'Help laden',
+        'failed' => 'De help kon niet worden geladen.',
+        'full_page' => 'Open de volledige pagina',
+    ],
+
     'site' => [
         'nav' => 'Site',
         'home' => 'Home',

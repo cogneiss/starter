@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\ResolveHelpTopic;
 use App\Actions\VisibleAnnouncements;
 use App\Data\AnnouncementData;
 use App\Data\ImpersonatorData;
@@ -91,6 +92,9 @@ final class HandleInertiaRequests extends Middleware
                 : [],
             'aiAssist' => $user instanceof User && $organization instanceof Organization
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),
+            'helpTopic' => $user instanceof User
+                ? resolve(ResolveHelpTopic::class)->handle($request->route()?->getName())
+                : null,
             'locale' => app()->getLocale(),
             'supportedLocales' => config()->array('app.supported_locales'),
             'translations' => $this->translations(),

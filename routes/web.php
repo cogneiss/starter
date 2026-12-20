@@ -22,6 +22,7 @@ use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocController;
 use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\GdprController;
+use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
@@ -133,6 +134,11 @@ Route::middleware(['auth', 'verified', 'organization', 'two-factor', 'onboarded'
     // Announcements... dismissal is per user and stored server-side.
     Route::post('announcements/{announcement}/dismissal', [AnnouncementDismissalController::class, 'store'])
         ->name('announcement.dismiss');
+
+    // Help... the contextual drawer reads one public docs page as JSON.
+    Route::get('help/{section}/{page}', [HelpController::class, 'show'])
+        ->where(['section' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
+        ->name('help.show');
 
     Route::get('settings/notifications', [UserNotificationPreferenceController::class, 'edit'])
         ->name('user-notification-preference.edit');
