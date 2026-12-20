@@ -13,6 +13,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\Storage;
 
 /**
  * @property-read string $id
@@ -22,6 +23,9 @@ use Illuminate\Database\Eloquent\SoftDeletes;
  * @property-read bool $personal
  * @property-read string|null $brand_primary_color
  * @property-read string|null $brand_accent_color
+ * @property-read list<array{cidr: string, label: string|null}>|null $allowed_ip_ranges
+ * @property-read int|null $idle_timeout_minutes
+ * @property string|null $logo_path
  * @property-read CarbonInterface $created_at
  * @property-read CarbonInterface $updated_at
  * @property-read CarbonInterface|null $deleted_at
@@ -54,6 +58,14 @@ final class Organization extends Model
             ->withTimestamps();
     }
 
+    /**
+     * The public address of the logo, or null while the organization has none.
+     */
+    public function logoUrl(): ?string
+    {
+        return $this->logo_path === null ? null : Storage::disk('public')->url($this->logo_path);
+    }
+
     public function cacheKey(string $name): string
     {
         return "org:{$this->id}:{$name}";
@@ -72,6 +84,9 @@ final class Organization extends Model
             'personal' => 'boolean',
             'brand_primary_color' => 'string',
             'brand_accent_color' => 'string',
+            'allowed_ip_ranges' => 'array',
+            'idle_timeout_minutes' => 'integer',
+            'logo_path' => 'string',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'deleted_at' => 'datetime',

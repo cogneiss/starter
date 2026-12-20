@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\PurgeOrganizationLogo;
 use App\Support\PurgeTempUploadFiles;
 
 return [
@@ -87,6 +88,19 @@ return [
 
     'file_purgers' => [
         PurgeTempUploadFiles::class,
+        PurgeOrganizationLogo::class,
     ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Idle Timeout Bounds
+    |--------------------------------------------------------------------------
+    |
+    | The smallest and largest number of minutes an organization may set as its
+    | idle timeout. The session lifetime still caps the effective value.
+    |
+    */
+
+    'idle_timeout_bounds' => ['min' => 5, 'max' => 1440],
 
 ];

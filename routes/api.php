@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Http\Controllers\Api\CatalogueController;
 use App\Http\Controllers\Api\ResourceController;
 use App\Http\Middleware\ApplyRateTier;
+use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
 use App\Http\Middleware\EnsureTokenMatchesOrganization;
 use App\Http\Middleware\LogApiRequest;
 use Illuminate\Support\Facades\Route;
@@ -17,7 +18,7 @@ use Illuminate\Support\Facades\Route;
  */
 // LogApiRequest sits outside ApplyRateTier so a throttled request is still a
 // logged request.
-Route::middleware(['auth:sanctum', EnsureTokenMatchesOrganization::class, LogApiRequest::class, ApplyRateTier::class])->group(function (): void {
+Route::middleware(['auth:sanctum', EnsureTokenMatchesOrganization::class, EnforceOrganizationNetworkPolicy::class, LogApiRequest::class, ApplyRateTier::class])->group(function (): void {
     Route::get('/', CatalogueController::class)->name('api.catalogue');
     Route::get('{resource}', [ResourceController::class, 'index'])->name('api.resources.index');
     Route::get('{resource}/{id}', [ResourceController::class, 'show'])->name('api.resources.show');

@@ -1,5 +1,6 @@
 import { router, usePage } from '@inertiajs/react';
-import { Building2, Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { OrganizationAvatar } from '@/components/organization-logo-form';
 import {
     DropdownMenu,
     DropdownMenuContent,
@@ -45,7 +46,10 @@ export function OrganizationSwitcher() {
                             />
                         }
                     >
-                        <Building2 className="size-4" />
+                        <OrganizationAvatar
+                            organization={organization}
+                            className="size-5 rounded-md"
+                        />
                         <span className="truncate">{organization.name}</span>
                         <ChevronsUpDown className="ml-auto size-4" />
                     </DropdownMenuTrigger>

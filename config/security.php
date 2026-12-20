@@ -37,4 +37,12 @@ return [
     'password_uncompromised' => filter_var(env('PASSWORD_UNCOMPROMISED', true), FILTER_VALIDATE_BOOL),
     'password_uncompromised_timeout' => (int) env('PASSWORD_UNCOMPROMISED_TIMEOUT', 3),
     'password_uncompromised_threshold' => (int) env('PASSWORD_UNCOMPROMISED_THRESHOLD', 0),
+
+    /**
+     * Proxies whose forwarded headers are trusted, so the address an
+     * organization's IP allowlist is checked against is the visitor's and not
+     * the load balancer's. A comma-separated list of addresses or "*"; empty
+     * trusts none.
+     */
+    'trusted_proxies' => env('TRUSTED_PROXIES'),
 ];

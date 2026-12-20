@@ -170,6 +170,7 @@ name: string,
 slug: string,
 personal: boolean,
 require_two_factor: boolean,
+logo_url: string | null,
 };
 export type OrganizationInvitation = {
 id: string,
@@ -177,12 +178,24 @@ email: string,
 role: string,
 expires_at: string,
 };
+export type OrganizationIpRange = {
+cidr: string,
+label: string | null,
+};
 export type OrganizationMember = {
 id: string,
 name: string,
 email: string,
 status: MembershipStatus,
 role: string | null,
+};
+export type OrganizationSecurity = {
+allowed_ip_ranges: OrganizationIpRange[],
+idle_timeout_minutes: number | null,
+current_ip: string | null,
+idle_timeout_min: number,
+idle_timeout_max: number,
+session_lifetime_minutes: number,
 };
 export type Passkey = {
 id: number,

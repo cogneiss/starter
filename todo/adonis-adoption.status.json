@@ -58,7 +58,7 @@
             "depends_on": [
                 "T02"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/OrganizationNetworkPolicyTest.php tests/Feature/OrganizationIdleTimeoutTest.php tests/Unit/Rules/IpRangeTest.php --compact --no-coverage"
         },
         {
@@ -115,8 +115,8 @@
                 "T10",
                 "T11"
             ],
-            "status": "failing",
-            "command": "vendor/bin/pest tests/Feature/OrganizationLogoTest.php --compact --no-coverage"
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationLogoTest.php tests/Feature/FeaturesCoverageTest.php --compact --no-coverage"
         },
         {
             "id": "T15",

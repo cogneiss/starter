@@ -4,6 +4,7 @@ import OrganizationController from '@/actions/App/Http/Controllers/OrganizationC
 import ArchiveOrganization from '@/components/archive-organization';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import OrganizationLogoForm from '@/components/organization-logo-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -50,6 +51,8 @@ export default function Edit() {
                         title="Organization"
                         description="Update your organization name and slug"
                     />
+
+                    <OrganizationLogoForm />
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">

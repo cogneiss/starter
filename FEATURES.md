@@ -165,6 +165,50 @@ the `file_purgers` key, which implement `PurgesOrganizationFiles`; temporary
 uploads ship with it, and a feature that stores files per organization adds its
 own.
 
+An owner can archive an organization from the danger zone on the settings page.
+`organization.destroy` asks for the password again (`password.confirm`), then
+`ArchiveOrganization` soft-deletes the organization and moves every member who
+was working in it to another active membership, or to none. A personal
+organization cannot be archived. Owners see what they archived on
+`organization-archived.index` and bring it back with
+`organization-archived.update` (`RestoreOrganization`) while it is inside
+`archive_retention_days` of `config/organizations.php`; past that, or for an
+organization they never belonged to, the answer is a 404. A daily
+`organizations:purge-archived` force-deletes what is past the window and the
+cascades remove its data. Stored files are removed first, through the classes in
+the `file_purgers` key, which implement `PurgesOrganizationFiles`; temporary
+uploads ship with it, and a feature that stores files per organization adds its
+own.
+An organization can lock itself to a network and end idle sessions. An owner
+opens `organization-security.edit` and saves on `organization-security.update`
+(`UpdateOrganizationSecurity`) a list of up to 50 IPv4 or IPv6 addresses or
+CIDR ranges, each with an optional label, and an optional idle timeout in
+minutes, bounded by `idle_timeout_bounds` in `config/organizations.php`.
+`EnforceOrganizationNetworkPolicy` refuses requests from outside the list with
+a 403 on the web, on `/api/v1` and, with no exemption for super-admins, during
+impersonation; logout, the organization switch, organization creation and the
+profile, password, two-factor, passkey and email-verification routes stay
+reachable so no one is locked out of their account. Saving a list that leaves
+out the saver's own address is refused unless they confirm with their password.
+`EnforceOrganizationIdleTimeout` signs a member out of the web app after the
+idle minutes, capped by the session lifetime. Set `TRUSTED_PROXIES` when the app
+runs behind a load balancer so the address checked is the visitor's. The audit
+log records a count of ranges, never the ranges.
+
+An organization can have a logo. On the settings page an owner uploads a PNG,
+JPEG or WebP of at most 1 MB and 1024 by 1024 pixels with
+`organization-logo.store` (`UpdateOrganizationLogo`) and removes it with
+`organization-logo.destroy`. SVG is refused because it can carry script. The
+file goes through the temporary-upload path: `ScanTempUpload` scans it,
+`PromoteTempUpload` lets it out only on a clean verdict, and only then is it
+re-encoded with GD (which drops its metadata) and copied to the public disk
+under `organization-logos/<organization id>/`. Replacing or removing the logo
+deletes the old file, and `PurgeOrganizationLogo`, registered under
+`file_purgers` in `config/organizations.php`, deletes the directory when an
+archived organization is purged. Without the GD extension the file is stored as
+uploaded. The logo shows in the sidebar switcher, with the organization's
+initials when there is none.
+
 ### Pages
 
 A public landing page at `/`, a features page for every section of this file at

@@ -17,6 +17,7 @@ final class OrganizationData extends Data
         public string $slug,
         public bool $personal,
         public bool $require_two_factor,
+        public ?string $logo_url,
     ) {}
 
     public static function fromModel(Organization $organization): self
@@ -27,6 +28,7 @@ final class OrganizationData extends Data
             slug: $organization->slug,
             personal: $organization->personal,
             require_two_factor: $organization->require_two_factor,
+            logo_url: $organization->logoUrl(),
         );
     }
 }

@@ -40,9 +40,11 @@ use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationInvitationAcceptanceController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationLeaveController;
+use App\Http\Controllers\OrganizationLogoController;
 use App\Http\Controllers\OrganizationMemberBulkController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\OrganizationOwnershipTransferController;
+use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
 use App\Http\Controllers\SavedSearchController;
@@ -181,6 +183,15 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::delete('settings/organization', [OrganizationController::class, 'destroy'])
             ->middleware('password.confirm')
             ->name('organization.destroy');
+        Route::post('settings/organization/logo', [OrganizationLogoController::class, 'store'])
+            ->name('organization-logo.store');
+        Route::delete('settings/organization/logo', [OrganizationLogoController::class, 'destroy'])
+            ->name('organization-logo.destroy');
+        // Network policy... an IP allowlist and an idle timeout for the organization.
+        Route::get('settings/security', [OrganizationSecurityController::class, 'edit'])
+            ->name('organization-security.edit');
+        Route::patch('settings/security', [OrganizationSecurityController::class, 'update'])
+            ->name('organization-security.update');
         Route::get('settings/organization/ai-usage', [OrganizationAiUsageController::class, 'index'])
             ->name('organization.ai-usage');
         Route::get('settings/organization/api-usage', [OrganizationApiUsageController::class, 'index'])
