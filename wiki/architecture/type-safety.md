@@ -7,7 +7,7 @@ code_refs:
     - app/Providers/TypeScriptTransformerServiceProvider.php
     - phpstan.neon
     - tests/Unit/TypeScriptGenerationTest.php
-updated: 2026-10-28
+updated: 2026-12-20
 ---
 
 # Type safety, end to end
@@ -18,8 +18,9 @@ a gate rather than by review.
 ## PHP side
 
 - PHPStan with Larastan at level max, configured in `phpstan.neon` across `app`,
-  `bootstrap/app.php`, `config`, `database`, `public`, `routes` and
-  `tests/Fixtures`, with its cache in the project-relative `tmp/phpstan`.
+  `bootstrap/app.php`, `config`, `database`, `public`, `routes`,
+  `tests/Fixtures` and `tests/PHPStan` (the in-house cognitive-complexity
+  extension), with its cache in the project-relative `tmp/phpstan`.
 - 100% type coverage (`composer test:type-coverage`, `--min=100`): every
   parameter, property and return annotated, or the build fails.
 - `declare(strict_types=1)` and `final` classes, enforced by the Pest strict
