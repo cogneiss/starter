@@ -27,4 +27,12 @@ return [
         'min_seconds' => 2,
         'max_age_seconds' => 3600,
     ],
+
+    /**
+     * Reject passwords found in known breaches (Have I Been Pwned range API,
+     * k-anonymity: only a 5-character hash prefix is sent). The threshold is
+     * how many times a password may appear before it is refused.
+     */
+    'password_uncompromised' => env('PASSWORD_UNCOMPROMISED', true) !== false,
+    'password_uncompromised_threshold' => (int) env('PASSWORD_UNCOMPROMISED_THRESHOLD', 0),
 ];

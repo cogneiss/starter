@@ -40,7 +40,7 @@
             "name": "A3 HIBP breached-password check",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/BreachedPasswordTest.php tests/Feature/Controllers/UserControllerTest.php --compact --no-coverage"
         },
         {

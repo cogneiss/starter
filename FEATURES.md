@@ -43,6 +43,8 @@ and manage pages. Social login starts at `social-auth.show` and returns to
 have credentials in the environment and `LinkSocialAccount` finds or creates the
 user behind an OAuth identity. Two-factor setup is `two-factor.show`.
 
+Passwords are checked against the Have I Been Pwned range API at registration, reset and password change, and a breached one is refused with a validation error. Only the first five characters of the password's SHA-1 hash leave the server, and an unreachable API lets the password through. `config/security.php` holds the switch (`PASSWORD_UNCOMPROMISED`, on by default) and the allowed breach count.
+
 ### Account settings
 
 - **Profile** — update name and email; changing the email drops verification and

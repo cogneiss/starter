@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Health\Checks\Checks\CacheCheck;
@@ -101,6 +102,8 @@ final class AppServiceProvider extends ServiceProvider
 
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
 
+        $this->configurePasswordDefaults();
+
         // Platform staff only. A flag on the user record rather than a
         // permission, so no organization role — however complete — grants it.
         Gate::define('platform', fn (User $user): bool => $user->is_super_admin);
@@ -148,5 +151,25 @@ final class AppServiceProvider extends ServiceProvider
             KnownFeatures::API_RATE_TIER,
             fn (): string => config()->string('api.rate_tiers.default'),
         );
+    }
+
+    /**
+     * Minimum length 8, plus the Have I Been Pwned range check when
+     * `security.password_uncompromised` is on. The config is read when the
+     * rule is built, not at boot.
+     *
+     * Known limit: Laravel's rule passes when HIBP is unreachable, so an
+     * outage turns the check off rather than blocking sign-up. Only the first
+     * five characters of the SHA-1 hash leave the machine (k-anonymity).
+     */
+    private function configurePasswordDefaults(): void
+    {
+        Password::defaults(function (): Password {
+            $rule = Password::min(8);
+
+            return config()->boolean('security.password_uncompromised')
+                ? $rule->uncompromised(config()->integer('security.password_uncompromised_threshold'))
+                : $rule;
+        });
     }
 }
