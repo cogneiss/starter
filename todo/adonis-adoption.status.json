@@ -66,7 +66,7 @@
             "name": "A6 customer-approved support access before impersonation",
             "wave": 2,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/SupportAccessGrantTest.php tests/Feature/ImpersonationRequiresGrantTest.php --compact --no-coverage"
         },
         {

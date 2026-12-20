@@ -15,6 +15,7 @@ import { edit as editMembers } from '@/routes/organization-member';
 import { edit as editOrganizationSecurity } from '@/routes/organization-security';
 import { show as showPasskeys } from '@/routes/passkey';
 import { edit as editPassword } from '@/routes/password';
+import { index as supportAccess } from '@/routes/support-access';
 import { show as showTwoFactor } from '@/routes/two-factor';
 import { edit as editNotifications } from '@/routes/user-notification-preference';
 import { edit } from '@/routes/user-profile';
@@ -70,6 +71,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'API Tokens',
         href: editApiTokens(),
+        icon: null,
+    },
+    {
+        title: 'Support Access',
+        href: supportAccess(),
         icon: null,
     },
     {

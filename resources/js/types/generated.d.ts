@@ -267,6 +267,21 @@ description: string | null,
 url: string,
 };
 export type SignupMode = 'open' | 'invite_only' | 'waitlist';
+export type SupportAccessGrant = {
+id: string,
+note: string | null,
+grantedByName: string | null,
+expiresAt: string,
+revokedAt: string | null,
+active: boolean,
+createdAt: string,
+uses: SupportAccessUse[],
+};
+export type SupportAccessUse = {
+staffName: string,
+startedAt: string,
+endedAt: string | null,
+};
 export type User = {
 id: string,
 name: string,

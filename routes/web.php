@@ -52,6 +52,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\SupportAccessGrantController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserEmailResetNotificationController;
 use App\Http\Controllers\UserEmailVerificationController;
@@ -204,6 +205,14 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('api-token.store');
         Route::delete('settings/api-tokens/{token}', [OrganizationApiTokenController::class, 'destroy'])
             ->name('api-token.destroy');
+
+        // Support Access...
+        Route::get('settings/support-access', [SupportAccessGrantController::class, 'index'])
+            ->name('support-access.index');
+        Route::post('settings/support-access', [SupportAccessGrantController::class, 'store'])
+            ->name('support-access.store');
+        Route::delete('settings/support-access/{grant}', [SupportAccessGrantController::class, 'destroy'])
+            ->name('support-access.destroy');
 
         // Webhooks...
         Route::get('settings/webhooks', [OrganizationWebhookEndpointController::class, 'edit'])

@@ -241,6 +241,25 @@ return [
         'cancel' => 'Cancel',
     ],
 
+    'support_access' => [
+        'title' => 'Support access',
+        'description' => 'Let platform staff sign in as a member of this organization for a limited time, to help with a problem.',
+        'hours' => 'Duration (hours, up to :max)',
+        'note' => 'Reason (optional)',
+        'grant' => 'Grant access',
+        'extend' => 'Grant again to extend',
+        'revoke' => 'Revoke',
+        'active' => 'Active until',
+        'none' => 'No support access has been granted.',
+        'history' => 'Past grants',
+        'granted_by' => 'Granted by',
+        'revoked' => 'Revoked',
+        'expired' => 'Expired',
+        'used_by' => 'Used by',
+        'not_used' => 'Not used.',
+        'ongoing' => 'ongoing',
+    ],
+
     'reserved_slug' => [
         'message' => 'This name is reserved. Choose another one.',
     ],

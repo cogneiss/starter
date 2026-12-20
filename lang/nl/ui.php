@@ -239,6 +239,25 @@ return [
         'cancel' => 'Annuleren',
     ],
 
+    'support_access' => [
+        'title' => 'Supporttoegang',
+        'description' => 'Laat medewerkers van het platform tijdelijk inloggen als lid van deze organisatie om bij een probleem te helpen.',
+        'hours' => 'Duur (uren, maximaal :max)',
+        'note' => 'Reden (optioneel)',
+        'grant' => 'Toegang verlenen',
+        'extend' => 'Opnieuw verlenen om te verlengen',
+        'revoke' => 'Intrekken',
+        'active' => 'Actief tot',
+        'none' => 'Er is geen supporttoegang verleend.',
+        'history' => 'Eerdere toegang',
+        'granted_by' => 'Verleend door',
+        'revoked' => 'Ingetrokken',
+        'expired' => 'Verlopen',
+        'used_by' => 'Gebruikt door',
+        'not_used' => 'Niet gebruikt.',
+        'ongoing' => 'bezig',
+    ],
+
     'reserved_slug' => [
         'message' => 'Deze naam is gereserveerd. Kies een andere naam.',
     ],

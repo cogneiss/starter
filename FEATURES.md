@@ -209,6 +209,18 @@ archived organization is purged. Without the GD extension the file is stored as
 uploaded. The logo shows in the sidebar switcher, with the organization's
 initials when there is none.
 
+Support access puts the organization in charge of that impersonation. A member
+with the `support.manage` permission grants platform staff access for
+1 to 72 hours on the settings page (`support-access.index`,
+`support-access.store`), optionally with a reason, and revokes it at any time
+(`support-access.destroy`). Granting again extends the one active grant. By
+default staff cannot start an impersonation in an organization without an
+active grant, and a running impersonation ends on the next request once its
+grant expires, is revoked, or the session moves to an organization without one.
+The page lists past grants and which staff used each. The `GrantSupportAccess`
+and `RevokeSupportAccess` actions do the work, and `config/impersonation.php`
+holds the `require_customer_grant` switch and the 72-hour maximum.
+
 ### Pages
 
 A public landing page at `/`, a features page for every section of this file at

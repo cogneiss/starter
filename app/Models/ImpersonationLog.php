@@ -20,6 +20,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read string $impersonator_user_id
  * @property-read string $impersonated_user_id
  * @property-read string|null $organization_id
+ * @property-read string|null $support_access_grant_id
  * @property-read CarbonInterface $started_at
  * @property-read CarbonInterface|null $ended_at
  * @property-read string|null $ip_address
@@ -28,6 +29,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read CarbonInterface $updated_at
  * @property-read User $impersonator
  * @property-read User $impersonated
+ * @property-read SupportAccessGrant|null $supportAccessGrant
  */
 final class ImpersonationLog extends Model
 {
@@ -53,6 +55,14 @@ final class ImpersonationLog extends Model
     }
 
     /**
+     * @return BelongsTo<SupportAccessGrant, $this>
+     */
+    public function supportAccessGrant(): BelongsTo
+    {
+        return $this->belongsTo(SupportAccessGrant::class)->withoutGlobalScope('organization');
+    }
+
+    /**
      * @return array<string, string>
      */
     public function casts(): array
@@ -62,6 +72,7 @@ final class ImpersonationLog extends Model
             'impersonator_user_id' => 'string',
             'impersonated_user_id' => 'string',
             'organization_id' => 'string',
+            'support_access_grant_id' => 'string',
             'started_at' => 'datetime',
             'ended_at' => 'datetime',
             'created_at' => 'datetime',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Models\ImpersonationLog;
+use App\Models\SupportAccessGrant;
 use App\Models\User;
 use App\Support\Impersonation;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -22,7 +23,8 @@ final readonly class StartImpersonation
 
     /**
      * Sign the platform staff member in as another user and write the audit row
-     * that makes the whole feature acceptable.
+     * that makes the whole feature acceptable. When the config asks for it,
+     * the target's organization must have an active support access grant.
      *
      * @throws AuthorizationException
      */
@@ -34,7 +36,15 @@ final readonly class StartImpersonation
         throw_if($this->impersonation->active(), AuthorizationException::class);
         throw_if($impersonator->is($target), AuthorizationException::class);
 
+        $grant = SupportAccessGrant::activeFor($target->current_organization_id);
+
+        throw_if(
+            config()->boolean('impersonation.require_customer_grant') && ! $grant instanceof SupportAccessGrant,
+            AuthorizationException::class,
+        );
+
         $log = ImpersonationLog::query()->create([
+            'support_access_grant_id' => $grant?->id,
             'impersonator_user_id' => $impersonator->id,
             'impersonated_user_id' => $target->id,
             'organization_id' => $target->current_organization_id,

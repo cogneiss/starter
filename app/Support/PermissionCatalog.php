@@ -89,6 +89,12 @@ final class PermissionCatalog
                 'Upload a file and create records from it in bulk.',
             ),
             new PermissionDefinition(
+                'support.manage',
+                'Support',
+                'Manage support access',
+                'Let platform staff sign in as a member for a limited time, and revoke that access.',
+            ),
+            new PermissionDefinition(
                 'api.tokens.view',
                 'API',
                 'View API tokens',

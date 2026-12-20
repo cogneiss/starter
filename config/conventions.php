@@ -22,6 +22,7 @@ use App\Models\Role;
 use App\Models\RoleTemplate;
 use App\Models\SavedSearch;
 use App\Models\SocialAccount;
+use App\Models\SupportAccessGrant;
 use App\Models\TempUpload;
 use App\Models\WaitlistEntry;
 use App\Models\WebhookDelivery;
@@ -56,6 +57,7 @@ return [
         RoleTemplate::class => 'Seed data for new organizations, not a user-facing record.',
         SavedSearch::class => "One person's kept views of a list, offered by the list itself, never listed as records of their own.",
         SocialAccount::class => 'Provider link shown on the profile page, never listed on its own.',
+        SupportAccessGrant::class => "An organization's time-limited permission for platform staff, managed on its own settings page, never listed or linked as data.",
         TempUpload::class => 'A file waiting for a scanner, replaced by whatever it becomes, never listed as a record.',
         WebhookDelivery::class => 'One send attempt, shown on the webhooks settings page, never listed as a record of its own.',
         WebhookEndpoint::class => 'A delivery target with a signing secret, managed on its own settings page, never listed or linked as data.',

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Contracts\ErrorReporter;
 use App\Http\Controllers\HealthController;
+use App\Http\Middleware\EndImpersonationWithoutGrant;
 use App\Http\Middleware\EnforceOrganizationIdleTimeout;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
@@ -70,6 +71,7 @@ return Application::configure(basePath: dirname(__DIR__))
             AuthenticateSession::class,
             EnsureUserIsActive::class,
             ReadOnlyWhileImpersonating::class,
+            EndImpersonationWithoutGrant::class,
             HandleAppearance::class,
             SetLocale::class,
             HonorDoNotTrack::class,
