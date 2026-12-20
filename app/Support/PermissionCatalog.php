@@ -35,6 +35,12 @@ final class PermissionCatalog
                 'Permanently delete the organization and everything in it.',
             ),
             new PermissionDefinition(
+                'organization.export',
+                'Organization',
+                'Export organization data',
+                'Download a copy of everything the organization owns.',
+            ),
+            new PermissionDefinition(
                 'members.view',
                 'Members',
                 'View members',

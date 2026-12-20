@@ -1,0 +1,185 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Jobs;
+
+use App\Contracts\OrganizationAware;
+use App\Enums\OrganizationExportStatus;
+use App\Models\Activity;
+use App\Models\Organization;
+use App\Models\OrganizationExport;
+use App\Models\TempUpload;
+use App\Notifications\OrganizationExportReady;
+use App\Queue\Middleware\WithOrganizationContext;
+use App\Support\OrganizationExportManifest;
+use Illuminate\Contracts\Queue\ShouldQueue;
+use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\Facades\Storage;
+use Throwable;
+use ZipArchive;
+
+/**
+ * Builds the zip of everything one organization owns: a JSON-lines file per
+ * organization-owned table, its promoted uploads and its logo, with a manifest
+ * of row counts and checksums. Runs inside the organization's context, so the
+ * fail-closed scope decides which rows exist; nothing is filtered by hand.
+ */
+final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
+{
+    use Queueable;
+
+    public function __construct(
+        private readonly string $organizationId,
+        private readonly string $exportId,
+    ) {}
+
+    public function organizationId(): string
+    {
+        return $this->organizationId;
+    }
+
+    /**
+     * @return list<object>
+     */
+    public function middleware(): array
+    {
+        return [new WithOrganizationContext];
+    }
+
+    public function handle(OrganizationExportManifest $manifest): void
+    {
+        $export = OrganizationExport::query()->findOrFail($this->exportId);
+        $export->forceFill(['status' => OrganizationExportStatus::Building])->save();
+
+        $work = storage_path('app/organization-export-'.$export->id);
+        File::ensureDirectoryExists($work);
+
+        try {
+            $this->build($export, $manifest, $work);
+        } catch (Throwable $throwable) {
+            report($throwable);
+
+            // A fixed message key, never the exception text: that can carry a
+            // path or a row value.
+            $export->forceFill([
+                'status' => OrganizationExportStatus::Failed,
+                'failure_reason' => 'organization_export.failed',
+            ])->save();
+        } finally {
+            File::deleteDirectory($work);
+        }
+    }
+
+    private function build(OrganizationExport $export, OrganizationExportManifest $manifest, string $work): void
+    {
+        $organization = Organization::query()->findOrFail($this->organizationId);
+
+        $zipPath = $work.'/export.zip';
+        $zip = new ZipArchive();
+        throw_unless($zip->open($zipPath, ZipArchive::CREATE) === true, 'Cannot open the archive.');
+
+        $files = [];
+
+        foreach ($manifest->models() as $class) {
+            $model = new $class;
+            $table = $model->getTable();
+            $path = "{$work}/{$table}.jsonl";
+            $handle = fopen($path, 'w');
+            throw_if($handle === false, 'Cannot open a work file.');
+
+            $rows = 0;
+
+            foreach ($class::query()->toBase()->cursor() as $row) {
+                fwrite($handle, json_encode($manifest->visible($model, get_object_vars($row)), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+                $rows++;
+            }
+
+            fclose($handle);
+
+            $zip->addFile($path, "{$table}.jsonl");
+            $files[] = ['file' => "{$table}.jsonl", 'table' => $table, 'rows' => $rows, 'sha256' => $this->digest($path)];
+        }
+
+        foreach (TempUpload::query()->whereNotNull('promoted_at')->cursor() as $upload) {
+            $local = $this->copyToWork($upload->disk, $upload->path, "{$work}/upload-{$upload->id}");
+
+            if ($local !== null) {
+                $name = "uploads/{$upload->id}-".basename($upload->original_name);
+                $zip->addFile($local, $name);
+                $files[] = ['file' => $name, 'table' => null, 'rows' => null, 'sha256' => $this->digest($local)];
+            }
+        }
+
+        $logo = $organization->logo_path;
+
+        if (is_string($logo) && $logo !== '') {
+            $local = $this->copyToWork('public', $logo, "{$work}/logo");
+
+            if ($local !== null) {
+                $name = 'logo/'.basename($logo);
+                $zip->addFile($local, $name);
+                $files[] = ['file' => $name, 'table' => null, 'rows' => null, 'sha256' => $this->digest($local)];
+            }
+        }
+
+        $zip->addFromString('manifest.json', json_encode($manifest->document($organization, $files), JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR));
+        throw_unless($zip->close(), 'Cannot write the archive.');
+
+        $target = "organization-exports/{$organization->id}/{$export->id}.zip";
+        $stream = fopen($zipPath, 'r');
+        throw_if($stream === false, 'Cannot read the archive.');
+        Storage::disk($export->disk)->writeStream($target, $stream);
+        fclose($stream);
+
+        $export->forceFill([
+            'status' => OrganizationExportStatus::Ready,
+            'path' => $target,
+            'size_bytes' => (int) filesize($zipPath),
+            'checksum_sha256' => $this->digest($zipPath),
+            'failure_reason' => null,
+            'completed_at' => now(),
+            'expires_at' => now()->addDays(config()->integer('organizations.export_retention_days')),
+        ])->save();
+
+        Activity::query()->create([
+            'organization_id' => $organization->id,
+            'log_name' => 'audit',
+            'description' => 'An organization data export is ready.',
+            'event' => 'export.ready',
+            'causer_type' => $export->requestedBy?->getMorphClass(),
+            'causer_id' => $export->requested_by_id,
+            'properties' => ['export_id' => $export->id],
+        ]);
+
+        $export->requestedBy?->notify(new OrganizationExportReady);
+    }
+
+    private function copyToWork(string $disk, string $path, string $destination): ?string
+    {
+        $stream = Storage::disk($disk)->readStream($path);
+
+        if ($stream === null) {
+            return null;
+        }
+
+        $target = fopen($destination, 'w');
+        throw_if($target === false, 'Cannot open a work file.');
+
+        stream_copy_to_stream($stream, $target);
+        fclose($stream);
+        fclose($target);
+
+        return $destination;
+    }
+
+    private function digest(string $path): string
+    {
+        $digest = hash_file('sha256', $path);
+
+        throw_if($digest === false, 'Cannot read a file to checksum it.');
+
+        return $digest;
+    }
+}

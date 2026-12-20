@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Support\PurgeOrganizationExportFiles;
 use App\Support\PurgeOrganizationLogo;
 use App\Support\PurgeTempUploadFiles;
 
@@ -89,6 +90,7 @@ return [
     'file_purgers' => [
         PurgeTempUploadFiles::class,
         PurgeOrganizationLogo::class,
+        PurgeOrganizationExportFiles::class,
     ],
 
     /*
@@ -102,5 +104,19 @@ return [
     */
 
     'idle_timeout_bounds' => ['min' => 5, 'max' => 1440],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Data export
+    |--------------------------------------------------------------------------
+    |
+    | Where an organization's data export zip is stored, and how many days it
+    | stays downloadable before organizations:prune-exports deletes it.
+    |
+    */
+
+    'export_disk' => 'local',
+
+    'export_retention_days' => 7,
 
 ];

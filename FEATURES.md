@@ -220,6 +220,17 @@ grant expires, is revoked, or the session moves to an organization without one.
 The page lists past grants and which staff used each. The `GrantSupportAccess`
 and `RevokeSupportAccess` actions do the work, and `config/impersonation.php`
 holds the `require_customer_grant` switch and the 72-hour maximum.
+An owner can download everything the organization owns. Requesting an export on
+`organization-export.store` runs `RequestOrganizationExport`, which refuses a
+second request while one is pending or building; a queued job writes one
+JSON-lines file per organization-owned table, the promoted uploads and the
+logo, plus a manifest of row counts and checksums, and zips them. Credentials
+(webhook secrets, token hashes, signatures, passwords) are never written. The
+list is `organization-export.index`, the signed 30-minute download is
+`organization-export.download`, and the file expires after seven days
+(`export_retention_days` in `config/organizations.php`), when
+`organizations:prune-exports` deletes it. The `organization.export`
+permission belongs to the owner role only.
 
 ### Pages
 
@@ -924,6 +935,7 @@ Local loops:
 | `php artisan audit:prune`                      | Delete audit log entries older than the retention window, everywhere.         |
 | `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
+| `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |

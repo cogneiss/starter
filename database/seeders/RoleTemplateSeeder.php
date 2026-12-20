@@ -26,7 +26,7 @@ final class RoleTemplateSeeder extends Seeder
 
         RoleTemplate::query()->updateOrCreate(['name' => 'Admin'], [
             'description' => 'Runs the organization day to day but cannot delete it.',
-            'permissions' => array_values(array_diff($all, ['organization.delete'])),
+            'permissions' => array_values(array_diff($all, ['organization.delete', 'organization.export'])),
             'is_default' => false,
             'protected' => false,
         ]);

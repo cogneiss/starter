@@ -129,7 +129,7 @@
                 "T13",
                 "T14"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/OrganizationExportTest.php tests/Feature/Console/PruneOrganizationExportsCommandTest.php --compact --no-coverage"
         },
         {

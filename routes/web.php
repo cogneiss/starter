@@ -37,6 +37,7 @@ use App\Http\Controllers\OrganizationAiUsageController;
 use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationExportController;
 use App\Http\Controllers\OrganizationInvitationAcceptanceController;
 use App\Http\Controllers\OrganizationInvitationController;
 use App\Http\Controllers\OrganizationLeaveController;
@@ -197,6 +198,17 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization.ai-usage');
         Route::get('settings/organization/api-usage', [OrganizationApiUsageController::class, 'index'])
             ->name('organization.api-usage');
+
+        // Organization data export... owner-only; the download link is signed and
+        // short-lived, and the file is looked up inside the organization scope.
+        Route::get('settings/organization/exports', [OrganizationExportController::class, 'index'])
+            ->name('organization-export.index');
+        Route::post('settings/organization/exports', [OrganizationExportController::class, 'store'])
+            ->middleware('not-impersonating')
+            ->name('organization-export.store');
+        Route::get('settings/organization/exports/{export}/download', [OrganizationExportController::class, 'download'])
+            ->middleware('signed')
+            ->name('organization-export.download');
 
         // API Tokens...
         Route::get('settings/api-tokens', [OrganizationApiTokenController::class, 'edit'])

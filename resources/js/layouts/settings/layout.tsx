@@ -11,6 +11,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { index as auditLog } from '@/routes/audit-log';
 import { show as showBrowserSessions } from '@/routes/browser-session';
 import { edit as editOrganization } from '@/routes/organization';
+import { index as organizationExports } from '@/routes/organization-export';
 import { edit as editMembers } from '@/routes/organization-member';
 import { edit as editOrganizationSecurity } from '@/routes/organization-security';
 import { show as showPasskeys } from '@/routes/passkey';
@@ -56,6 +57,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Security',
         href: editOrganizationSecurity(),
+        icon: null,
+    },
+    {
+        title: 'Data export',
+        href: organizationExports(),
         icon: null,
     },
     {

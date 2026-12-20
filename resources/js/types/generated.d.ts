@@ -172,6 +172,19 @@ personal: boolean,
 require_two_factor: boolean,
 logo_url: string | null,
 };
+export type OrganizationExport = {
+id: string,
+status: OrganizationExportStatus,
+sizeBytes: number | null,
+checksumSha256: string | null,
+failureReason: string | null,
+requestedBy: string | null,
+createdAt: string,
+completedAt: string | null,
+expiresAt: string | null,
+downloadUrl: string | null,
+};
+export type OrganizationExportStatus = 'pending' | 'building' | 'ready' | 'failed' | 'expired';
 export type OrganizationInvitation = {
 id: string,
 email: string,
