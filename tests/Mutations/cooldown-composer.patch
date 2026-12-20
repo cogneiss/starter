@@ -1,0 +1,12 @@
+diff --git a/composer.json b/composer.json
+index 5adfab3..e8639e0 100644
+--- a/composer.json
++++ b/composer.json
+@@ -202,7 +202,6 @@
+         },
+         "policy": {
+             "cooldown": {
+-                "period": "1 day",
+                 "ignore": {
+                     "roave/security-advisories": "Security advisories must land the day they publish"
+                 }

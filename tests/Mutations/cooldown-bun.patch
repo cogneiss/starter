@@ -1,0 +1,8 @@
+diff --git a/bunfig.toml b/bunfig.toml
+index 0d73d63..f97344e 100644
+--- a/bunfig.toml
++++ b/bunfig.toml
+@@ -1,3 +1,2 @@
+ [install]
+ # Only install package versions published at least 1 day ago (in seconds).
+-minimumReleaseAge = 86400
