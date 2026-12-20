@@ -14,7 +14,7 @@ code_refs:
     - config/install.php
     - phpunit.xml
     - tests/bootstrap.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Testing
@@ -145,3 +145,22 @@ case-sensitive `LIKE`, which is what that run catches. Mutation testing runs
 weekly and never blocks: coverage says a line ran, the mutation score says a test
 failed when that line was broken, and gating on the score teaches people to write
 tests that satisfy the mutator ([[operations/ci]]).
+
+## Added with the platform features
+
+- `phpunit.xml` sets `PASSWORD_UNCOMPROMISED=false` so no test calls HIBP, and
+  `IMPERSONATION_REQUIRE_CUSTOMER_GRANT=0` so impersonation tests do not need a
+  grant unless they create one ([[domains/password-breach-check]],
+  [[operations/ops-support-access]]).
+- `tests/Pest.php` gained `docReferenceProblems()`, the resolver behind two
+  stale-path tests ([[operations/doc-reference-lint]]).
+- `tests/Unit/ArchTest.php` ignores `Activity` and the `App\Http\Requests`
+  namespace in the strict preset (the audit model's insert override is protected
+  because Eloquent's is).
+- `config/install.php` lists the new AI-layer files (reservations, proposals) so the
+  install wizard prunes them with the layer.
+- Tests in group `pgsql` need a PostgreSQL connection, and the row-security feature
+  test also needs the `starter_rls_probe` role ([[operations/ops-row-level-security]]).
+- Convention tests now guard hidden characters and `.mcp.json`
+  ([[architecture/instruction-integrity]]) and hex and duration literals
+  ([[domains/ux-convention-tests]]).

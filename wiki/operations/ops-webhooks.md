@@ -13,6 +13,8 @@ code_refs:
     - app/Models/WebhookDelivery.php
     - config/webhooks.php
     - tests/Feature/WebhookSignatureTest.php
+    - tests/Feature/StandardWebhooksHeadersTest.php
+    - tests/Feature/WebhookSecretLogCanaryTest.php
     - tests/Feature/WebhookSsrfTest.php
     - tests/Feature/WebhookDeliveryTest.php
     - app/Actions/CreateWebhookEndpoint.php
@@ -26,7 +28,8 @@ code_refs:
     - app/Notifications/WebhookEndpointDeactivated.php
     - app/Rules/PublicHttpsUrl.php
     - app/Webhooks/ResolvesHostnames.php
-updated: 2026-11-18
+    - todo/specs/adonis-adoption.md
+updated: 2026-12-21
 ---
 
 # Signed outgoing webhooks
@@ -47,6 +50,21 @@ signatures and enforces the tolerance. The verification recipe receivers follow 
 logged — the delivery row's response snippet is scrubbed of both the secret
 and the signature, and `tests/Feature/WebhookSecretLogCanaryTest.php` sweeps
 the logs for a canary secret to prove it.
+
+### Why Standard Webhooks
+
+The first design signed `{timestamp}.{body}` into `X-Signature` and
+`X-Timestamp`. Task T03 in `todo/specs/adonis-adoption.md` replaced it with the
+Standard Webhooks format; the spec gives no longer rationale. What the standard
+changes: a receiver can use an off-the-shelf library instead of our own recipe,
+and the message id is now part of the signed material, which the old scheme left
+out. `webhook-id` is the `msg_` plus delivery uuid, the
+same on every retry, so a receiver can deduplicate. The id and timestamp come
+from the delivery row and the clock in `app/Jobs/SendWebhookDelivery.php`, never
+from the payload. `CreateWebhookEndpoint` issues new secrets as
+`whsec_` plus base64 of 32 random bytes. `X-Signature` and `X-Timestamp` are
+gone; the spec records that there were no consumers to break. Proof:
+`tests/Feature/StandardWebhooksHeadersTest.php`.
 
 ## Endpoints in settings
 

@@ -7,7 +7,9 @@ code_refs:
     - app/Support/PermissionCatalog.php
     - tests/Unit/AuthorizationConventionTest.php
     - .ai/rules/policies.md
-updated: 2026-09-01
+    - app/Policies/OrganizationExportPolicy.php
+    - app/Policies/SupportAccessGrantPolicy.php
+updated: 2026-12-21
 ---
 
 # Why authorization needs two gates
@@ -90,3 +92,14 @@ relate to, the relationship gate becomes "an organization is bound at all"
 and it is what the list surfaces call before they build a query.
 
 Details of the roles, templates and teams setup are in [[domains/authorization]].
+
+## Newer policies follow the same shape
+
+The export and support-access policies check the bound organization first and
+the permission second: `OrganizationExportPolicy` (`organization.export`, Owner
+template only) and `SupportAccessGrantPolicy` (`support.manage`). The catalog in
+`app/Support/PermissionCatalog.php` gained both. `OrganizationPolicy::restore`
+reads `organization.delete` inside the archived organization's own team, because
+an archived organization is not the bound one
+([[domains/organization-archive]], [[operations/ops-org-export]],
+[[operations/ops-support-access]]).

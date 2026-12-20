@@ -7,7 +7,7 @@ code_refs:
     - app/Http/Middleware/ReadOnlyWhileImpersonating.php
     - app/Http/Middleware/ResolveOrganization.php
     - .ai/rules/bootstrap.md
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Why the organization resolves before route model binding
@@ -39,11 +39,16 @@ Appending middleware to the `web` group is routine. The current order in
 
 `SetContentSecurityPolicy`, `AuthenticateSession`, `EnsureUserIsActive`,
 `ReadOnlyWhileImpersonating`, `HandleAppearance`, `SetLocale`, `HonorDoNotTrack`, `ResolveOrganization`,
+`EndImpersonationWithoutGrant`, `EnforceOrganizationNetworkPolicy`, `EnforceOrganizationIdleTimeout`,
 `HandleBrand`, `HandleInertiaRequests`, `AddLinkHeadersForPreloadedAssets`.
 `ReadOnlyWhileImpersonating` refuses writes during an impersonated session, and
 sits right after the active-user check. It also stamps the impersonation log's
 heartbeat, which is safe before `ResolveOrganization` because `ImpersonationLog`
 is not organization-scoped ([[features/organizations]]).
+The three middleware added after `ResolveOrganization` need the resolved
+organization: the grant check compares the grant with it
+([[operations/ops-support-access]]), and the allowlist and idle timeout read
+their settings off it ([[domains/organization-network-policy]]).
 `SetContentSecurityPolicy` sits first because it only mints the per-request
 nonce the response's headers and inline scripts share; it has no organization
 to read and nothing later in the stack depends on it running after anything

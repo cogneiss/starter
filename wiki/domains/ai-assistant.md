@@ -17,7 +17,7 @@ code_refs:
     - resources/js/components/assistant-chat.tsx
     - tests/Feature/Ai/AssistantTest.php
     - tests/Browser/AssistantTest.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # AI assistant
@@ -89,3 +89,8 @@ are in `lang/en/ui.php` and `lang/nl/ui.php` under `assistant`.
 and listing, 404 for another member and another organization, tool setup,
 authorization, quota and the guest redirect. `tests/Browser/AssistantTest.php`
 checks both screens for accessibility.
+
+A proposal the assistant raises is no longer only visible in the panel: the
+proposals inbox (`ai/proposals`, registered beside the other AI routes in
+`routes/web.php`) lists it and links to the audit rows of the run
+([[domains/ai-proposals-inbox]]).

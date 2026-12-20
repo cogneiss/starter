@@ -31,7 +31,7 @@ code_refs:
     - app/Http/Controllers/ImportDownloadController.php
     - app/Http/Controllers/ImportRetryController.php
     - app/Http/Controllers/ImportTemplateController.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Bulk import and temporary uploads
@@ -142,3 +142,7 @@ another tenant's, so both answer 404 — see
 - [[domains/ux-list-kit]] — the export half of the same round trip
 - [[domains/multi-tenancy]] — the scope these lookups start from
 - [[operations/runtime]] — where the parse and scan jobs run
+
+`uploads:prune` runs its cross-organization sweep inside `RowSecurity::bypass`
+([[operations/ops-row-level-security]]). The organization logo reuses this
+quarantine path end to end ([[domains/organization-logo]]).

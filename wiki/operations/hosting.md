@@ -17,7 +17,7 @@ code_refs:
     - database/migrations/2026_08_25_090000_create_ai_documents_table.php
     - app/Support/Health/HealthReport.php
     - .work/reports/Laravel Inertia starter rebuild 2026.md
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Hosting
@@ -121,3 +121,18 @@ needs these pieces:
 ## Not covered anywhere
 TLS, backups, scaling, zero-downtime deploys and the deploy command order.
 `composer.json` has a `setup` script for a local checkout only.
+
+## Added for the platform features
+
+- **Trusted proxies.** Behind a load balancer set `TRUSTED_PROXIES` (a comma
+  separated list or `*`), or an organization's IP allowlist compares against the
+  balancer's address ([[domains/organization-network-policy]]).
+- **Scheduler.** The schedule gained `audit:verify`, `organizations:purge-archived`,
+  `organizations:prune-exports` and `ai:release-stale-reservations`
+  (`routes/console.php`); a stopped scheduler now also stops purges and the
+  release of AI budget holds.
+- **Postgres.** `config/database.php` has the optional `pgsql_owner` connection
+  and `DB_RLS` switch ([[operations/ops-row-level-security]]).
+- **Remote MCP.** `AI_MCP_REMOTE` registers `POST /mcp` ([[domains/ai-mcp-server]]).
+- **Middleware.** `bootstrap/app.php` appends the grant check, IP allowlist and idle
+  timeout to the `web` group ([[operations/ops-support-access]]).

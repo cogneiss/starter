@@ -5,7 +5,7 @@ supersedes: []
 code_refs:
     - .ai/rules/index.md
     - config/boost.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Wiki index
@@ -70,12 +70,19 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[architecture/graph-before-grep]]
 - [[architecture/type-safety]]
 - [[architecture/convention-guards]]
+- [[architecture/instruction-integrity]]
 - [[architecture/better-defaults]]
 
 ## Domains — how each part works
 
 - [[domains/multi-tenancy]]
 - [[domains/organization-resolvers]]
+- [[domains/reserved-slugs]]
+- [[domains/organization-membership-lifecycle]]
+- [[domains/organization-network-policy]]
+- [[domains/organization-archive]]
+- [[domains/organization-logo]]
+- [[domains/password-breach-check]]
 - [[domains/auth-drivers]] (superseded by [[features/authentication]])
 - [[domains/authorization]]
 - [[domains/resources]]
@@ -99,6 +106,8 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[domains/ux-onboarding]]
 - [[domains/ux-import-and-uploads]]
 - [[domains/ux-i18n]]
+- [[domains/ux-help-drawer]]
+- [[domains/ux-convention-tests]]
 
 ## The AI layer
 
@@ -110,6 +119,8 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[domains/ai-metering-and-quotas]]
 - [[domains/ai-retrieval]]
 - [[domains/ai-memory]]
+- [[domains/ai-kill-switch-and-reservations]]
+- [[domains/ai-proposals-inbox]]
 - [[domains/ai-mcp-server]]
 - [[domains/ai-evals]]
 
@@ -146,6 +157,12 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[operations/ops-webhooks]]
 - [[operations/ops-csp]]
 - [[operations/ops-admin-area]]
+- [[operations/ops-support-access]]
+- [[operations/ops-signup-modes]]
+- [[operations/ops-org-export]]
+- [[operations/ops-row-level-security]]
+- [[operations/demo-seeder]]
+- [[operations/doc-reference-lint]]
 
 ## Decisions — what was built, and what was left out
 

@@ -14,7 +14,7 @@ code_refs:
     - app/Data/RecordPeekData.php
     - tests/Feature/FriendlyErrorTest.php
     - tests/Mutations/phase7-peek-scope.patch
-updated: 2026-10-28
+updated: 2026-12-21
 ---
 
 # Interface primitives
@@ -86,3 +86,6 @@ announced.
 
 - [[domains/ux-list-kit]] — where the drawer and the bulk confirmations are used
 - [[domains/ux-motion-and-a11y]] — motion, focus and announcements
+
+`resources/js/lib/empty-state-copy.ts` gained an `ai-proposals` entry for the
+proposals inbox ([[domains/ai-proposals-inbox]]).

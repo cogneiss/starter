@@ -14,12 +14,13 @@ code_refs:
     - app/Mcp/Prompts/SummarizeResource.php
     - app/Mcp/Prompts/InspectRecord.php
     - routes/ai.php
+    - todo/specs/adonis-adoption.md
     - app/Http/Middleware/ValidateMcpOrigin.php
     - tests/Feature/Mcp/RemoteMcpEndpointTest.php
     - .mcp.json
     - tests/Feature/Ai/McpServerTest.php
     - tests/Feature/Mcp/McpProtocolTest.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI MCP server
@@ -119,6 +120,24 @@ the `list-records` and `show-record` tools, cover only the resources whose
 `read:<key>` the token holds, and any other key answers "Resource not found".
 Writes stay propose-only, spent by a human in the app. `.mcp.json` is unchanged.
 Proof: `tests/Feature/Mcp/RemoteMcpEndpointTest.php`.
+
+### Why it is shaped this way
+
+- **Off by default.** The stdio entry always had a trusted caller, a developer on
+  their own machine. A web route is reachable by anyone, so it is not registered
+  unless `AI_MCP_REMOTE` is on (`todo/specs/adonis-adoption.md`, T19).
+- **Same pipeline as `/api/v1`.** The endpoint reuses the token, organization,
+  rate and logging middleware rather than a parallel stack, so a revoked token,
+  a foreign organization and the IP allowlist behave the same on both.
+- **`ValidateMcpOrigin`.** The MCP HTTP transport guidance asks servers to refuse
+  a browser `Origin` that is not their own, which blocks DNS-rebinding; the
+  middleware does that.
+- **Abilities bind the tools.** `mcp:use` only opens the door. Without the
+  per-resource `read:<key>` check a token holding only `read:organizations` could
+  list every resource through MCP while the API refused it. Attack review also
+  found the prompts (`InspectRecord`, `SummarizeResource`) skipped that check; the
+  fix in `3eb0a59` makes them answer "Resource not found" like the tools.
+- **The kill switch applies** ([[domains/ai-kill-switch-and-reservations]]).
 
 ## The stdio entry ships disabled
 

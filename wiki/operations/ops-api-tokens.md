@@ -13,7 +13,7 @@ code_refs:
     - tests/Feature/ApiTokenTest.php
     - app/Data/ApiTokenData.php
     - app/Support/ApiAbilities.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Per-organization API tokens
@@ -53,3 +53,9 @@ in settings, so an operator can see what was revoked and when.
 Usage produced by these tokens is logged and rate-limited — see
 [[operations/ops-usage-and-limits]] — and every token row also appears in the
 admin area, hashed, never plaintext ([[operations/ops-admin-area]]).
+
+`ApiAbilities::all()` now also lists `mcp:use` (`ApiAbilities::MCP_USE`), which
+opens the remote MCP endpoint and nothing more; what a client can read there is
+still bound by its `read:<key>` abilities ([[domains/ai-mcp-server]]).
+`ApiToken`'s lookup by id runs under `RowSecurity::bypass`, since no organization is
+bound yet, and `tokens:prune` does too ([[operations/ops-row-level-security]]).

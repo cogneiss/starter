@@ -15,7 +15,7 @@ code_refs:
     - app/Console/Commands/MakeResourceCommand.php
     - app/Console/Commands/ResourceCacheCommand.php
     - app/Console/Commands/ResourceClearCommand.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # The resource spine
@@ -36,7 +36,7 @@ all needed the same facts about a resource, so `searchable()`, `sortable()`,
 `app/Resources/ScopedToOrganization.php` is the default implementation of the
 last one, so an adapter over an ordinary scoped model writes no query at all. An
 adapter that needs more than the model's own scope — `AiConfirmTokenResource`
-narrows to the acting user as well — writes `scopedQuery()` by hand and says why
+narrows to the acting user as well (unless the viewer is an Owner or Admin) — writes `scopedQuery()` by hand and says why
 in a docblock.
 
 `UserResource` is a second case: its `scopedQuery()` selects only the users

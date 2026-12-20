@@ -6,7 +6,7 @@ code_refs:
     - SETUP.md
     - .env.example
     - app/Console/Commands/DoctorCommand.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Setting up a clone
@@ -104,3 +104,8 @@ xdebug.mode=off
 ```
 
 `php artisan app:doctor` reports a missing driver.
+
+`SETUP.md` now describes webhook requests as carrying Standard Webhooks headers
+([[operations/ops-webhooks]]). `.env.example` gained the keys listed in
+[[operations/runtime]]. The signup mode is not an env key: it is set on the admin
+settings page ([[operations/ops-signup-modes]]).

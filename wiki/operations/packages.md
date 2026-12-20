@@ -15,7 +15,7 @@ code_refs:
     - config/inertia.php
     - composer.json
     - bin/tamper-guard
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Packages
@@ -154,3 +154,11 @@ cooldown for one run.
 | `knip` | `composer test:knip` fails on unused files, exports and packages. | `knip.json` | [[operations/tooling]] |
 | `npm-check-updates` | Bumps `package.json` ranges in `composer update:requirements`. | `composer.json` | [[operations/commands]] |
 | `playwright` | Browser engine for the Pest browser tests. `composer setup` installs Chromium. | `composer.json` | [[operations/testing]] |
+
+Two changes touch packages without adding one. `AppServiceProvider` swaps
+`laravel/framework`'s uncompromised verifier for one with a 3 second timeout
+([[domains/password-breach-check]]), and `config/ai.php` gained the reservation
+settings and the `mcp.remote_enabled` switch for `laravel/mcp`
+([[domains/ai-kill-switch-and-reservations]], [[domains/ai-mcp-server]]).
+`bin/tamper-guard` now also protects the instruction-integrity test and its fixture
+([[architecture/instruction-integrity]]).

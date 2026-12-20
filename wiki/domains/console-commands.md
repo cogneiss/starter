@@ -20,7 +20,7 @@ code_refs:
     - app/Support/WikiPage.php
     - routes/console.php
     - app/Support/Install/Pruner.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Console commands
@@ -54,7 +54,10 @@ would otherwise ask a human, or maintains something that would otherwise drift.
 
 `routes/console.php` holds the schedule for the ones that run unattended. Daily:
 feature-override expiry, `LoginHistory` pruning, `uploads:prune`,
-`tokens:prune`, `api:prune-logs`, `audit:prune` and `gdpr:purge`. Hourly:
+`tokens:prune`, `api:prune-logs`, `audit:prune`, `audit:verify` (at 00:30, [[operations/ops-audit-log]]), `gdpr:purge`,
+`organizations:purge-archived` ([[domains/organization-archive]]) and
+`organizations:prune-exports` ([[operations/ops-org-export]]). Every five minutes:
+`ai:release-stale-reservations` ([[domains/ai-kill-switch-and-reservations]]). Hourly:
 `impersonation:end-stale` ([[features/organizations]]). An unpromoted
 upload is a file nobody claimed, so leaving it on disk is a slow leak rather
 than a kept record ([[domains/ux-import-and-uploads]]). The same file also

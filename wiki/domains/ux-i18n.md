@@ -13,7 +13,7 @@ code_refs:
     - tests/Feature/Middleware/SetLocaleTest.php
     - tests/Browser/I18nFallbackTest.php
     - tests/Mutations/phase14-locale-key.patch
-updated: 2026-11-21
+updated: 2026-12-21
 ---
 
 # Localization
@@ -84,3 +84,9 @@ The patch deletes one Dutch key; the parity test is what notices.
 
 - [[domains/ux-primitives]] — the copy tables that go through the same files
 - [[features/interface]] — the screens these strings appear on
+
+Later features added namespaces to both files: `waitlist`, `platform_settings`,
+`organization_security`, `support_access`, `organization_archive`,
+`organization_export`, `organization_logo`, `ai_proposals`, `help`,
+`reserved_slug` and `ai_budget`, among others. A new screen's strings go in both
+files like every other.

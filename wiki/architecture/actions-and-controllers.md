@@ -10,7 +10,7 @@ code_refs:
     - app/Services/.gitkeep
     - app/Actions/SummarizeAiUsage.php
     - tests/Unit/ArchTest.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Actions and cruddy controllers
@@ -42,7 +42,9 @@ the current organization" is its own resource, an update on the switch, not a
 method on the organization controller.
 
 `tests/Unit/ArchTest.php` carries the architecture presets that keep this honest,
-including the rule that controllers are used from routes and nowhere else. A
+including the rule that controllers are used from routes and nowhere else. It
+ignores `Activity` and the `App\Http\Requests` namespace from the strict preset:
+the audit model's insert override is protected because Eloquent's is. A
 controller called from another controller is the first sign that the logic
 belonged in an action.
 

@@ -10,7 +10,7 @@ code_refs:
     - app/Http/Middleware/ResolveOrganization.php
     - app/Providers/AppServiceProvider.php
     - config/organizations.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # Organization resolvers
@@ -65,3 +65,9 @@ site:
 - `boot()` registers the health checks on the `spatie/laravel-health` registry:
   database, cache, queue, schedule, disk and debug mode. `HealthReport` reads that
   registry rather than being bound here ([[operations/ops-health]]).
+
+## Reserved labels
+
+`SubdomainOrganizationResolver` returns no organization when the host's first
+label is a reserved slug, so a database row that predates the reserved list
+cannot capture `admin.` or `www.` ([[domains/reserved-slugs]]).

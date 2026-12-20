@@ -23,7 +23,7 @@ code_refs:
     - app/Policies/OnboardingProgressPolicy.php
     - app/Policies/WebhookDeliveryPolicy.php
     - app/Policies/WebhookEndpointPolicy.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Roles, permissions and policies
@@ -72,7 +72,7 @@ each method checks the bound organization and a named permission from
 | --- | --- | --- |
 | `app/Policies/ActivityPolicy.php` | `Activity` | `viewAny`, `view`: `audit.view` |
 | `app/Policies/AiAuditLogPolicy.php` | `AiAuditLog` | `viewAny`, `view`: `ai.view` |
-| `app/Policies/AiConfirmTokenPolicy.php` | `AiConfirmToken` | `viewAny`: `ai.view`; `view`: `ai.view` and the token's `user_id` must be the viewer |
+| `app/Policies/AiConfirmTokenPolicy.php` | `AiConfirmToken` | `viewAny`: `ai.view`; `view`: `ai.view`, the bound organization, and either the viewer's own token or `viewAll` (Owner or Admin role) |
 | `app/Policies/AiCreditLedgerEntryPolicy.php` | `AiCreditLedgerEntry` | `viewAny`, `view`: `ai.view`; `create`: `ai.grant` |
 | `app/Policies/AiDocumentPolicy.php` | `AiDocument` | `viewAny`, `view`: `ai.view` |
 | `app/Policies/ApiRequestLogPolicy.php` | `ApiRequestLog` | `viewAny`, `view`: `api.usage.view` |
@@ -117,6 +117,10 @@ php artisan app:sync-permissions
 The action is separate from the command because it is also useful from a seeder
 or a deploy step, which is the general pattern here
 ([[architecture/actions-and-controllers]]).
+
+Two later permissions: `organization.export` (Owner template only) and
+`support.manage`, for the support-access grant ([[operations/ops-org-export]],
+[[operations/ops-support-access]]).
 
 The UX layer added one group to the catalog — `Imports`, holding `imports.view`
 and `imports.run`. Reading a batch and starting one are separate permissions

@@ -8,7 +8,7 @@ code_refs:
     - tests/Unit/Conventions/MassAssignmentBoundaryTest.php
     - tests/Feature/ListQueryBudgetTest.php
     - app/Resources/Definitions/OrganizationMemberResource.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # Better defaults from Essentials
@@ -74,7 +74,9 @@ otherwise copy: `resourceSearchDefects()` judges every resource definition's
 reports what it emits, and `ownerBeforeOnboarding()`, `uploadedImport()` and
 `runImport()` build the states the onboarding and import tests start from, and
 `checkoutCopy()` builds the throwaway copy of the repository that the resource
-generator and install wizard tests change. Each
+generator and install wizard tests change, and `docReferenceProblems()` resolves the
+paths, artisan commands and composer scripts a markdown file cites
+([[operations/doc-reference-lint]]). Each
 one is central for the reason the bans are: the per-file copy is the one that
 drifts.
 

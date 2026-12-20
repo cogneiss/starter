@@ -12,7 +12,7 @@ code_refs:
     - config/inertia.php
     - app/Http/Middleware/HandleInertiaRequests.php
     - tests/Unit/Middleware/HandleInertiaRequestsTest.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Interface
@@ -107,3 +107,11 @@ are left unencrypted so the server can read them before hydration
 
 Accessibility is gated, not assumed: every page ships through axe-core at level 3
 ([[operations/testing]]).
+
+## Added since
+
+`HandleInertiaRequests` now shares `helpTopic` for the contextual help drawer
+([[domains/ux-help-drawer]]) and hides `aiAssist` while the platform AI kill
+switch is on ([[domains/ai-kill-switch-and-reservations]]). The Inertia progress bar
+colour in `resources/js/app.tsx` reads the brand token `var(--primary)` instead of a
+hex literal ([[domains/ux-convention-tests]]).

@@ -30,7 +30,7 @@ code_refs:
     - resources/js/pages/organization/ai-usage.tsx
     - app/Support/Blog/BlogPost.php
     - app/Http/Controllers/DashboardController.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Pages
@@ -132,3 +132,11 @@ product it cannot know about leaves you deleting code before writing any.
 Page components live in `resources/js/pages`, one directory per resource, and
 routing stays server-side through `Inertia::render` in `routes/web.php` and the
 controllers ([[domains/http-layer]]).
+
+## Added since
+
+`DocController::show` now delegates to the `RenderDocPage` action, the same one
+the in-app help drawer calls, and `config/site.php` carries the `help_topics`
+map from route names to docs pages ([[domains/ux-help-drawer]]).
+`HandleInertiaRequests` shares `helpTopic`, and the register page shows the signup
+mode ([[operations/ops-signup-modes]]).

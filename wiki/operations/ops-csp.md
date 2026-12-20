@@ -14,7 +14,7 @@ code_refs:
     - vite.config.ts
     - app/Support/FormFriction.php
     - config/security.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Content Security Policy and form friction
@@ -49,7 +49,7 @@ login, magic links): a honeypot field no human fills, a minimum time between
 render and submit no script waits for, and a maximum age on the form. The
 `friction` alias (`bootstrap/app.php`) is applied in `routes/web.php` to the
 registration, magic-link and invitation-acceptance submissions, the last two
-alongside `throttle:6,1`. All friction is
+alongside `throttle:6,1`, and to the public waitlist form (`throttle:6,1` too). All friction is
 invisible to a person, with no CAPTCHA. A tripped check does not show an error:
 the middleware answers as if the request succeeded (a status message for the
 magic link, a redirect for the others) and logs the route and the reason, never
@@ -65,3 +65,10 @@ checks, since they only validate.
 
 Both are boot-time defaults, not opt-ins: removing either is an edit to the
 middleware stack you would have to make on purpose.
+
+`ProtectPublicForm` answers a tripped waitlist submission with the same thanks
+message a real one gets, so a bot learns nothing there either
+([[operations/ops-signup-modes]]). `config/security.php` also now holds the
+breached-password and trusted-proxy settings ([[domains/password-breach-check]],
+[[domains/organization-network-policy]]), and the Inertia progress colour in
+`resources/js/app.tsx` reads a brand token rather than a hex literal.

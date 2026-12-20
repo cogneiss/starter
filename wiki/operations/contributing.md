@@ -40,7 +40,9 @@ code_refs:
     - .ai/skills/triage-errors/SKILL.md
     - .claude/agents/auditor.md
     - tests/Feature/Docs/AgentKitIsSelfContainedTest.php
-updated: 2026-12-20
+    - tests/Fixtures/mcp-allowlist.json
+    - tests/Unit/Conventions/InstructionIntegrityTest.php
+updated: 2026-12-21
 ---
 
 # Contributing
@@ -421,3 +423,7 @@ one line `@AGENTS.md`, so Claude Code reads the same file as every other agent.
 Rewriting the documentation a refactor invalidated belongs in the same pull
 request as the refactor, not in a follow-up that never happens. The wiki lint is a
 blocking gate for that reason ([[operations/documentation]]).
+
+Rule R6 of `bin/tamper-guard` also covers `tests/Unit/Conventions/InstructionIntegrityTest.php`
+and `tests/Fixtures/mcp-allowlist.json`, so changing either needs a `Gate-Change:`
+trailer ([[architecture/instruction-integrity]]).

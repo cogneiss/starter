@@ -24,7 +24,7 @@ code_refs:
     - app/Http/Requests/UpdateUserNotificationPreferenceRequest.php
     - app/Http/Requests/UpdateUserPasswordRequest.php
     - app/Http/Requests/UpdateUserRequest.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # The HTTP layer
@@ -147,7 +147,10 @@ an organization, otherwise one query through `VisibleAnnouncements` with the
 audience and the dismissal in its where clause (`announcementsFor()` in
 `HandleInertiaRequests`). A seventh, `aiAssist`, is a boolean: true when there is a user and an
 organization and `ai-assist-enabled` is on for it, and it decides whether the
-draft-with-AI button renders ([[domains/ai-agents-and-tools]]).
+draft-with-AI button renders ([[domains/ai-agents-and-tools]]); it is also false while
+the platform AI kill switch is on ([[domains/ai-kill-switch-and-reservations]]).
+`helpTopic` is the docs page for the current route name, or null
+([[domains/ux-help-drawer]]).
 
 ## Form requests
 
@@ -196,3 +199,10 @@ The directory also holds `ApplyRateTier`, `EnsurePlatformAdmin`,
 The order they run in, and why `ResolveOrganization` is special, is in
 [[architecture/resolve-before-routing]]. Controllers stay cruddy —
 [[architecture/actions-and-controllers]].
+
+`UserController::create` passes the signup mode and, for a valid signed waitlist
+link, the pre-filled email and its signature to the register page, and `store`
+hands the link's `expires` and `signature` to `CreateUser`
+([[operations/ops-signup-modes]]). The new web routes (waitlist, archive,
+security, support access, exports, help) and their middleware are listed in
+`routes/web.php`; each is described on its feature's page.

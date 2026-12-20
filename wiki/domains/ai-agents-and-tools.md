@@ -18,7 +18,8 @@ code_refs:
     - app/Ai/Actions/RememberAssistantFact.php
     - app/Ai/ConfirmableActions.php
     - tests/Unit/ArchTest.php
-updated: 2026-11-20
+    - app/Support/RowSecurity.php
+updated: 2026-12-21
 ---
 
 # AI agents and tools
@@ -103,3 +104,7 @@ approve in the application. See [[domains/ai-confirm-tokens]].
 4. Give it tools that already authorize, or write one that does.
 5. Test it with `Agent::fake()`; the blocking suite never reaches a provider
    ([[domains/ai-evals]]).
+
+The briefing's two cross-organization counts (pending invitations, runs this week)
+are wrapped in `RowSecurity::bypass`, because it can run with no organization
+bound ([[operations/ops-row-level-security]]).

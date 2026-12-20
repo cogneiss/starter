@@ -43,7 +43,7 @@ code_refs:
     - app/Http/Requests/UpdateOrganizationMembershipRequest.php
     - app/Http/Requests/UpdateOrganizationRequest.php
     - app/Http/Requests/UpdateOrganizationSwitchRequest.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Organizations
@@ -192,11 +192,23 @@ It cannot send one: the agent returns a proposal, a confirm token is minted, and
 confirms it ([[domains/ai-confirm-tokens]]). An agent that could invite people
 into an organization on its own is an agent that can add a member nobody chose.
 
+## Beyond membership
+
+Leaving, ownership transfer and the last-owner lock are in
+[[domains/organization-membership-lifecycle]]; archive, restore and purge in
+[[domains/organization-archive]]; the IP allowlist and idle timeout in
+[[domains/organization-network-policy]]; slugs a rename may not take in
+[[domains/reserved-slugs]]; the logo in [[domains/organization-logo]]; the
+owner's data export in [[operations/ops-org-export]].
+
 ## Impersonation
 
 A platform super admin can sign in as a user to reproduce a support issue
 (`UserImpersonationController`, `StartImpersonation`, `StopImpersonation`). The
-session is read-only and every step is audited.
+session is read-only and every step is audited. Unless
+`impersonation.require_customer_grant` is turned off, it also needs an active
+customer-approved support access grant for the target's organization, and ends
+when the grant does: see [[operations/ops-support-access]].
 
 - It is behind the `impersonation-enabled` flag, off by default
   ([[domains/feature-flags]]).
@@ -211,7 +223,8 @@ session is read-only and every step is audited.
   the reads that expose the target's credentials, second factors or exports:
   `user/two-factor-*`, `user/passkeys*`, `user/confirm-password*`, the
   `two-factor.*` and `passkey.*` routes, `browser-session.show`,
-  `import.download` and `gdpr-export.download`, plus any request that accepts
+  `import.download`, `gdpr-export.download` and `organization-export.download`,
+  plus any request that accepts
   `text/csv` (`ResourceQuery::wantsCsv()` in `app/Support/ResourceQuery.php`),
   so a list export is refused too. The nine `not-impersonating`
   route guards remain and also guard GET pages.

@@ -14,7 +14,7 @@ code_refs:
     - tests/Feature/RateTierTest.php
     - app/Data/ApiUsageData.php
     - app/Data/ApiUsageRowData.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # API usage logging and rate tiers
@@ -48,3 +48,6 @@ rows, each a name and a request count.
 `config/api.php`. The window is config, not code, because how long usage data
 is kept is a policy decision, and it interacts with GDPR deletion —
 [[operations/ops-gdpr]].
+
+`SummarizeApiUsage` and `api:prune-logs` run their cross-organization queries inside
+`RowSecurity::bypass` ([[operations/ops-row-level-security]]).

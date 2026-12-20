@@ -9,7 +9,7 @@ code_refs:
     - app/Http/Middleware/EnsureTokenMatchesOrganization.php
     - tests/Feature/ApiResourceTest.php
     - tests/Feature/ApiCatalogueTest.php
-updated: 2026-10-28
+updated: 2026-12-21
 ---
 
 # The registry-driven read API
@@ -44,3 +44,7 @@ policies, Precognition and the confirm-token flow already govern them; a
 write API would be a second copy of all three.
 
 Every request lands in the usage log — [[operations/ops-usage-and-limits]].
+
+The `/api/v1` group now also runs `EnforceOrganizationNetworkPolicy`, after the
+token-organization check and before logging, so an organization's IP allowlist
+applies to API calls with no exemption ([[domains/organization-network-policy]]).

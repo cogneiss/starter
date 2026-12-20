@@ -15,7 +15,7 @@ code_refs:
     - app/Console/Commands/AiReindexCommand.php
     - tests/Feature/Ai/KnowledgeIndexTest.php
     - tests/Feature/Ai/AiReindexCommandTest.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # AI retrieval
@@ -80,6 +80,10 @@ resource key.
 a delete dispatches `app/Jobs/RemoveAiDocuments.php`, which deletes that source's
 rows. Both dispatch after the transaction commits and run under
 `WithOrganizationContext`. A resource that has not opted in is never listened to.
+
+While the platform AI kill switch is on, `IndexAiDocument`, `SyncKnowledgeIndex`
+and `ai:reindex` all return without embedding anything, because embedding spends
+money ([[domains/ai-kill-switch-and-reservations]]).
 
 `php artisan ai:reindex {resource}` backfills: it refuses a resource that has not
 opted in, and for one that has, walks each organization under

@@ -30,7 +30,7 @@ code_refs:
     - tests/Feature/Controllers/AdminAiCreditTest.php
     - tests/Browser/AdminAiCreditPickerTest.php
     - app/Data/OrganizationData.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # The admin control plane
@@ -99,3 +99,10 @@ admin as causer with the ledger row as its subject
 ([[operations/ops-health]]). Every admin page view is written to the audit
 log ([[operations/ops-audit-log]]): the operators are the most-watched users
 in the system, not the least.
+
+Two additions. The admin index links to two new pages, platform settings and the
+waitlist ([[operations/ops-signup-modes]]), registered before the generic
+`admin/{page}` route. And `AdminResourceController` runs each page, including the
+CSV export, inside `RowSecurity::bypass`, because the pages read across
+organizations ([[operations/ops-row-level-security]]). `OrganizationData` also
+carries `logo_url` ([[domains/organization-logo]]).

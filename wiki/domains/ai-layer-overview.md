@@ -11,7 +11,7 @@ code_refs:
     - app/Console/Commands/AiInstallCommand.php
     - app/Ai/Contracts/OrganizationScoped.php
     - app/Providers/AiServiceProvider.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # AI layer overview
@@ -95,6 +95,8 @@ whether retrieval is available, and whether every configured model has a price.
 - [[domains/ai-retrieval]] — embeddings and pgvector search
 - [[domains/ai-memory]] — per-person, per-organization recall
 - [[domains/ai-mcp-server]] — the registry over MCP
+- [[domains/ai-kill-switch-and-reservations]] — the platform off switch and budget holds
+- [[domains/ai-proposals-inbox]] — the list of pending proposals
 - [[domains/ai-evals]] — grading prompts against real providers
 
 ## Scoped agents and the service provider
@@ -110,4 +112,5 @@ so the gateway echoes the prompt back for any number of prompts. The agents are
 the SDK's two anonymous agents plus every `*.php` directly in `app/Ai/Agents`.
 It also registers friendly messages for `AiQuotaExceededException` (429) and
 `BlockedEgressException` (502), kept here so the exception handler does not know
-about the AI layer.
+about the AI layer. `AiPlatformDisabledException` maps to a 503 the same way
+(`app/Providers/AiServiceProvider.php`).

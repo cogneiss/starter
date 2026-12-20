@@ -11,7 +11,7 @@ code_refs:
     - tests/Unit/Conventions/AriaLiveGuardTest.php
     - tests/Browser/AccessibilityTest.php
     - tests/Browser/RouteAnnouncerTest.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Motion and accessibility
@@ -66,3 +66,10 @@ palette with results open, and the detail drawer with the announcer alongside it
 
 - [[domains/ux-primitives]] — the drawer and dialog whose focus behaviour this covers
 - [[domains/ux-branding]] — the contrast half of accessibility
+
+Two small additions. `route-announcer.tsx` names its 50 ms settle delay
+`ANNOUNCE_DELAY_MS` rather than leaving a literal, because a convention test now
+flags hard-coded durations in app code ([[domains/ux-convention-tests]]).
+`resources/css/app.css` carries `.prose` rules for the docs and help drawer: wide
+tables scroll sideways, code blocks wrap so no region needs keyboard focus, and a
+feature anchor lands below the sticky header.

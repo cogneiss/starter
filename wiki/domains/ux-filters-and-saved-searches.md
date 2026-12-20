@@ -18,7 +18,7 @@ code_refs:
     - app/Data/ResourceFilterOptionData.php
     - app/Data/SavedSearchData.php
     - app/Http/Requests/SavedSearchRequest.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Faceted filters, URL state and saved searches
@@ -111,3 +111,8 @@ bin/prove-control.sh phase6-predicate SavedSearchScope
 
 - [[domains/ux-list-kit]] — the query object these filters narrow
 - [[domains/multi-tenancy]] — the global scope behind `ownedBy()`
+
+`ResourceFilter` also takes an optional `using` closure that narrows the query
+itself, for a filter that is not a plain column match. `AiConfirmTokenResource`
+uses it for the derived `status` filter, and a filter with `using` is not
+counted as faceted options (`app/Support/ResourceFilter.php`).

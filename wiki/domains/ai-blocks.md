@@ -23,7 +23,7 @@ code_refs:
     - app/Ai/Agents/BlockComposer.php
     - app/Http/Controllers/AiBlockController.php
     - app/Http/Controllers/AiProposalController.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # AI blocks
@@ -102,7 +102,8 @@ block. The fields are `AiFormField` objects (`app/Ai/Blocks/AiFormField.php`, a
 `app/Http/Controllers/AiProposalController.php` (`ai/proposals`), which
 validates the action key against `ConfirmableActions::all()`, keeps only
 string-keyed fields, mints a token through `CreateConfirmToken` and answers with
-a `ConfirmBlock` as JSON. Nothing runs at that point.
+a `ConfirmBlock` as JSON. Nothing runs at that point. The same controller now also
+serves the read-only inbox, `index` and `show` ([[domains/ai-proposals-inbox]]).
 
 `ConfirmBlock` takes only the token id. Its constructor reads the token back with
 `AiConfirmToken::query()->findOrFail()`, which goes through the organization

@@ -10,7 +10,7 @@ code_refs:
     - bin/check-migrations
     - phpunit.xml
     - tests/PHPStan/CognitiveComplexity/bin/report.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Commands
@@ -102,3 +102,14 @@ depends on. Lift the pin once that is fixed upstream.
 Details per command sit with the thing it operates on:
 [[operations/testing]], [[operations/tooling]], [[domains/console-commands]],
 [[operations/documentation]].
+
+Four commands arrived with the platform features, all scheduled in
+`routes/console.php`: `audit:verify` ([[operations/ops-audit-log]]),
+`organizations:purge-archived` ([[domains/organization-archive]]),
+`organizations:prune-exports` ([[operations/ops-org-export]]) and
+`ai:release-stale-reservations`
+([[domains/ai-kill-switch-and-reservations]]). `phpunit.xml` also sets
+`PASSWORD_UNCOMPROMISED=false` and `IMPERSONATION_REQUIRE_CUSTOMER_GRANT=0` for the
+suite, so the breached-password check does not call out and impersonation tests do
+not need a grant unless they set one ([[domains/password-breach-check]],
+[[operations/ops-support-access]]).

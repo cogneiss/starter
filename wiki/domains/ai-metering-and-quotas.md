@@ -28,7 +28,7 @@ code_refs:
     - app/Enums/AiAuditStatus.php
     - app/Exceptions/AiQuotaExceededException.php
     - app/Http/Controllers/OrganizationAiUsageController.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # AI metering and quotas
@@ -137,7 +137,11 @@ provider.
 `app/Ai/Middleware/EnforceQuota.php` runs the check first in the pipeline, inside
 the agent's organization, and refuses before a prompt reaches a provider. It
 checks only the first step (`isFirstStep()`): a run that was let in finishes its
-tool loop rather than dying halfway.
+tool loop rather than dying halfway. Since the reserve-then-settle change it also
+refuses first when the platform kill switch is on and holds an estimate against the
+month's budget before the provider call, which `RecordAudit` settles with the real
+charge and `AiQuota` counts as already spent while it is held
+([[domains/ai-kill-switch-and-reservations]]).
 
 ## Reading it back
 

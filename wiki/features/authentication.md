@@ -28,7 +28,7 @@ code_refs:
     - app/Http/Requests/CreateUserMagicLinkRequest.php
     - app/Http/Requests/CreateUserPasswordRequest.php
     - app/Http/Requests/ShowUserTwoFactorAuthenticationRequest.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Authentication
@@ -166,3 +166,13 @@ calls `StopImpersonation` before logging the guard out.
 
 Sign-in attempts are recorded by listeners
 ([[domains/events-and-notifications]]).
+
+## Who may register
+
+Registration is gated by the platform's signup mode, enforced in `CreateUser`, so
+the register form and a first social sign-in follow one rule: open, invite only or
+waitlist, with a signed link in waitlist mode (`app/Actions/CreateUser.php`,
+`app/Actions/LinkSocialAccount.php`). A provider-verified address counts as proof
+of ownership. See [[operations/ops-signup-modes]], which also records the
+invite-only gap. Passwords are also checked against known breaches
+([[domains/password-breach-check]]).

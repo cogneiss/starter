@@ -16,7 +16,7 @@ code_refs:
     - tests/Feature/HealthTest.php
     - app/Enums/HealthStatus.php
     - app/Jobs/QueueHeartbeat.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # The health endpoint
@@ -72,3 +72,9 @@ Super admins see the same report rendered at `/admin` through
 Adding a check is one class extending the package's `Check` and one line in the
 `Health::checks()` list in `AppServiceProvider`; the endpoint and the panel pick
 it up together.
+
+`AppServiceProvider::boot()` also applies the trusted-proxy setting, and
+`bootstrap/app.php` appends three more middleware to the `web` group; neither
+changes the health checks ([[domains/organization-network-policy]]). A stopped
+scheduler now also stops `audit:verify` and the AI reservation sweep, which the
+schedule heartbeat above detects.

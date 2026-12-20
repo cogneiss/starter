@@ -15,7 +15,7 @@ code_refs:
     - tests/Feature/ErrorReporterTest.php
     - app/Support/Reporting/ReportsErrors.php
     - app/Providers/AppServiceProvider.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # The error reporting seam
@@ -76,3 +76,7 @@ for cost, one row per model step: a replayed step collides on the unique
 `(run_id, step_number)` and is not metered twice; the spans are for latency and debugging.
 
 The analytics seam is the same shape — [[operations/ops-analytics]].
+
+`RecordAudit` now also settles the run's budget hold in the same transaction as the
+charge ([[domains/ai-kill-switch-and-reservations]]); the audit log remains the
+source of truth above. `.env.example` gained keys unrelated to reporting.

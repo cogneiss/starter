@@ -9,7 +9,7 @@ code_refs:
     - config/organizations.php
     - .ai/rules/app.md
     - app/Resources/ScopedToOrganization.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Why organization scoping is fail-closed
@@ -72,3 +72,14 @@ The vocabulary is fixed too: user-facing text says "organization", never
 Further reading: [[domains/multi-tenancy]] for the moving parts,
 [[architecture/resolve-before-routing]] for why the binding happens where it
 does.
+
+## Two later additions
+
+- A model that stamps its own organization before its insert hook runs
+  overrides `BelongsToOrganization::stampsOrganizationOnCreate()` to return false,
+  so the `creating` hook leaves it alone (`app/Concerns/BelongsToOrganization.php`).
+  `Activity` does, because its audit chain needs the stored organization.
+- `OrganizationContext::set()`, `forget()` and `runAs()` also keep the optional
+  PostgreSQL row-level security setting in step, a second wall behind this scope:
+  [[operations/ops-row-level-security]]. Archived organizations are soft-deleted,
+  which this scope does not touch ([[domains/organization-archive]]).

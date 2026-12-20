@@ -13,7 +13,7 @@ code_refs:
     - app/Enums/MembershipStatus.php
     - app/Concerns/LowercasesEmail.php
     - tests/Unit/Conventions/SchemaConventionTest.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Models
@@ -90,3 +90,15 @@ write goes past the trait. On PostgreSQL and MySQL the table's
 and the same test proves that on PostgreSQL. SQLite has no such constraint and
 stores what it is given. Why the model lower-cases the address and the
 database only refuses a capital is in [[decisions/not-included]].
+
+Newer models, each described on its feature's page: `PlatformSetting` and
+`WaitlistEntry` ([[operations/ops-signup-modes]]), `AuditChain`
+([[operations/ops-audit-log]]), `AiCreditReservation`
+([[domains/ai-kill-switch-and-reservations]]), `SupportAccessGrant`, which an
+`ImpersonationLog` now links through `support_access_grant_id`
+([[operations/ops-support-access]]), and `OrganizationExport`
+([[operations/ops-org-export]]). `Organization` gained `allowed_ip_ranges`,
+`idle_timeout_minutes` and `logo_path`, with `logoUrl()`
+([[domains/organization-network-policy]], [[domains/organization-logo]]).
+`OrganizationInvitation`'s unscoped lookup by token runs under
+`RowSecurity::bypass` ([[operations/ops-row-level-security]]).

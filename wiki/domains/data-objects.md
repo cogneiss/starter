@@ -12,7 +12,7 @@ code_refs:
     - app/Data/PasskeyData.php
     - app/Data/ImpersonatorData.php
     - app/Data/ActivityData.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Data objects
@@ -23,7 +23,7 @@ these; a raw array or an Eloquent model never goes to `Inertia::render`.
 | Class                        | Carries                                        |
 | ---------------------------- | ---------------------------------------------- |
 | `UserData`                   | the signed-in user, including `is_super_admin` |
-| `OrganizationData`           | the current organization                       |
+| `OrganizationData`           | the current organization, including `logo_url` |
 | `OrganizationMemberData`     | a member row with role and status              |
 | `OrganizationInvitationData` | a pending invitation                           |
 | `BrowserSessionData`         | one signed-in browser                          |

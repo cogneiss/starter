@@ -6,7 +6,7 @@ code_refs:
     - tests/Unit/Conventions/ConventionTest.php
     - config/conventions.php
     - tests/Unit/Conventions/RawSqlConventionTest.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # Convention guards G1, G4 and G5
@@ -95,3 +95,17 @@ interpolated or `sprintf`-ed with a non-literal. Bindings arrays are fine. A bar
 variable is not flagged and neither is a string built on an earlier line, so the
 guard is a floor, not a proof. `tests/Fixtures/RawSql/injectable-queries.php.txt`
 holds the planted bad calls that show the guard fires.
+
+## Guards added with the platform features
+
+- `non_resource_models` gained six entries, each naming how the table is reached:
+  `AiCreditReservation` (summed by `AiQuota`), `AuditChain` (read by
+  `audit:verify`), `PlatformSetting`, `WaitlistEntry`, `OrganizationExport` and
+  `SupportAccessGrant`, each shown on its own page and never listed as a record
+  (`config/conventions.php`).
+- `ux_token_exemptions` in the same file is the exemption list for the hex and
+  duration test ([[domains/ux-convention-tests]]).
+- Instruction files and `.mcp.json` have their own test
+  ([[architecture/instruction-integrity]]), the table-policy convention test
+  guards row-level security ([[operations/ops-row-level-security]]), and agent
+  docs are linted for stale paths ([[operations/doc-reference-lint]]).

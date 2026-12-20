@@ -12,7 +12,7 @@ code_refs:
     - tests/Feature/GdprDeleteTest.php
     - tests/Feature/GdprPurgeTest.php
     - app/Notifications/GdprExportReady.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # GDPR export and deletion
@@ -47,3 +47,10 @@ anonymised with the rest. `tests/Feature/GdprDeleteTest.php` holds that case.
 The two-step exists because immediate hard deletion would either break
 foreign keys across the tenancy or silently rewrite history; anonymisation
 does neither, and the purge window bounds how long the husk survives.
+
+`DeleteAccount` now runs its last-owner check inside the deletion transaction, so
+two owners deleting their accounts at once cannot both pass it
+([[domains/organization-membership-lifecycle]]). The audit hash chain deliberately
+does not cover the causer, so the anonymisation above does not break
+`audit:verify` ([[operations/ops-audit-log]]). The organization-level counterpart
+of the personal export is [[operations/ops-org-export]].

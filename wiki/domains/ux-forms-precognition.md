@@ -12,7 +12,7 @@ code_refs:
     - tests/Unit/PrecognitionAllowlistTest.php
     - tests/Mutations/phase11-parity.patch
     - tests/Mutations/phase11-allowlist.patch
-updated: 2026-11-21
+updated: 2026-12-21
 ---
 
 # Forms and live validation
@@ -78,3 +78,9 @@ red. The second disables the cap and the allowlist test notices.
 
 - [[domains/ux-primitives]] — how a refused write reads once it is submitted
 - [[domains/http-layer]] — the middleware stack these routes sit in
+
+The waitlist form is a public form with the `friction` middleware like
+registration, and the admin settings update route uses
+`HandlePrecognitiveRequests` (`routes/web.php`). The `duration-300` on a
+profile-page link was dropped, leaving Tailwind's default, because the UX token
+test rejects a hard-coded one ([[domains/ux-convention-tests]]).

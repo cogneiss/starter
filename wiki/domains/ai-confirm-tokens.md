@@ -16,7 +16,7 @@ code_refs:
     - app/Exceptions/InvalidConfirmToken.php
     - app/Ai/Actions/InviteMember.php
     - app/Ai/Actions/RememberFactData.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # AI confirm tokens
@@ -96,10 +96,15 @@ cannot edit what will run.
 
 `app/Resources/Definitions/AiConfirmTokenResource.php` registers confirmations as
 the `ai-confirm-tokens` resource, so they can be listed and searched by
-`summary` and `action`. Its `scopedQuery()` adds `user_id = auth()->id()` on top
-of the organization scope, matching what `AiConfirmTokenPolicy::view` allows, and
-returns no rows when nobody is signed in. A record links back to the dashboard,
-where the assistant panel raised it.
+`summary` and `action`, and filtered by a derived `status` (pending, confirmed,
+expired). Its `scopedQuery()` adds `user_id = auth()->id()` on top of the
+organization scope unless `AiConfirmTokenPolicy::viewAll` lets the user past it
+(Owner or Admin role), matching what `AiConfirmTokenPolicy::view` allows, and
+returns no rows when nobody is signed in. A record links to its own page in the
+proposals inbox, `ai-proposal.show`, not back to the dashboard
+([[domains/ai-proposals-inbox]]). A token also carries the nullable `run_id` of
+the agent run that raised it (`app/Models/AiConfirmToken.php`); `status()` derives
+the state from `consumed_at` and `expires_at`.
 
 ## Built-in and shipped actions
 

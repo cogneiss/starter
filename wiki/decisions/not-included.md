@@ -13,7 +13,7 @@ code_refs:
     - tests/Unit/Conventions/SchemaConventionTest.php
     - app/Concerns/LowercasesEmail.php
     - database/migrations/0001_01_01_000000_create_users_table.php
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Not included
@@ -58,8 +58,11 @@ double the component layer to maintain.
 | SAML / OIDC drivers                         | Heavy dependencies and per-provider debugging; a new login flow follows the rules on `SocialAuthController` |
 | Access requests, cross-organization invites | Marketplace-shaped rather than universal                                                     |
 | Device fingerprinting                       | Privacy-hostile, and in practice serves marketing attribution rather than authentication     |
-| Postgres row-level security                 | Optional second layer behind the query-level scopes; the scopes already fail closed          |
 | SSO and SCIM                                | Optional module; the report points at a WorkOS driver, priced per connection                 |
+
+Postgres row-level security was on this list and is now built as an optional,
+off-by-default second layer behind the query-level scopes
+([[operations/ops-row-level-security]]). The scopes still fail closed on their own.
 
 See [[decisions/org-access]] and [[features/authentication]].
 
@@ -115,7 +118,7 @@ this is the reasoning:
 | `Approvable` from laravel/ai                         | The propose-then-confirm token also covers MCP and needs no `Conversational` agent; `app/Ai/ConfirmableActions.php` |
 | OpenTelemetry gen_ai exporter                        | Still in Development status upstream; Sentry already emits gen_ai spans ([[operations/ops-error-reporting]]) |
 | Contextual retrieval                                 | Only vendor evidence for it; would be an opt-in flag |
-| MCP spec 2026-07-28 features                         | laravel/mcp serves the version but still advertises dynamic client registration; stdio is enough for now |
+| MCP spec 2026-07-28 features                         | laravel/mcp serves the version but still advertises dynamic client registration; the stdio entry and the token-authenticated remote endpoint ([[domains/ai-mcp-server]]) are enough for now |
 | A prompt-injection classifier                        | No production path; deterministic controls (fencing, read-only tools, confirm tokens) stay instead |
 | Durable workflows (`durable-workflow/workflow`)      | Queue plus Reverb already covers long runs; maturity was not the reason |
 | Provider-hosted agents                               | Beta and not zero-data-retention eligible, so tenant data would leave the boundary |

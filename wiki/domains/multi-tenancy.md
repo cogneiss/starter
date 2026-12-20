@@ -11,7 +11,7 @@ code_refs:
     - app/Http/Middleware/RequireOrganization.php
     - config/organizations.php
     - app/Resources/ScopedToOrganization.php
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Multi-tenancy
@@ -79,3 +79,14 @@ record exists.
 
 The user-visible features built on this — switcher, members, invitations, roles,
 suspension, impersonation — are in [[features/organizations]].
+
+## Added since
+
+`OrganizationContext` now also calls `RowSecurity::sync()` on `set`, `forget` and
+`runAs`, which is a no-op unless PostgreSQL row-level security is on
+([[operations/ops-row-level-security]]). `config/organizations.php` gained the
+reserved slug list ([[domains/reserved-slugs]]), archive retention and file
+purgers ([[domains/organization-archive]]), the ownership-transfer demotion role
+([[domains/organization-membership-lifecycle]]), idle-timeout bounds
+([[domains/organization-network-policy]]) and the export window
+([[operations/ops-org-export]]).

@@ -9,7 +9,7 @@ code_refs:
     - config/queue.php
     - config/mail.php
     - config/ai.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Runtime
@@ -65,3 +65,10 @@ values too, and they apply whether or not a key is set
 Essentials sets the rest of the runtime posture — strict models, automatic eager
 loading, immutable dates, destructive commands blocked in production, forced HTTPS
 outside local ([[architecture/better-defaults]]).
+
+New environment keys (`.env.example`): `AI_MCP_REMOTE` (default false),
+`PASSWORD_UNCOMPROMISED` and its timeout and threshold, `AI_RESERVATION_MICROS` and
+`AI_RESERVATION_TTL_MINUTES` (`config/ai.php`), `TRUSTED_PROXIES`, and `DB_RLS` with
+the `DB_OWNER_*` variables (`config/database.php`). See
+[[domains/password-breach-check]], [[domains/ai-kill-switch-and-reservations]],
+[[domains/organization-network-policy]] and [[operations/ops-row-level-security]].
