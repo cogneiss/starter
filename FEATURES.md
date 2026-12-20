@@ -321,6 +321,14 @@ audit entry with the old and new value for each change, and
 `app/Support/PlatformSettings.php` reads them through a 60 second cache, with
 `config/platform.php` supplying the defaults when no row exists or the database
 cannot be read.
+Every audit row is also chained to the one before it: `AppendToAuditChain`
+hashes the row onto its organization's chain (one more chain covers the
+platform's own entries) while holding a lock on that chain's `audit_chains`
+row, and the model refuses to edit or delete a row. `php artisan audit:verify`
+walks each chain daily and exits 1, naming the chain and the first bad row, when
+a row was edited, removed, re-ordered or cut off the tail; `audit:prune` moves
+the chain's anchor to the last row it deletes, so a pruned log still verifies.
+The causer is not hashed, so the GDPR anonymisation of an author stays legal.
 
 ## Developer experience
 
@@ -795,6 +803,7 @@ Local loops:
 | `php artisan tokens:prune`                     | Delete API tokens revoked or expired past the retention window, everywhere.   |
 | `php artisan api:prune-logs`                   | Delete API usage log rows older than the retention window, everywhere.        |
 | `php artisan audit:prune`                      | Delete audit log entries older than the retention window, everywhere.         |
+| `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |

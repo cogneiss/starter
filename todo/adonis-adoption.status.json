@@ -16,7 +16,7 @@
             "name": "M3 hash-chained audit log + audit:verify, survives prune",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/AuditChainTest.php tests/Feature/Console/VerifyAuditChainCommandTest.php tests/Feature/Console/PruneAuditLogCommandTest.php tests/Unit/Support/AuditChainHasherTest.php --compact --no-coverage"
         },
         {

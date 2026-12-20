@@ -9,6 +9,7 @@ use App\Models\AiMemory;
 use App\Models\Announcement;
 use App\Models\ApiRequestLog;
 use App\Models\ApiToken;
+use App\Models\AuditChain;
 use App\Models\FeatureOverride;
 use App\Models\ImpersonationLog;
 use App\Models\ImportBatch;
@@ -39,6 +40,7 @@ return [
         Announcement::class => 'A platform banner written on one admin form and shown in the app shell, never listed or linked as a record.',
         ApiRequestLog::class => 'Append-only API usage log, reported in aggregate on the usage page, never listed or linked.',
         ApiToken::class => 'A credential, not a record: shown only on its own settings page, never listed or linked as data.',
+        AuditChain::class => 'The head and prune anchor of one audit hash chain, read by audit:verify, never listed or linked.',
         FeatureOverride::class => 'pending resource adapter',
         PlatformSetting::class => 'A platform-wide setting read by key through PlatformSettings, edited on one admin form, never listed or linked as a record.',
         ImpersonationLog::class => 'Append-only audit table, never listed or linked.',
