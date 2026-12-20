@@ -5,6 +5,8 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\LoadBlogPosts;
+use App\Actions\LoadDocPages;
+use App\Actions\LoadFeatureSections;
 use Illuminate\Http\Response;
 
 /**
@@ -13,7 +15,7 @@ use Illuminate\Http\Response;
  */
 final readonly class SitemapController
 {
-    public function __invoke(LoadBlogPosts $posts): Response
+    public function __invoke(LoadBlogPosts $posts, LoadFeatureSections $features, LoadDocPages $docs): Response
     {
         $all = $posts->handle();
 
@@ -25,6 +27,18 @@ final readonly class SitemapController
 
         foreach ($all as $post) {
             $pages[] = ['loc' => route('blog.show', $post->slug), 'lastmod' => $post->date];
+        }
+
+        $pages[] = ['loc' => route('features.index'), 'lastmod' => null];
+
+        foreach ($features->handle() as $feature) {
+            $pages[] = ['loc' => route('features.show', $feature->slug), 'lastmod' => null];
+        }
+
+        $pages[] = ['loc' => route('docs.index'), 'lastmod' => null];
+
+        foreach ($docs->handle() as $doc) {
+            $pages[] = ['loc' => route('docs.show', ['section' => $doc->section, 'page' => $doc->slug]), 'lastmod' => null];
         }
 
         // The declaration is prepended here because Blade cannot compile a

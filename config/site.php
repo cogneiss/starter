@@ -16,4 +16,22 @@ return [
     'blog_path' => base_path('content/blog'),
 
     'changelog_path' => base_path('CHANGELOG.md'),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Features and developer docs
+    |--------------------------------------------------------------------------
+    |
+    | Both are rendered from the markdown the repository already keeps, so the
+    | public pages cannot drift from the docs.
+    |
+    */
+
+    'features_path' => base_path('FEATURES.md'),
+
+    'docs_path' => base_path('wiki'),
+
+    'setup_path' => base_path('SETUP.md'),
+
+    'repository_url' => 'https://github.com/cogneiss/starter',
 ];

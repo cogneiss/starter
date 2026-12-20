@@ -606,3 +606,52 @@ function checkoutCopy(string $copy): void
         File::chmod($proxy->getPathname(), 0755);
     }
 }
+
+/**
+ * The expected slugs, derived from FEATURES.md without the loader: every
+ * `###` heading, plus every `##` heading that has no `###` before the next one.
+ *
+ * @return list<string>
+ */
+function expectedFeatureSlugs(): array
+{
+    $slugs = [];
+    $pending = null;
+
+    foreach (file(base_path('FEATURES.md'), FILE_IGNORE_NEW_LINES) as $line) {
+        if (preg_match('/^## (.+)$/', $line, $found) === 1) {
+            if ($pending !== null) {
+                $slugs[] = $pending;
+            }
+
+            $pending = Str::slug($found[1]);
+        } elseif (preg_match('/^### (.+)$/', $line, $found) === 1) {
+            $pending = null;
+            $slugs[] = Str::slug($found[1]);
+        }
+    }
+
+    return $pending === null ? $slugs : [...$slugs, $pending];
+}
+
+/**
+ * The expected pages, derived by globbing the wiki without the loader.
+ *
+ * @return list<string>
+ */
+function expectedDocPages(): array
+{
+    $pages = ['getting-started/setup'];
+
+    foreach (glob(base_path('wiki/*/*.md')) as $file) {
+        $section = basename(dirname($file));
+
+        if ($section === '_meta' || preg_match('/^status: superseded$/m', (string) file_get_contents($file)) === 1) {
+            continue;
+        }
+
+        $pages[] = $section.'/'.basename($file, '.md');
+    }
+
+    return $pages;
+}

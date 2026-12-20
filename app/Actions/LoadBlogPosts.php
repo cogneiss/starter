@@ -10,10 +10,11 @@ use DateTimeInterface;
 use GlobIterator;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\File;
-use Symfony\Component\Yaml\Yaml;
 
 final readonly class LoadBlogPosts
 {
+    public function __construct(private ParseFrontMatter $frontMatter) {}
+
     /**
      * Published posts, newest first. Drafts show outside production only. A
      * file without front matter, or without a title or date, is skipped rather
@@ -41,15 +42,17 @@ final readonly class LoadBlogPosts
 
     private function parse(string $file): ?BlogPost
     {
-        if (preg_match('/\A---\R(.*?)\R---\R?(.*)\z/s', File::get($file), $parts) !== 1) {
+        $parsed = $this->frontMatter->handle(File::get($file));
+
+        if ($parsed === null) {
             return null;
         }
 
-        $meta = Yaml::parse($parts[1], Yaml::PARSE_DATETIME);
+        [$meta, $body] = $parsed;
 
-        $date = is_array($meta) ? ($meta['date'] ?? null) : null;
+        $date = $meta['date'] ?? null;
 
-        if (! is_array($meta) || ! is_string($meta['title'] ?? null) || ! $date instanceof DateTimeInterface && ! is_string($date)) {
+        if (! is_string($meta['title'] ?? null) || ! $date instanceof DateTimeInterface && ! is_string($date)) {
             return null;
         }
 
@@ -60,7 +63,7 @@ final readonly class LoadBlogPosts
             date: CarbonImmutable::parse($date),
             draft: ($meta['draft'] ?? false) === true,
             author: is_string($meta['author'] ?? null) ? $meta['author'] : null,
-            body: mb_trim($parts[2]),
+            body: $body,
         );
     }
 }

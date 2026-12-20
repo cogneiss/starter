@@ -7,6 +7,13 @@ code_refs:
     - app/Http/Controllers/BlogController.php
     - app/Http/Controllers/ChangelogController.php
     - app/Http/Controllers/SitemapController.php
+    - app/Http/Controllers/HomeController.php
+    - app/Http/Controllers/FeatureController.php
+    - app/Http/Controllers/DocController.php
+    - app/Actions/ParseFrontMatter.php
+    - app/Actions/LoadFeatureSections.php
+    - app/Actions/LoadDocPages.php
+    - app/Actions/RewriteDocLinks.php
     - app/Actions/LoadBlogPosts.php
     - app/Actions/RenderMarkdown.php
     - resources/js/components/seo.tsx
@@ -30,8 +37,21 @@ updated: 2026-12-20
 
 What ships rendered, and nothing more:
 
-- `/` — the public welcome page (`resources/js/pages/welcome.tsx`), named route
-  `home`.
+- `/` — the public landing page (`resources/js/pages/welcome.tsx`), named route
+  `home`, served by `App\Http\Controllers\HomeController`, which passes the
+  feature groups and the first docs pages of each section.
+- `/features`, `/features/{slug}`, `/docs` and `/docs/{section}/{page}` — the
+  feature pages and developer docs, rendered from markdown already in the
+  repository. `App\Actions\LoadFeatureSections` makes one page per `###`
+  heading of `FEATURES.md` (and per `##` heading without one);
+  `App\Actions\LoadDocPages` loads every `wiki/<section>/<page>.md` except
+  `_meta` and superseded pages, plus `SETUP.md` as `getting-started/setup`.
+  Front matter comes from `App\Actions\ParseFrontMatter`, shared with the blog.
+  `App\Actions\RewriteDocLinks` turns wikilinks and relative `.md` links into
+  site links (other repository files link to GitHub, dead targets become plain
+  text) before `RenderMarkdown` runs. `FeatureController` and `DocController`
+  match the slug against the loaded pages, never against a path, and a duplicate
+  slug throws. Nothing is cached: each request parses the files.
 - `/blog`, `/blog/{slug}` and `/changelog` — the public site beside the welcome
   page. A post is a Markdown file in `content/blog/` with `title`, `description`
   and `date` front matter (`author` and `draft` optional), read by
@@ -42,8 +62,8 @@ What ships rendered, and nothing more:
   Both go through `App\Actions\RenderMarkdown`, which escapes raw HTML and drops
   unsafe links. There is no admin screen and no pricing page; both are left out
   on purpose.
-- `/sitemap.xml` lists the home page, blog index, every visible post and the
-  changelog, and nothing behind a sign-in. `/robots.txt` is a route (not a static
+- `/sitemap.xml` lists the home page, blog index, every visible post, the
+  changelog, the features and docs pages, and nothing behind a sign-in. `/robots.txt` is a route (not a static
   file) so its `Sitemap:` line carries the application's absolute URL.
 - The `Seo` component (`resources/js/components/seo.tsx`) sets description,
   canonical URL, Open Graph and Twitter tags through Inertia's `Head` on the

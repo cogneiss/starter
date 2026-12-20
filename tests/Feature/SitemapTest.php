@@ -19,6 +19,20 @@ it('Sitemap lists the public pages and the posts as valid xml', function (): voi
         ->and((string) $xml->url[1]->lastmod)->toBe('2026-10-31');
 });
 
+it('Sitemap lists every features and docs page once and none that are hidden', function (): void {
+    $content = (string) $this->get(route('sitemap'))->getContent();
+
+    preg_match_all('#<loc>(.*?)</loc>#', $content, $matches);
+
+    $locations = $matches[1];
+
+    expect($locations)->toHaveCount(count(array_unique($locations)))
+        ->toContain(route('features.index'), route('features.show', 'authentication'), route('docs.index'), route('docs.show', ['section' => 'getting-started', 'page' => 'setup']))
+        ->and($content)->not->toContain('auth-drivers')->not->toContain('_meta')
+        ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('features.index').'/')))->toHaveCount(24)
+        ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('docs.index').'/')))->toHaveCount(77);
+});
+
 it('Sitemap leaves out sign-in, app and admin routes', function (): void {
     $content = (string) $this->get(route('sitemap'))->getContent();
 
@@ -33,7 +47,7 @@ it('Sitemap omits lastmod on the blog index when there are no posts', function (
 
     $xml = simplexml_load_string((string) $this->get(route('sitemap'))->getContent());
 
-    expect($xml->url)->toHaveCount(3)
+    expect((string) $xml->url[0]->loc)->toBe(route('home'))
         ->and(isset($xml->url[1]->lastmod))->toBeFalse();
 });
 

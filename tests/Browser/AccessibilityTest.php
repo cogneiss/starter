@@ -34,7 +34,7 @@ function assertAccessible(string $url, string $title): void
 it('is accessible when signed out', function (string $url, string $title): void {
     assertAccessible($url, $title);
 })->with([
-    'welcome' => ['/', 'Welcome - Laravel'],
+    'welcome' => ['/', 'Laravel starter kit - Laravel'],
     'login' => ['/login', 'Log in - Laravel'],
     'register' => ['/register', 'Register - Laravel'],
     'forgot password' => ['/forgot-password', 'Forgot password - Laravel'],

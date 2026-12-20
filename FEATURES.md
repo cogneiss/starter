@@ -24,6 +24,19 @@ challenge screen instead of logging them straight in. An organization can also
 require two-factor for everyone in it — members without it are held on the setup
 screen until they enable it.
 
+The routes behind these screens are named `register`, `register.store`,
+`login.store`, `logout`, `password.request`, `password.email`, `password.reset`,
+`password.store`, `password.edit`, `password.update`, `verification.notice`,
+`verification.send`, `verification.verify`, `magic-link.create`,
+`magic-link.store`, `magic-link.update`, `passkey.show`, `well-known.passkeys`
+(the `/.well-known/passkey-endpoints` document that lets a password manager
+find the enrol and manage pages), `social-auth.show`, `social-auth.update` and
+`two-factor.show`. `CreateUser`, `CreateUserPassword`, `UpdateUser`,
+`UpdateUserPassword`, `DeleteUser`, `CreateSessionFromMagicLink`,
+`CreateUserMagicLinkNotification`, `CreateUserEmailResetNotification`,
+`CreateUserEmailVerificationNotification`, `EnabledSocialProviders` and
+`LinkSocialAccount` are the actions they call.
+
 ### Account settings
 
 - **Profile** — update name and email; changing the email drops verification and
@@ -38,6 +51,17 @@ screen until they enable it.
 - **Login history** — the last ten sign-in attempts, successful and failed, kept
   for 90 days and then pruned.
 - **Delete account** — password-confirmed, permanent.
+- **Language** — pick one of the supported locales (`en` and `nl` ship); the
+  choice is stored on the user.
+- **Personal data export** — request a download of everything held about you,
+  queued and delivered as a file.
+
+Routes: `user-profile.edit`, `user-profile.update`, `user.destroy`,
+`appearance.edit`, `browser-session.show`, `browser-session.destroy`,
+`user-locale.update`, `user-notification-preference.edit`,
+`user-notification-preference.update`, `gdpr-export.store`,
+`gdpr-export.download`, `api-token.edit`, `api-token.store` and
+`api-token.destroy`. `DeleteOtherBrowserSessions` signs the other browsers out.
 
 ### Organizations
 
@@ -60,7 +84,24 @@ lives inside it.
   authentication from every member.
 - **Impersonation** — a super admin can sign in as a user to reproduce a
   support issue. Every session is written to an audit log, and destructive
-  actions are blocked while impersonating.
+  actions are blocked while impersonating (`StartImpersonation`,
+  `StopImpersonation`, routes `user-impersonation.store` and
+  `user-impersonation.destroy`).
+
+Routes: `organization.create`, `organization.store`, `organization.edit`,
+`organization.update`, `organization-switch.update`, `organization-member.edit`,
+`organization-member.update`, `organization-member.destroy`,
+`organization-member.bulk`, `organization-invitation.index`,
+`organization-invitation.create`, `organization-invitation.store`,
+`organization-invitation.destroy`,
+`organization-invitation-acceptance.show` and
+`organization-invitation-acceptance.update`. The actions are `CreateOrganization`,
+`UpdateOrganization`, `SwitchOrganization`, `SeedOrganizationRoles`,
+`CreateOrganizationInvitation`, `ResendOrganizationInvitation`,
+`RevokeOrganizationInvitation`, `AcceptOrganizationInvitation`,
+`UpdateOrganizationMembershipRole`, `SuspendOrganizationMembership`,
+`ReactivateOrganizationMembership`, `RemoveOrganizationMembership` and
+`AssertNotLastActiveOwner`, which is the check that keeps the last owner in.
 
 ### Pages
 
@@ -73,6 +114,13 @@ Graph, Twitter) with no CMS and no pricing page, a dashboard behind auth and ema
 (count widgets plus a deferred API-requests chart with a skeleton fallback),
 and the auth and settings screens listed above. Everything else is yours to
 build.
+
+Route names: `home`, `blog.index`, `blog.show`, `docs.index`, `docs.show`,
+`features.index` and `features.show`. Their content comes from `LoadBlogPosts`,
+`LoadDocPages`, `LoadFeatureSections`, `GroupDocPages`, `GroupFeatureSections`,
+`ParseFrontMatter`, `ExtractNamedFeatures`, `InjectFeatureAnchors`,
+`RenderMarkdown` and `RewriteDocLinks`; `site` in `config/`
+holds the paths they read.
 
 ### Interface
 
@@ -93,7 +141,9 @@ build.
   em-dash with a screen-reader label, never `NaN`, `null` or `Invalid Date`.
   Formatting goes through the platform's `Intl` APIs, so currency, number and
   date rendering follow the locale instead of a hand-rolled helper. `/_value-gallery`
-  renders all of them, with a value and without, outside production.
+  renders all of them, with a value and without, outside production
+  (route `value-gallery`). The `block-gallery` route does the same for the AI
+  block components.
 - Breadcrumbs, flash toasts (Sonner, flashed from the server with
   `Inertia::flash('toast', ...)`), loading spinners on every submit, and inline
   field errors.
@@ -165,6 +215,14 @@ never decides what a person is allowed to see.
     suite; durations from `resources/js/lib/motion.ts`, which answers zero under
     reduced motion.
 
+Route names for the pieces above: `notification.update`,
+`notification.update-all`, `saved-search.show`, `saved-search.store`,
+`saved-search.update`, `saved-search.destroy`, `onboarding.show`,
+`onboarding.skip`, `import.create`, `import.store`, `import.show`,
+`import.retry`, `import.template` and `import.download`. `SearchResources`
+backs the palette search, `ExportResource` the CSV export, and
+`PromoteTempUpload` releases an upload from quarantine.
+
 ## Platform
 
 The trust layer under the product — every piece scoped to the organization the
@@ -203,12 +261,35 @@ credential resolves, never to a header or a route parameter.
    `app/Actions/DismissAnnouncement.php`,
    `resources/js/components/announcement-banners.tsx`).
 
+Route names: `api.catalogue`, `api.resources.index` and `api.resources.show`
+for the read API; `api-token.*` above for token management;
+`organization.api-usage`, `organization.ai-usage` and `audit-log.index` for the
+usage and audit pages; `webhook.store`, `webhook.edit`, `webhook.update`,
+`webhook.destroy` and `webhook.replay` for webhooks; and `admin.index`,
+`admin.pages`, `admin.announcements.create`, `admin.announcements.store`,
+`admin.announcements.edit`, `admin.announcements.update`,
+`admin.announcements.destroy`, `admin.ai-credits.create` and
+`admin.ai-credits.store` for the admin area, plus `announcement.dismiss` for a
+member dismissing a banner. The actions are `RevokeApiToken`,
+`SummarizeApiUsage`, `CreateWebhookEndpoint`, `ReplayWebhookDelivery`,
+`SaveAnnouncement`, `VisibleAnnouncements`, `GrantAiCredits` (an admin adds
+credit to an organization) and `SummarizeAiUsage`.
+
 ## Developer experience
 
 ### Architecture
 
 - **Actions** — business logic lives in single-method `app/Actions` classes,
   callable from controllers, jobs, commands, or MCP tools.
+- **Action catalogue** — the shipped actions by area. Account and sign-in:
+  `CreateUser`, `UpdateUser`, `DeleteUser`, `CreateUserPassword`,
+  `UpdateUserPassword`, `LinkSocialAccount`. Organizations and members: the
+  organization actions listed under Organizations above. Platform:
+  `CreateApiToken`, `RevokeApiToken`, `CreateWebhookEndpoint`,
+  `ReplayWebhookDelivery`, `SaveAnnouncement`, `SyncPermissions`. AI:
+  `SendAssistantMessage`, `AssistantConversations`, `AssistantBlocks`,
+  `StreamBlocks`, `CreateConfirmToken`, `ConsumeConfirmToken`, `DebitAiCredits`.
+  Content for the public site: the loaders named under Pages.
 - **Cruddy by design** — controllers stay at `create`/`store`/`edit`/`update`/
   `show`/`destroy`, one resource each. An architecture test forbids controllers
   from being used anywhere but routes.
@@ -274,6 +355,12 @@ credential resolves, never to a header or a route parameter.
 - Per-organization overrides with an optional expiry, cleaned up by
   `php artisan app:expire-feature-overrides`.
 - Impersonation and social login both ship behind flags, off by default.
+- The four boolean flags are `ai-assist-enabled` (the assistant and "Draft with
+  AI"), `ai-briefing-enabled` (the dashboard briefing), `impersonation-enabled`
+  and `social-login-enabled`. Their defaults come from `config/features.php`.
+- `api-rate-tier` is a string-valued feature rather than a boolean: it names
+  an organization's API rate tier, and its default is `rate_tiers.default` in
+  `config/api.php`.
 
 ### Type safety
 
@@ -535,10 +622,11 @@ rather than remembered. Agents pick a tier (`cheap`, `standard` or `smart`), nev
 model name, and `config/ai.php` maps each tier to a provider and model.
 
 **Tools ask the policy.** `app/Ai/Tools` reads through the resource registry —
-list records, show one, search the organization's documents, remember a fact —
+`ListResourceRecords`, `ShowResourceRecord`, `SearchKnowledge` (the
+organization's documents) and `RememberFact` —
 and every tool calls `authorizeFor()` before it answers, so an agent can reach
 exactly what the person driving it can reach. Writes are never performed by an
-agent: `ProposeAction` returns a single-use confirm token, and the write happens
+agent: `ProposeAction` (a fifth tool) returns a single-use confirm token, and the write happens
 when a human confirms it.
 
 **Injection defence.** Customer text reaches a prompt fenced by
@@ -557,8 +645,20 @@ anything.
 list, metric, form, confirm — rendered by React components, so an answer is a UI
 rather than a wall of prose.
 
+**Assistant.** `/assistant` lists a member's saved conversations and
+`/assistant/new` starts one (routes `assistant.index`, `assistant.create`,
+`assistant.show`, `assistant.store`). `SendAssistantMessage` runs one turn,
+`AssistantConversations` is the only way to read a saved conversation and
+scopes it to the member and organization, and a foreign id is a 404. Without
+the `ai-assist-enabled` flag the whole area is a 404. The supporting routes
+are `ai-block.store`, `ai-proposal.store` and `ai-confirm.store`.
+
+**Dashboard briefing.** The `DashboardBriefing` agent writes a short summary
+from an organization's own counts and caches it for a configured time. It runs
+only with `ai-briefing-enabled` on, and no page renders it yet.
+
 **Draft with AI.** A form field can offer a "Draft with AI" button
-(`resources/js/components/ai/ai-draft-button.tsx`). It posts to `POST /ai/draft`,
+(`resources/js/components/ai/ai-draft-button.tsx`). It posts to `POST /ai/draft` (route `ai-draft.store`),
 where `DraftFieldText` runs the `FieldDrafter` agent through the same quota,
 audit and credit pipeline as every other agent. The field must be registered in
 `DraftableFields`, the user must pass its ability, and the `ai-assist-enabled`
@@ -589,6 +689,12 @@ queue, database cache, and the log mailer out of the box. SQLite stays a
 fallback for a machine with no Postgres: uncomment the SQLite pair in `.env`
 and lose only vector search. Swap any driver through `.env`. Inertia history encryption is one flag away
 (`INERTIA_ENCRYPT_HISTORY=true`).
+
+Configuration lives in `config/`, one file per concern. Beyond Laravel's
+defaults, `activitylog` configures the audit log package, `filesystems` the
+disks (including `temp-uploads` for quarantined uploads), `fortify` the
+sign-in features, `mail` the mailer, `organizations` the tenant resolver and
+`site` the blog, changelog, features and docs sources.
 
 ### Commands
 
@@ -721,7 +827,7 @@ The agent and documentation work left these out:
 
 | Skipped                                   | Why                                                                                                                                                                                                     |
 | ----------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| `bin/setup`, Sail, a devcontainer         | A third way to start the app that has to be kept in step with the other two. `composer setup` handles a fresh clone and `php artisan dev` runs the daily loop; both are already tested by `app:doctor`. |
+| A `setup` script in `bin`, Sail, a devcontainer | A third way to start the app that has to be kept in step with the other two. `composer setup` handles a fresh clone and `php artisan dev` runs the daily loop; both are already tested by `app:doctor`. |
 | A Scout-indexed, searchable wiki          | Forces the search-driver decision the resource spine deliberately does not make, for a corpus of a few dozen files that `rg` reads in milliseconds.                                                     |
 | A language model anywhere in the pipeline | `/document` runs on a developer's machine. Putting it in CI means an API key in the build, a cost on every push, and a non-deterministic gate.                                                          |
 
@@ -729,7 +835,7 @@ The AI layer left these out:
 
 | Skipped                                              | Why                                                                                                                                                      |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| A chat product                                       | A thread UI, history, sharing and moderation are a product, not a layer. The blocks, tools and confirm tokens are what a chat product would be built on. |
+| A full chat product                                  | The assistant ships with saved per-member conversations, but not sharing, moderation or a team inbox. Those are a product, not a layer. |
 | Billing for AI spend                                 | Billing-shaped, like the rest of it. The credit ledger and `ai:usage` are the meter a billing module would read.                                         |
 | Images, speech, transcription, provider file storage | The SDK supports all four. None of them has a place in this kit yet, and each drags in storage, moderation and a second provider account.                |
 | Reranking                                            | Useful once retrieval is tuned against a real corpus. There is no corpus here to tune against.                                                           |

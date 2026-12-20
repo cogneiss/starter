@@ -169,3 +169,20 @@
         animation-duration: 0s !important;
     }
 }
+
+/* Wide markdown tables scroll sideways instead of widening the page. */
+.prose table {
+    display: block;
+    overflow-x: auto;
+}
+
+/* Code blocks wrap rather than scroll, so no region needs keyboard focus. */
+.prose pre {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* A feature anchor lands below the sticky header, not under it. */
+.prose [id] {
+    scroll-margin-top: 5rem;
+}

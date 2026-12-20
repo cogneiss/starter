@@ -18,7 +18,10 @@ use App\Http\Controllers\BlogController;
 use App\Http\Controllers\BrowserSessionController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\DashboardController;
+use App\Http\Controllers\DocController;
+use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\GdprController;
+use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
 use App\Http\Controllers\ImportRetryController;
@@ -61,7 +64,7 @@ use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 
-Route::get('/', fn () => Inertia::render('welcome'))->name('home');
+Route::get('/', HomeController::class)->name('home');
 
 // Public site... pages a search engine may index, and the two files that tell
 // it where they are. The slug pattern keeps anything but a file name out.
@@ -69,6 +72,14 @@ Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('blog/{slug}', [BlogController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('blog.show');
+Route::get('features', [FeatureController::class, 'index'])->name('features.index');
+Route::get('features/{slug}', [FeatureController::class, 'show'])
+    ->where('slug', '[a-z0-9-]+')
+    ->name('features.show');
+Route::get('docs', [DocController::class, 'index'])->name('docs.index');
+Route::get('docs/{section}/{page}', [DocController::class, 'show'])
+    ->where(['section' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
+    ->name('docs.show');
 Route::get('changelog', ChangelogController::class)->name('changelog');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', fn (): ResponseFactory|Response => response(

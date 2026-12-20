@@ -1,0 +1,116 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Lists every named thing the application ships (routes, actions, commands,
+ * tools, flags, config files) as .work/feature-inventory.json. FEATURES.md has
+ * to mention each one; tests/Feature/FeaturesCoverageTest.php applies the same
+ * rules inside the test suite.
+ *
+ * Usage: bin/feature-inventory [--check]
+ *
+ * --check regenerates the list in memory and exits 1 unless it is byte-identical
+ * to the file on disk.
+ */
+
+chdir(dirname(__DIR__));
+
+if (array_slice($argv, 1) !== [] && array_slice($argv, 1) !== ['--check']) {
+    fwrite(STDERR, "Usage: bin/feature-inventory [--check]\n");
+    exit(2);
+}
+
+/**
+ * @return list<array<string, mixed>>
+ */
+function artisanJson(string $arguments): array
+{
+    $output = shell_exec('php artisan '.$arguments.' 2>/dev/null');
+    $decoded = json_decode((string) $output, true);
+
+    if (! is_array($decoded)) {
+        fwrite(STDERR, "artisan {$arguments} did not return JSON\n");
+        exit(1);
+    }
+
+    return $decoded;
+}
+
+/**
+ * @return list<string>
+ */
+function basenames(string $glob): array
+{
+    return array_map(fn (string $path): string => basename($path, '.php'), glob($glob) ?: []);
+}
+
+$entities = [];
+
+foreach (artisanJson('route:list --json --except-vendor') as $route) {
+    $name = (string) ($route['name'] ?? '');
+
+    if ($name === '' || preg_match('/^(sanctum|ignition|boost|livewire|telescope|horizon|pail|storage)\./', $name) === 1) {
+        continue;
+    }
+
+    $entities[] = [
+        'kind' => str_starts_with((string) $route['uri'], 'api/') ? 'api-route' : 'route',
+        'name' => $name,
+    ];
+}
+
+foreach (basenames('app/Actions/*.php') as $name) {
+    $entities[] = ['kind' => 'action', 'name' => $name];
+}
+
+$commands = artisanJson('list --format=json')['commands'] ?? [];
+foreach ($commands as $command) {
+    if (str_starts_with((string) $command['name'], 'app:')) {
+        $entities[] = ['kind' => 'command', 'name' => $command['name']];
+    }
+}
+
+foreach (basenames('app/Mcp/Tools/*.php') as $name) {
+    $entities[] = ['kind' => 'mcp-tool', 'name' => $name];
+}
+
+foreach (basenames('app/Ai/Tools/*.php') as $name) {
+    $entities[] = ['kind' => 'ai-tool', 'name' => $name];
+}
+
+$flagSource = (string) file_get_contents('app/Enums/KnownFeatures.php');
+preg_match_all("/^\s*case\s+\w+\s*=\s*'([^']+)'/m", $flagSource, $cases);
+preg_match("/const\s+(?:string\s+)?API_RATE_TIER\s*=\s*'([^']+)'/", $flagSource, $tier);
+foreach ([...$cases[1], $tier[1] ?? ''] as $flag) {
+    if ($flag !== '') {
+        $entities[] = ['kind' => 'flag', 'name' => $flag];
+    }
+}
+
+foreach (basenames('config/*.php') as $name) {
+    $entities[] = ['kind' => 'config', 'name' => $name];
+}
+
+$entities = array_values(array_unique($entities, SORT_REGULAR));
+usort($entities, fn (array $a, array $b): int => [$a['kind'], $a['name']] <=> [$b['kind'], $b['name']]);
+
+$json = json_encode(['entities' => $entities], JSON_PRETTY_PRINT | JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE)."\n";
+$file = '.work/feature-inventory.json';
+
+if (($argv[1] ?? '') === '--check') {
+    if (! is_file($file) || file_get_contents($file) !== $json) {
+        fwrite(STDERR, "{$file} is out of date; run bin/feature-inventory\n");
+        exit(1);
+    }
+
+    exit(0);
+}
+
+if (! is_dir(dirname($file))) {
+    mkdir(dirname($file), 0777, true);
+}
+
+file_put_contents($file, $json);
+echo count($entities)." entities written to {$file}\n";

@@ -1,0 +1,7 @@
+[
+    {
+        "kind": "route",
+        "name": "csrf-token",
+        "reason": "Empty 204 response the browser requests to refresh its CSRF cookie; it has no screen to describe."
+    }
+]
