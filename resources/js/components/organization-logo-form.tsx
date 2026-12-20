@@ -86,6 +86,7 @@ export default function OrganizationLogoForm() {
                     name="logo"
                     accept="image/png,image/jpeg,image/webp"
                     className="sr-only"
+                    aria-label={t('organization_logo.upload')}
                     onChange={(event) => upload(event.target.files?.[0])}
                     data-test="organization-logo-input"
                 />

@@ -33,7 +33,7 @@ it('flashes the secret once at creation and stores it encrypted', function (): v
 
     expect($secret)->toBeString()->toStartWith('whsec_');
 
-    expect(mb_substr_count(json_encode($flash), $secret))->toBe(1);
+    expect(mb_substr_count(json_encode($flash, JSON_UNESCAPED_SLASHES), $secret))->toBe(1);
 
     $endpoint = WebhookEndpoint::withoutOrganizationScope()->sole();
 

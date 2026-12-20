@@ -51,6 +51,7 @@ it('builds the organization payload', function (): void {
         'slug' => 'acme',
         'personal' => $organization->personal,
         'require_two_factor' => $organization->require_two_factor,
+        'logo_url' => null,
     ]);
 });
 

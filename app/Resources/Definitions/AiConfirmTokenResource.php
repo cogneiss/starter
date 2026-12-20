@@ -45,10 +45,15 @@ final class AiConfirmTokenResource implements ResourceContract
 
     /**
      * A proposal has a page in the inbox: what it asks, and the audit rows of
-     * the run that raised it.
+     * the run that raised it. A record not saved yet has no page, so it points
+     * at the inbox.
      */
     public function url(Model $record): string
     {
+        if (! $record->exists) {
+            return route('ai-proposal.index');
+        }
+
         return route('ai-proposal.show', ['proposal' => $record->getKey()]);
     }
 

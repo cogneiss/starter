@@ -39,6 +39,8 @@ final readonly class AiConfirmTokenPolicy
      */
     public function viewAll(User $user): bool
     {
-        return $this->viewAny($user) && $user->hasAnyRole(['Owner', 'Admin']);
+        return $this->context->id() !== null
+            && $user->can('ai.view')
+            && $user->hasAnyRole(['Owner', 'Admin']);
     }
 }

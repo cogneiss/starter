@@ -53,10 +53,12 @@ it('never reuses the slug of a deleted organization', function (): void {
     expect($organization->slug)->toStartWith('acme-inc-');
 });
 
+// `organization` is the first segment of the organization settings routes, so
+// it is a reserved slug and the fallback gets a suffix.
 it('falls back to a generic slug when the name has none', function (): void {
     $organization = resolve(CreateOrganization::class)->handle(User::factory()->create(), '###');
 
-    expect($organization->slug)->toBe('organization');
+    expect($organization->slug)->toStartWith('organization-');
 });
 
 it('gives the owner the protected role', function (): void {

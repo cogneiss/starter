@@ -452,6 +452,7 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
     Route::get('admin/waitlist', [AdminWaitlistController::class, 'index'])
         ->name('admin.waitlist.index');
     Route::patch('admin/waitlist/{waitlistEntry}', [AdminWaitlistController::class, 'update'])
+        ->middleware(HandlePrecognitiveRequests::class)
         ->name('admin.waitlist.update');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');

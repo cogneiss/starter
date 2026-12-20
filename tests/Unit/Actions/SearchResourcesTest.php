@@ -68,22 +68,40 @@ it('finds the acting organization by name', function (): void {
 });
 
 // A confirmation is addressed to one person. The other member's row is in the
-// same organization, so only the user predicate keeps it out.
-it('finds the acting user own confirmation and no one else', function (): void {
+// same organization, so only the user predicate keeps it out of a member's
+// results. An owner or admin is let past it by AiConfirmTokenPolicy::viewAll.
+it('finds the acting member own confirmation and no one else', function (): void {
     $organization = Organization::factory()->create();
     $owner = User::factory()->forOrganization($organization)->create();
-    $other = User::factory()->forOrganization($organization, 'Member')->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
 
     AiConfirmToken::factory()->create([
         'organization_id' => $organization->id,
-        'user_id' => $owner->id,
+        'user_id' => $member->id,
         'summary' => 'Invite Marguerite to the organization.',
     ]);
 
     AiConfirmToken::factory()->create([
         'organization_id' => $organization->id,
-        'user_id' => $other->id,
+        'user_id' => $owner->id,
         'summary' => 'Invite Percy to the organization.',
+    ]);
+
+    Auth::login($member);
+
+    expect(searchLabels($organization, $member, 'Invite', 'ai-confirm-tokens'))
+        ->toBe(['Invite Marguerite to the organization.']);
+});
+
+it('lets an owner find every confirmation of the organization', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
+
+    AiConfirmToken::factory()->create([
+        'organization_id' => $organization->id,
+        'user_id' => $member->id,
+        'summary' => 'Invite Marguerite to the organization.',
     ]);
 
     Auth::login($owner);
