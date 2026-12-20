@@ -35,8 +35,8 @@ if (config('ai.mcp.remote_enabled') === true) {
         'auth:sanctum',
         EnsureTokenMatchesOrganization::class,
         CheckAbilities::class.':'.ApiAbilities::MCP_USE,
-        EnforceOrganizationNetworkPolicy::class,
         LogApiRequest::class,
+        EnforceOrganizationNetworkPolicy::class,
         ApplyRateTier::class,
     ]);
 }

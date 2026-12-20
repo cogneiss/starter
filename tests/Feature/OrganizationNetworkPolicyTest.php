@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
 use App\Models\Activity;
+use App\Models\ApiRequestLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\OrganizationNetworkPolicy;
@@ -102,6 +103,19 @@ it('refuses an API request from outside the list with JSON 403', function (): vo
         ->assertOk();
 });
 
+it('logs an API request the allowlist refused', function (): void {
+    restrictTo($this->organization, '203.0.113.0/24');
+
+    [, $bearer] = apiBearer($this->organization, user: $this->owner);
+
+    $this->withHeader('Authorization', $bearer)
+        ->withServerVariables(fromAddress('198.51.100.9'))
+        ->getJson('/api/v1/users')
+        ->assertForbidden();
+
+    expect(ApiRequestLog::withoutOrganizationScope()->where('status', 403)->exists())->toBeTrue();
+});
+
 it('keeps the account recovery routes reachable from outside the list', function (string $routeName, string $method): void {
     restrictTo($this->organization, '203.0.113.0/24');
 
@@ -117,6 +131,7 @@ it('keeps the account recovery routes reachable from outside the list', function
     'passkeys' => ['passkey.show', 'GET'],
     'organization create' => ['organization.create', 'GET'],
     'logout' => ['logout', 'POST'],
+    'leave' => ['organization-leave.store', 'POST'],
 ]);
 
 it('lists exactly the exempt route names the task names, and each resolves', function (): void {

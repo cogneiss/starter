@@ -165,28 +165,17 @@ the `file_purgers` key, which implement `PurgesOrganizationFiles`; temporary
 uploads ship with it, and a feature that stores files per organization adds its
 own.
 
-An owner can archive an organization from the danger zone on the settings page.
-`organization.destroy` asks for the password again (`password.confirm`), then
-`ArchiveOrganization` soft-deletes the organization and moves every member who
-was working in it to another active membership, or to none. A personal
-organization cannot be archived. Owners see what they archived on
-`organization-archived.index` and bring it back with
-`organization-archived.update` (`RestoreOrganization`) while it is inside
-`archive_retention_days` of `config/organizations.php`; past that, or for an
-organization they never belonged to, the answer is a 404. A daily
-`organizations:purge-archived` force-deletes what is past the window and the
-cascades remove its data. Stored files are removed first, through the classes in
-the `file_purgers` key, which implement `PurgesOrganizationFiles`; temporary
-uploads ship with it, and a feature that stores files per organization adds its
-own.
 An organization can lock itself to a network and end idle sessions. An owner
-opens `organization-security.edit` and saves on `organization-security.update`
+or admin opens `organization-security.edit` and saves on `organization-security.update`
 (`UpdateOrganizationSecurity`) a list of up to 50 IPv4 or IPv6 addresses or
 CIDR ranges, each with an optional label, and an optional idle timeout in
 minutes, bounded by `idle_timeout_bounds` in `config/organizations.php`.
 `EnforceOrganizationNetworkPolicy` refuses requests from outside the list with
-a 403 on the web, on `/api/v1` and, with no exemption for super-admins, during
-impersonation; logout, the organization switch, organization creation and the
+a 403 on the web, on `/api/v1`, on the remote MCP endpoint (`routes/ai.php`, when
+`AI_MCP_REMOTE` is on) and, with no exemption for super-admins, during
+impersonation; the platform `/admin` screens are held to the allowlist of the
+organization the admin has open, with no exemption. Logout, the organization
+switch, leaving an organization, organization creation and the
 profile, password, two-factor, passkey and email-verification routes stay
 reachable so no one is locked out of their account. Saving a list that leaves
 out the saver's own address is refused unless they confirm with their password.
@@ -195,7 +184,7 @@ idle minutes, capped by the session lifetime. Set `TRUSTED_PROXIES` when the app
 runs behind a load balancer so the address checked is the visitor's. The audit
 log records a count of ranges, never the ranges.
 
-An organization can have a logo. On the settings page an owner uploads a PNG,
+An organization can have a logo. On the settings page an owner or admin uploads a PNG,
 JPEG or WebP of at most 1 MB and 1024 by 1024 pixels with
 `organization-logo.store` (`UpdateOrganizationLogo`) and removes it with
 `organization-logo.destroy`. SVG is refused because it can carry script. The
@@ -220,11 +209,12 @@ grant expires, is revoked, or the session moves to an organization without one.
 The page lists past grants and which staff used each. The `GrantSupportAccess`
 and `RevokeSupportAccess` actions do the work, and `config/impersonation.php`
 holds the `require_customer_grant` switch and the 72-hour maximum.
-An owner can download everything the organization owns. Requesting an export on
+
+An owner can download the organization's data. Requesting an export on
 `organization-export.store` runs `RequestOrganizationExport`, which refuses a
 second request while one is pending or building; a queued job writes one
-JSON-lines file per organization-owned table, the promoted uploads and the
-logo, plus a manifest of row counts and checksums, and zips them. Credentials
+JSON-lines file per table of every model that uses `BelongsToOrganization`, the
+promoted uploads and the logo (memberships and roles are not included), plus a manifest of row counts and checksums, and zips them. Credentials
 (webhook secrets, token hashes, signatures, passwords) are never written. The
 list is `organization-export.index`, the signed 30-minute download is
 `organization-export.download`, and the file expires after seven days
@@ -232,21 +222,7 @@ list is `organization-export.index`, the signed 30-minute download is
 `organizations:prune-exports` deletes it and also marks an export stuck in
 pending or building for longer than `export_stale_after_minutes` as failed. The `organization.export`
 permission belongs to the owner role only.
-An organization can lock itself to a network and end idle sessions. An owner
-opens `organization-security.edit` and saves on `organization-security.update`
-(`UpdateOrganizationSecurity`) a list of up to 50 IPv4 or IPv6 addresses or
-CIDR ranges, each with an optional label, and an optional idle timeout in
-minutes, bounded by `idle_timeout_bounds` in `config/organizations.php`.
-`EnforceOrganizationNetworkPolicy` refuses requests from outside the list with
-a 403 on the web, on `/api/v1` and, with no exemption for super-admins, during
-impersonation; logout, the organization switch, organization creation and the
-profile, password, two-factor, passkey and email-verification routes stay
-reachable so no one is locked out of their account. Saving a list that leaves
-out the saver's own address is refused unless they confirm with their password.
-`EnforceOrganizationIdleTimeout` signs a member out of the web app after the
-idle minutes, capped by the session lifetime. Set `TRUSTED_PROXIES` when the app
-runs behind a load balancer so the address checked is the visitor's. The audit
-log records a count of ranges, never the ranges.
+
 
 ### Pages
 

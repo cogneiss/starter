@@ -24,6 +24,7 @@ final readonly class EnforceOrganizationNetworkPolicy
     public const array EXEMPT_ROUTES = [
         'logout',
         'organization-switch.update',
+        'organization-leave.store',
         'organization.create',
         'organization.store',
         'user-profile.*',
