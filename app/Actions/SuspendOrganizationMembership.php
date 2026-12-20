@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Enums\MembershipStatus;
 use App\Models\OrganizationMembership;
+use Illuminate\Support\Facades\DB;
 
 final readonly class SuspendOrganizationMembership
 {
@@ -16,9 +17,11 @@ final readonly class SuspendOrganizationMembership
      */
     public function handle(OrganizationMembership $membership): OrganizationMembership
     {
-        $this->owners->handle($membership);
+        DB::transaction(function () use ($membership): void {
+            $this->owners->handle($membership);
 
-        $membership->forceFill(['status' => MembershipStatus::Suspended])->save();
+            $membership->forceFill(['status' => MembershipStatus::Suspended])->save();
+        });
 
         return $membership;
     }

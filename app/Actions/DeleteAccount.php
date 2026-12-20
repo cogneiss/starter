@@ -26,14 +26,14 @@ final readonly class DeleteAccount
      */
     public function handle(User $user): void
     {
-        $user->memberships()
-            ->where('status', MembershipStatus::Active)
-            ->get()
-            ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
-
         $email = $user->email;
 
         DB::transaction(function () use ($user, $email): void {
+            $user->memberships()
+                ->where('status', MembershipStatus::Active)
+                ->get()
+                ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
+
             foreach (['ai_memories', 'agent_conversations', 'ai_confirm_tokens', 'saved_searches', 'passkeys', 'social_accounts'] as $table) {
                 DB::table($table)->where('user_id', $user->id)->delete();
             }

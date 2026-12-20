@@ -22,9 +22,9 @@ final readonly class RemoveOrganizationMembership
      */
     public function handle(OrganizationMembership $membership): void
     {
-        $this->owners->handle($membership);
-
         DB::transaction(function () use ($membership): void {
+            $this->owners->handle($membership);
+
             $user = $membership->user;
 
             $this->context->runAs(

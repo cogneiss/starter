@@ -9,6 +9,7 @@ use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Support\OrganizationContext;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 final readonly class UpdateOrganizationMembershipRole
@@ -35,28 +36,30 @@ final readonly class UpdateOrganizationMembershipRole
             ]);
         }
 
-        if (! $target->protected) {
-            $this->owners->handle($membership);
-        }
+        DB::transaction(function () use ($membership, $target): void {
+            if (! $target->protected) {
+                $this->owners->handle($membership);
+            }
 
-        $this->context->runAs(
-            $membership->organization,
-            fn () => $membership->user->syncRoles([$target]),
-        );
+            $this->context->runAs(
+                $membership->organization,
+                fn () => $membership->user->syncRoles([$target]),
+            );
 
-        // Role changes land in pivot tables the wildcard audit listener never
-        // sees, so the audit entry is written here.
-        Activity::query()->create([
-            'organization_id' => $membership->organization_id,
-            'log_name' => 'audit',
-            'description' => 'role_changed OrganizationMembership',
-            'subject_type' => $membership->getMorphClass(),
-            'subject_id' => $membership->getKey(),
-            'event' => 'role_changed',
-            'causer_type' => Auth::user()?->getMorphClass(),
-            'causer_id' => Auth::id(),
-            'properties' => ['after' => ['role' => $target->name]],
-        ]);
+            // Role changes land in pivot tables the wildcard audit listener never
+            // sees, so the audit entry is written here.
+            Activity::query()->create([
+                'organization_id' => $membership->organization_id,
+                'log_name' => 'audit',
+                'description' => 'role_changed OrganizationMembership',
+                'subject_type' => $membership->getMorphClass(),
+                'subject_id' => $membership->getKey(),
+                'event' => 'role_changed',
+                'causer_type' => Auth::user()?->getMorphClass(),
+                'causer_id' => Auth::id(),
+                'properties' => ['after' => ['role' => $target->name]],
+            ]);
+        });
 
         return $membership;
     }

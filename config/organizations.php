@@ -63,6 +63,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Ownership Transfer Demotion Role
+    |--------------------------------------------------------------------------
+    |
+    | The role the former owner takes when ownership is transferred. Roles carry
+    | no stable key beyond their name, so the name is configured here. A transfer
+    | is refused with a validation error when the organization has no such role.
+    |
+    */
+
+    'transfer_demotion_role' => env('ORGANIZATIONS_TRANSFER_DEMOTION_ROLE', 'Admin'),
+
+    /*
+    |--------------------------------------------------------------------------
     | File Purgers
     |--------------------------------------------------------------------------
     |

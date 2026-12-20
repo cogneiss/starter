@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Support\OrganizationContext;
@@ -19,36 +20,54 @@ final readonly class TransferOrganizationOwnership
 
     /**
      * Hand the owner role to an active member and demote the current owner to
-     * admin in one transaction. The target is promoted first so the last-owner
-     * guard sees two owners when the actor is demoted. Both role changes write
-     * their own audit entry.
+     * the configured role in one transaction, holding the organization row lock
+     * so two concurrent transfers cannot both pass the owner check. The target
+     * is promoted first so the last-owner guard sees two owners when the actor
+     * is demoted. Both role changes write their own audit entry.
      *
      * @throws ValidationException
      */
     public function handle(OrganizationMembership $actor, OrganizationMembership $target): void
     {
-        $owner = Role::query()
-            ->where('organization_id', $actor->organization_id)
-            ->where('protected', true)
-            ->firstOrFail();
+        DB::transaction(function () use ($actor, $target): void {
+            Organization::query()->whereKey($actor->organization_id)->lockForUpdate()->first();
 
-        $isOwner = $this->context->runAs($actor->organization, fn (): bool => $actor->user->hasRole($owner));
+            $owner = Role::query()
+                ->where('organization_id', $actor->organization_id)
+                ->where('protected', true)
+                ->firstOrFail();
 
-        if (! $isOwner) {
-            throw ValidationException::withMessages([
-                'membership' => __('Only an owner can transfer ownership.'),
-            ]);
-        }
+            $actor->user->unsetRelation('roles');
 
-        if ($target->is($actor) || ! $target->isActive()) {
-            throw ValidationException::withMessages([
-                'membership' => __('Ownership can only go to another active member.'),
-            ]);
-        }
+            $isOwner = $this->context->runAs($actor->organization, fn (): bool => $actor->user->hasRole($owner));
 
-        DB::transaction(function () use ($actor, $target, $owner): void {
+            if (! $isOwner) {
+                throw ValidationException::withMessages([
+                    'membership' => __('Only an owner can transfer ownership.'),
+                ]);
+            }
+
+            if ($target->is($actor) || ! $target->isActive()) {
+                throw ValidationException::withMessages([
+                    'membership' => __('Ownership can only go to another active member.'),
+                ]);
+            }
+
+            $demotion = config()->string('organizations.transfer_demotion_role');
+
+            $demotionExists = Role::query()
+                ->where('organization_id', $actor->organization_id)
+                ->where('name', $demotion)
+                ->exists();
+
+            if (! $demotionExists) {
+                throw ValidationException::withMessages([
+                    'membership' => __('This organization has no ":role" role for the former owner to take.', ['role' => $demotion]),
+                ]);
+            }
+
             $this->roles->handle($target, $owner->name);
-            $this->roles->handle($actor, 'Admin');
+            $this->roles->handle($actor, $demotion);
         });
     }
 }

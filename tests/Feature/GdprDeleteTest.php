@@ -13,6 +13,7 @@ use App\Models\OrganizationInvitation;
 use App\Models\TempUpload;
 use App\Models\User;
 use Illuminate\Auth\Events\Failed;
+use Illuminate\Database\Events\QueryExecuted;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -217,3 +218,43 @@ it('anonymises a failed sign-in whose address was typed in mixed case', function
 
     expect(LoginHistory::query()->pluck('email')->all())->toBe(['anonymised@example.invalid']);
 })->group('email-case');
+
+/**
+ * Known limit: one test process cannot stage two co-owners deleting their
+ * accounts at once, so the lock is asserted from the queries: the organization
+ * row is read `for update` inside the deleting transaction, before the owner
+ * count.
+ */
+it('holds the organization lock inside the deleting transaction', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    User::factory()->forOrganization($organization)->create();
+
+    $outside = DB::transactionLevel();
+
+    /** @var list<array{sql: string, level: int}> $queries */
+    $queries = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries[] = ['sql' => mb_strtolower($query->sql), 'level' => DB::transactionLevel()];
+    });
+
+    resolve(DeleteAccount::class)->handle($owner);
+
+    $lock = collect($queries)->search(
+        fn (array $q): bool => str_contains($q['sql'], 'from "organizations"') && str_contains($q['sql'], 'for update'),
+    );
+    $count = collect($queries)->search(
+        fn (array $q): bool => str_contains($q['sql'], 'count(*)') && str_contains($q['sql'], 'organization_memberships'),
+    );
+    $delete = collect($queries)->search(
+        fn (array $q): bool => str_starts_with($q['sql'], 'update "users"') && str_contains($q['sql'], 'deleted_at'),
+    );
+
+    expect($lock)->not->toBeFalse()
+        ->and($count)->not->toBeFalse()
+        ->and($delete)->not->toBeFalse()
+        ->and($queries[$lock]['level'])->toBeGreaterThan($outside)
+        ->and($lock)->toBeLessThan($count)
+        ->and($queries[$delete]['level'])->toBe($queries[$lock]['level']);
+})->group('pgvector');

@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\TransferOrganizationOwnership;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 function roleOf(Organization $organization, User $user): ?string
 {
@@ -104,3 +107,70 @@ it('is forbidden while impersonating', function (): void {
         ->post(route('organization-ownership-transfer.store'), ['membership' => $target->id, 'password' => 'password'])
         ->assertForbidden();
 });
+
+it('refuses the transfer when the demotion role is missing and changes nothing', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
+    $target = $organization->memberships()->where('user_id', $member->id)->sole();
+
+    config()->set('organizations.transfer_demotion_role', 'Nonexistent');
+
+    $this->actingAs($owner)
+        ->post(route('organization-ownership-transfer.store'), ['membership' => $target->id, 'password' => 'password'])
+        ->assertSessionHasErrors('membership');
+
+    expect(roleOf($organization, $owner))->toBe('Owner')
+        ->and(roleOf($organization, $member))->toBe('Member');
+});
+
+it('demotes to the configured role', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
+    $target = $organization->memberships()->where('user_id', $member->id)->sole();
+
+    config()->set('organizations.transfer_demotion_role', 'Member');
+
+    $this->actingAs($owner)
+        ->post(route('organization-ownership-transfer.store'), ['membership' => $target->id, 'password' => 'password'])
+        ->assertRedirectToRoute('organization-member.edit');
+
+    expect(roleOf($organization, $owner))->toBe('Member')
+        ->and(roleOf($organization, $member))->toBe('Owner');
+});
+
+/**
+ * Known limit: one test process cannot stage two racing transactions, so the
+ * lock is asserted from the queries: the organization row is read `for update`
+ * inside a transaction before any role is read or changed.
+ */
+it('locks the organization row before the owner check', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
+    $target = $organization->memberships()->where('user_id', $member->id)->sole();
+
+    $outside = DB::transactionLevel();
+
+    /** @var list<array{sql: string, level: int}> $queries */
+    $queries = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries[] = ['sql' => mb_strtolower($query->sql), 'level' => DB::transactionLevel()];
+    });
+
+    resolve(TransferOrganizationOwnership::class)->handle(
+        $organization->memberships()->where('user_id', $owner->id)->sole(),
+        $target,
+    );
+
+    $lockIndex = collect($queries)->search(
+        fn (array $query): bool => str_contains($query['sql'], 'from "organizations"') && str_contains($query['sql'], 'for update'),
+    );
+    $roleIndex = collect($queries)->search(fn (array $query): bool => str_contains($query['sql'], '"roles"'));
+
+    expect($lockIndex)->not->toBeFalse()
+        ->and($queries[$lockIndex]['level'])->toBeGreaterThan($outside)
+        ->and($lockIndex)->toBeLessThan($roleIndex);
+})->group('pgvector');

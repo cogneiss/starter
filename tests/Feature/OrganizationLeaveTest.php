@@ -2,11 +2,14 @@
 
 declare(strict_types=1);
 
+use App\Actions\LeaveOrganization;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
 
 it('lets a member leave and moves them to another organization', function (): void {
     $organization = Organization::factory()->create();
@@ -83,3 +86,40 @@ it('is forbidden while impersonating', function (): void {
         ->post(route('organization-leave.store'), ['password' => 'password'])
         ->assertForbidden();
 });
+
+/**
+ * Known limit: one test process cannot stage two co-owners leaving at once, so
+ * the lock is asserted from the queries: the organization row is read `for
+ * update` inside a transaction before the owner count, and the membership is
+ * deleted in that same transaction.
+ */
+it('locks the organization row before counting owners when an owner leaves', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    User::factory()->forOrganization($organization)->create();
+    $membership = $organization->memberships()->where('user_id', $owner->id)->sole();
+
+    $outside = DB::transactionLevel();
+
+    /** @var list<array{sql: string, level: int}> $queries */
+    $queries = [];
+
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        $queries[] = ['sql' => mb_strtolower($query->sql), 'level' => DB::transactionLevel()];
+    });
+
+    resolve(LeaveOrganization::class)->handle($membership);
+
+    $find = fn (callable $match): int|false => collect($queries)->search($match);
+
+    $lock = $find(fn (array $q): bool => str_contains($q['sql'], 'from "organizations"') && str_contains($q['sql'], 'for update'));
+    $count = $find(fn (array $q): bool => str_contains($q['sql'], 'count(*)') && str_contains($q['sql'], 'organization_memberships'));
+    $delete = $find(fn (array $q): bool => str_starts_with($q['sql'], 'delete from "organization_memberships"'));
+
+    expect($lock)->not->toBeFalse()
+        ->and($count)->not->toBeFalse()
+        ->and($delete)->not->toBeFalse()
+        ->and($queries[$lock]['level'])->toBeGreaterThan($outside)
+        ->and($lock)->toBeLessThan($count)
+        ->and($queries[$delete]['level'])->toBe($queries[$lock]['level']);
+})->group('pgvector');

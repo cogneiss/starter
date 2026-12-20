@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Enums\MembershipStatus;
 use App\Exceptions\LastActiveOwnerException;
+use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Support\OrganizationContext;
@@ -17,9 +18,15 @@ final readonly class AssertNotLastActiveOwner
     /**
      * Refuse a change that would leave the organization with nobody holding the
      * protected owner role. Removal, suspension and demotion all route here.
+     *
+     * The organization row is locked first, so call this inside the same
+     * transaction as the change it guards: a second owner leaving at the same
+     * time waits for the first to commit and then counts one owner, not two.
      */
     public function handle(OrganizationMembership $membership): void
     {
+        Organization::query()->whereKey($membership->organization_id)->lockForUpdate()->first();
+
         if (! $this->isOwner($membership) || ! $membership->isActive()) {
             return;
         }
