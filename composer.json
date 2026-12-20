@@ -187,6 +187,7 @@
     "config": {
         "optimize-autoloader": true,
         "preferred-install": "dist",
+        "process-timeout": 0,
         "sort-packages": true,
         "allow-plugins": {
             "cyclonedx/cyclonedx-php-composer": true,
