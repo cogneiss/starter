@@ -181,8 +181,8 @@ already requires.
   asks a human before an agent edits gate config: PHPStan, Rector, Pint, knip,
   the Sloppy baseline, `vite.config.ts`, the arch test, the mutation patches in
   `tests/Mutations/`, the workflows, `bin/worktree-setup` and the hooks
-  themselves. It asks the same way before an edit to `composer.json`,
-  `package.json` or `vet.json`, which hold the gate thresholds and the
+  themselves. It asks the same way before an edit to `composer.json` or
+  `package.json`, which hold the gate thresholds and the
   dependency set, and before a command that adds, removes or updates a
   dependency (`composer require`, `bun add` and their siblings). A plain
   `composer install` or `bun install` passes. Once the `contract` skill has frozen its criteria (`.work/feature_list.json`

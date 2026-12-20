@@ -13,9 +13,9 @@ code_refs:
     - config/boost.php
     - config/ai.php
     - config/inertia.php
-    - vet.json
+    - composer.json
     - bin/tamper-guard
-updated: 2026-11-21
+updated: 2026-12-20
 ---
 
 # Packages
@@ -100,9 +100,14 @@ boots the app with the keys empty and fails a change that makes one required.
 | `laramint/laravel-brain` | The code knowledge graph, rebuilt after each commit. | package defaults | [[operations/code-knowledge-graphs]] |
 | `laravel/pail` | Tails the log in `composer dev`. | package defaults | [[operations/tooling]] |
 | `laravel/tinker` | `php artisan tinker`. | package defaults | [[operations/commands]] |
-| `laravel/vet` | Holds back Composer releases younger than a day and audits on install. | `vet.json` | [[operations/tooling]] |
-| `roave/security-advisories` | Blocks installing any version with a known advisory. Nothing to call. | none | [[operations/tooling]] |
+| `roave/security-advisories` | Blocks installing any version with a known advisory. Nothing to call. Exempt from the release cooldown, so an advisory lands the day it publishes. | `composer.json` (`config.policy.cooldown.ignore`) | [[operations/tooling]] |
 | `cyclonedx/cyclonedx-php-composer` | `composer sbom`, attached to each release. | `composer.json` | [[operations/releases]] |
+
+Composer holds back any release younger than a day through its own setting,
+`config.policy.cooldown.period` (`"1 day"`) in `composer.json`, and
+`composer audit` runs on install by default. `laravel/vet`, which did both, was
+abandoned upstream and is gone. `composer update --no-cooldown` bypasses the
+cooldown for one run.
 
 ## JavaScript runtime
 

@@ -38,7 +38,7 @@ path="${path#"$CLAUDE_PROJECT_DIR"/}"
 case "$path" in
     phpstan*.neon|rector.php|pint.json|knip.json|.sloppy-baseline.json|vite.config.ts|tests/Unit/ArchTest.php|tests/Mutations/*|.github/workflows/*|.githooks/*|.claude/settings.json|.claude/hooks/*|bin/worktree-setup)
         decide ask "$path is part of the quality gate. A human approves every change to it." ;;
-    composer.json|package.json|vet.json)
+    composer.json|package.json)
         decide ask "$path holds the gate thresholds and the dependency set. A human approves every change to it." ;;
 esac
 
