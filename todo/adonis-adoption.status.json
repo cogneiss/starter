@@ -201,7 +201,7 @@
                 "T17",
                 "T18"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/DemoSeederTest.php --compact --no-coverage"
         },
         {

@@ -733,6 +733,13 @@ reason, or fix the code.
   `node_modules`, the Vite manifest, stale generated TypeScript, and writable
   `storage`/`bootstrap/cache`. Every failure prints the command that fixes it.
   `--json` for scripts; exit code 1 if anything failed.
+- **Demo data**: `php artisan db:seed --class=DemoSeeder` fills a local database
+  with three organizations, 4 to 8 members each across the role templates,
+  pending invitations, saved searches, AI credit, a support-access grant and
+  waitlist entries, all built through the real actions so `audit:verify` still
+  passes. It prints the sign-in emails (password `password`), creates no API
+  tokens or webhook secrets, refuses in production, and refuses a second run
+  until `DEMO_RESET=1` is set.
 
 ### Code knowledge graph
 
