@@ -136,6 +136,21 @@ they belong to; the last owner and a personal organization are refused.
 the chosen active member becomes owner and the old owner becomes an admin in one
 transaction, with an audit entry for each change.
 
+An owner can archive an organization from the danger zone on the settings page.
+`organization.destroy` asks for the password again (`password.confirm`), then
+`ArchiveOrganization` soft-deletes the organization and moves every member who
+was working in it to another active membership, or to none. A personal
+organization cannot be archived. Owners see what they archived on
+`organization-archived.index` and bring it back with
+`organization-archived.update` (`RestoreOrganization`) while it is inside
+`archive_retention_days` of `config/organizations.php`; past that, or for an
+organization they never belonged to, the answer is a 404. A daily
+`organizations:purge-archived` force-deletes what is past the window and the
+cascades remove its data. Stored files are removed first, through the classes in
+the `file_purgers` key, which implement `PurgesOrganizationFiles`; temporary
+uploads ship with it, and a feature that stores files per organization adds its
+own.
+
 ### Pages
 
 A public landing page at `/`, a features page for every section of this file at
@@ -836,6 +851,7 @@ Local loops:
 | `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
+| `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |
 | `php artisan brand:preview <primary> <accent>` | Print the palette two brand hexes derive, with every measured contrast ratio. |
 | `php artisan wiki:lint`                        | The five wiki rules. What `composer test:wiki` runs.                          |

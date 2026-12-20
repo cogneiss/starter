@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\ArchiveOrganization;
 use App\Actions\CreateOrganization;
 use App\Actions\UpdateOrganization;
 use App\Http\Requests\CreateOrganizationRequest;
@@ -61,5 +62,22 @@ final readonly class OrganizationController
         ]);
 
         return to_route('organization.edit');
+    }
+
+    public function destroy(OrganizationContext $context, ArchiveOrganization $action): RedirectResponse
+    {
+        $organization = $context->get();
+        assert($organization instanceof Organization);
+
+        Gate::authorize('delete', $organization);
+
+        $action->handle($organization);
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('Organization archived.'),
+        ]);
+
+        return to_route('dashboard');
     }
 }

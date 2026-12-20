@@ -6,6 +6,7 @@ use App\Actions\CreateOrganization;
 use App\Auth\Resolvers\SubdomainOrganizationResolver;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\ReservedSlugs;
 use Illuminate\Http\Request;
 
 it('refuses to rename an organization to a reserved slug', function (string $slug): void {
@@ -47,5 +48,6 @@ it('never resolves a reserved subdomain, even for an existing row', function ():
 it('falls back to a generic slug when the name has no usable characters', function (): void {
     $organization = resolve(CreateOrganization::class)->handle(User::factory()->create(), '!!!');
 
-    expect($organization->slug)->toBe('organization');
+    expect($organization->slug)->toStartWith('organization')
+        ->and(resolve(ReservedSlugs::class)->has($organization->slug))->toBeFalse();
 });

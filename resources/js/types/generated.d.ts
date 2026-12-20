@@ -113,6 +113,12 @@ title: string,
 url: string | null,
 created_at: string,
 };
+export type ArchivedOrganization = {
+id: string,
+name: string,
+archived_at: string,
+restorable_until: string,
+};
 export type BrowserSession = {
 id: string,
 device: string,

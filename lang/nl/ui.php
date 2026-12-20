@@ -214,4 +214,20 @@ return [
             'confirm' => 'Eigenaarschap overdragen',
         ],
     ],
+
+    'organization_archive' => [
+        'heading' => 'Organisatie archiveren',
+        'summary' => 'Archiveren verbergt de organisatie voor alle leden. Een eigenaar kan haar herstellen; daarna worden de gegevens definitief verwijderd.',
+        'button' => 'Organisatie archiveren',
+        'title' => 'Deze organisatie archiveren?',
+        'description' => 'Alle leden verliezen direct de toegang. Een eigenaar kan de organisatie herstellen tot de bewaartermijn verloopt, daarna wordt ze definitief verwijderd.',
+        'confirm' => 'Archiveren',
+        'cancel' => 'Annuleren',
+        'view_archived' => 'Gearchiveerde organisaties bekijken',
+        'archived_title' => 'Gearchiveerde organisaties',
+        'archived_summary' => 'Organisaties van jou die zijn gearchiveerd en nog hersteld kunnen worden.',
+        'empty' => 'Geen gearchiveerde organisaties.',
+        'restorable_until' => 'Te herstellen tot',
+        'restore' => 'Herstellen',
+    ],
 ];

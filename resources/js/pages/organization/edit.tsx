@@ -1,6 +1,7 @@
 import { Head, usePage, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import OrganizationController from '@/actions/App/Http/Controllers/OrganizationController';
+import ArchiveOrganization from '@/components/archive-organization';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -136,6 +137,8 @@ export default function Edit() {
                             </Button>
                         </div>
                     </form>
+
+                    {organization?.personal ? null : <ArchiveOrganization />}
                 </div>
             </SettingsLayout>
         </AppLayout>

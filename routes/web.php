@@ -13,6 +13,7 @@ use App\Http\Controllers\AiConfirmController;
 use App\Http\Controllers\AiDraftController;
 use App\Http\Controllers\AiProposalController;
 use App\Http\Controllers\AnnouncementDismissalController;
+use App\Http\Controllers\ArchivedOrganizationController;
 use App\Http\Controllers\AssistantController;
 use App\Http\Controllers\AuditLogController;
 use App\Http\Controllers\BlogController;
@@ -162,11 +163,22 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
     Route::post('organizations', [OrganizationController::class, 'store'])
         ->name('organization.store');
 
+    // Archived organizations... listed and restored by their owners, so these sit outside the
+    // organization group: the person may have nothing bound at all.
+    Route::get('settings/organizations/archived', [ArchivedOrganizationController::class, 'index'])
+        ->name('organization-archived.index');
+    Route::patch('settings/organizations/archived/{organization}', [ArchivedOrganizationController::class, 'update'])
+        ->whereUuid('organization')
+        ->name('organization-archived.update');
+
     Route::middleware('organization')->group(function (): void {
         Route::get('settings/organization', [OrganizationController::class, 'edit'])
             ->name('organization.edit');
         Route::patch('settings/organization', [OrganizationController::class, 'update'])
             ->name('organization.update');
+        Route::delete('settings/organization', [OrganizationController::class, 'destroy'])
+            ->middleware('password.confirm')
+            ->name('organization.destroy');
         Route::get('settings/organization/ai-usage', [OrganizationAiUsageController::class, 'index'])
             ->name('organization.ai-usage');
         Route::get('settings/organization/api-usage', [OrganizationApiUsageController::class, 'index'])

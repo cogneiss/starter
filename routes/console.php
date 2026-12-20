@@ -21,4 +21,5 @@ Schedule::command('api:prune-logs')->daily();
 Schedule::command('audit:prune')->daily();
 Schedule::command('audit:verify')->dailyAt('00:30');
 Schedule::command('gdpr:purge')->daily();
+Schedule::command('organizations:purge-archived')->daily();
 Schedule::command('impersonation:end-stale')->hourly();

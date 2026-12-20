@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Support\PurgeTempUploadFiles;
+
 return [
 
     /*
@@ -44,6 +46,34 @@ return [
     'reserved_slugs' => [
         'www', 'api', 'admin', 'app', 'mail', 'mcp', 'docs', 'status', 'static',
         'assets', 'cdn', 'help', 'support', 'billing', 'login', 'register', 'settings',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Archive Retention
+    |--------------------------------------------------------------------------
+    |
+    | Days an archived organization can still be restored. After that
+    | `organizations:purge-archived` force-deletes it and the cascades remove
+    | its data.
+    |
+    */
+
+    'archive_retention_days' => 30,
+
+    /*
+    |--------------------------------------------------------------------------
+    | File Purgers
+    |--------------------------------------------------------------------------
+    |
+    | Classes implementing App\Contracts\PurgesOrganizationFiles. Each deletes
+    | the stored files one feature keeps for an organization, before the purge
+    | removes the rows that name them.
+    |
+    */
+
+    'file_purgers' => [
+        PurgeTempUploadFiles::class,
     ],
 
 ];

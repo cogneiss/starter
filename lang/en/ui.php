@@ -216,4 +216,20 @@ return [
             'confirm' => 'Transfer ownership',
         ],
     ],
+
+    'organization_archive' => [
+        'heading' => 'Archive organization',
+        'summary' => 'Archiving hides the organization from every member. An owner can restore it within the retention window; after that its data is deleted for good.',
+        'button' => 'Archive organization',
+        'title' => 'Archive this organization?',
+        'description' => 'Every member loses access straight away. An owner can restore it until the retention window ends, then it is deleted permanently.',
+        'confirm' => 'Archive',
+        'cancel' => 'Cancel',
+        'view_archived' => 'View archived organizations',
+        'archived_title' => 'Archived organizations',
+        'archived_summary' => 'Organizations you own that were archived and can still be restored.',
+        'empty' => 'No archived organizations.',
+        'restorable_until' => 'Restorable until',
+        'restore' => 'Restore',
+    ],
 ];

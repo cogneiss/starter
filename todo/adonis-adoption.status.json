@@ -76,7 +76,7 @@
             "depends_on": [
                 "T02"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/OrganizationArchiveTest.php tests/Feature/Console/PurgeArchivedOrganizationsCommandTest.php --compact --no-coverage"
         },
         {
