@@ -13,7 +13,7 @@ Not `--exactly=100.0`, not `--min=100`, not the mutation `--min=80`. A red gate 
 
 ## Blocking gates are fast, deterministic and about the diff
 
-Everything else goes on a schedule and reports. That is why the Postgres run, the mutation score and the SBOM are scheduled, not blocking. A gate people cannot predict gets routed around: branch protection gets loosened, or the team learns which rerun makes red go away. Do not promote a scheduled job to a required check without making it deterministic first.
+Everything else goes on a schedule and reports. That is why the SQLite run, the mutation score and the SBOM are scheduled, not blocking. A gate people cannot predict gets routed around: branch protection gets loosened, or the team learns which rerun makes red go away. Do not promote a scheduled job to a required check without making it deterministic first.
 
 ## The fork guard on the `autofix` job in `ci.yml` is a security control
 
@@ -31,8 +31,8 @@ The autofix job checks that the head repository is this repository before it run
 
 This kit is a fork. Removing `Copyright (c) Nuno Maduro` is an MIT violation, not a tidy-up.
 
-## Coverage and phpstan need explicit memory and ini on Herd
+## Coverage and phpstan on Herd
 
-Herd's PHP ignores PHPRC and PHP_INI_SCAN_DIR for memory_limit (always 128M), but coverage only works when PHPRC points at an ini that loads Xdebug. So `composer test:unit`, `composer test` and `php artisan app:doctor` all need that PHPRC exported; a bare `php -d memory_limit=2G vendor/bin/phpstan analyse` still crashes because parallel workers do not inherit -d. Pass `--memory-limit=2G` to phpstan itself, which `composer test:types` already does.
+Xdebug is loaded through Herd's `php.ini` with `xdebug.mode=off` (`SETUP.md`, "First time on a new machine"), so `composer test:unit`, `composer test` and `php artisan app:doctor` need no `PHPRC` export. Herd's PHP still ignores `-d memory_limit` for parallel workers, so a bare `php -d memory_limit=2G vendor/bin/phpstan analyse` crashes. Pass `--memory-limit=2G` to phpstan itself, which `composer test:types` already does.
 
-Pest TIA is on (`pest()->tia()->locally()`). `Pest\Support\Coverage::report()` merges the TIA baseline (`~/.pest/tia/<project>/coverage.bin.gz`) into the terminal report, so after you move lines in a file the baseline's old line map shows up as uncovered lines that are blank or docblock in the file on disk. Clover from the same run is written by PHPUnit directly, skips the merge and reports the truth — when the two disagree, believe clover and reseed with `composer test:tia-seed`. It exits 2 on the known `widgets.create` permission-ordering failures, which is expected. Never delete the TIA directory by hand; `--fresh` rebuilds it.
+Pest TIA is on (`pest()->tia()->locally()`). `Pest\Support\Coverage::report()` merges the TIA baseline (`~/.pest/tia/<project>/coverage.bin.gz`) into the terminal report, so after you move lines in a file the baseline's old line map shows up as uncovered lines that are blank or docblock in the file on disk. Clover from the same run is written by PHPUnit directly, skips the merge and reports the truth — when the two disagree, believe clover and reseed with `composer test:tia-seed`. Never delete the TIA directory by hand; `--fresh` rebuilds it.

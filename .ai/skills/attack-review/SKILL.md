@@ -74,6 +74,4 @@ change bypasses that place, that is the finding.
 For each finding, write the failing test first. The nearest existing ones are
 `tests/Feature/CrossOrgLeakTest.php`, `tests/Feature/Ai/ToolAuthorizationTest.php`,
 `tests/Feature/Ai/ConfirmTokenTest.php`, `tests/Feature/Ai/InjectionTest.php`
-and `tests/Feature/Ai/McpServerTest.php`. The wiki page
-`wiki/domains/ai-owasp-agentic-mapping.md` maps each probe to the risk it
-answers and lists what every tool may touch.
+and `tests/Feature/Ai/McpServerTest.php`. Name the risk each probe answers in the test's description.

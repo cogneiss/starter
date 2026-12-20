@@ -212,15 +212,18 @@ credential resolves, never to a header or a route parameter.
   from being used anywhere but routes.
 - **Resource spine** — one adapter per user-facing model in
   `app/Resources/Definitions`, auto-discovered by `ResourceRegistry` (cached with
-  `php artisan resource:cache`). Six methods, no more: `key()` and `label()` name
-  the resource, `model()` and `dataClass()` say which Eloquent model and which
-  Data class it maps to, `policy()` points at its policy, and `url(Model)` builds
-  the link to a record from Wayfinder helpers. `url()` is the one that earns its
-  keep: it stops `switch (result.type)` branching from ever appearing on the
-  frontend. The `searchQuery()`, `visibleTo()`, `actions()` and API-exposure
-  methods the pattern usually carries are deliberately absent — they exist to
-  serve a search index, an assistant layer and a REST surface, none of which this
-  kit ships. The registry is the seam they would attach to.
+  `php artisan resource:cache`). `ResourceContract` has 13 methods, all required, none with a
+  default. `key()` and `label()` name the resource; `model()`, `dataClass()` and
+  `policy()` say which Eloquent model, Data class and policy it maps to
+  (`policy()` may return `null`); `url(Model)` builds the link to a record from
+  Wayfinder helpers, which stops `switch (result.type)` branching from appearing
+  on the frontend. `searchable()`, `sortable()`, `filters()` and `columns()`
+  declare what the list kit, search and CSV export may touch; `recordLabel()` and
+  `recordDescription()` (nullable) title a record in results; `scopedQuery()` is
+  the organization-narrowed base query, which the `ScopedToOrganization` trait
+  helps build. Search, the list kit, the read API and the AI tools all read from
+  this one adapter. `searchQuery()`, `visibleTo()` and `actions()` stay absent,
+  because nothing consumes them yet.
 - **Form requests** for every write, with a reusable `ValidEmail` rule.
 - **UUID primary keys** on users, hidden sensitive attributes, and typed
   `@property-read` docblocks on the model.
@@ -307,7 +310,7 @@ Each failure message names the exact command that fixes it.
 
 ### Testing
 
-- Pest 5 with about 2,018 tests covering every controller, action, rule, and middleware.
+- Pest 5 with more than 2,200 tests covering every controller, action, rule, and middleware.
 - Coverage gate at `--exactly=100.0` — not a minimum, an exact match, so dead
   code fails the build too.
 - Architecture presets (php, strict, laravel, security) catch `dd()` leftovers,
@@ -347,14 +350,14 @@ reports and never blocks.
 | Runs                          | What                                                                                      |
 | ----------------------------- | ----------------------------------------------------------------------------------------- |
 | Blocking, on every PR         | `composer test`, gitleaks, dependency audits, dead code, unused deps, knip, accessibility |
-| Scheduled, reports only       | Postgres nightly, mutation score weekly, TIA baseline, SBOM on release                    |
+| Scheduled, reports only       | SQLite nightly, mutation score weekly, TIA baseline, SBOM on release                    |
 | On a push to a branch in-repo | the autofix bot — formats and commits back, skipped on forks                              |
 
 The split is deliberate: **a gate that blocks a pull request must be fast,
 deterministic and about the diff; everything else runs on a schedule and
 reports.** Blocking gates people cannot predict get routed around — branch
 protection gets loosened, or the team learns which rerun makes red go away.
-Mutation testing, the Postgres run and the SBOM are scheduled for that reason,
+Mutation testing, the SQLite run and the SBOM are scheduled for that reason,
 not because they matter less.
 
 Never lower a threshold to make a gate pass. Baseline the finding with its
@@ -371,7 +374,7 @@ reason, or fix the code.
 - **Vite+** (Rolldown) for the frontend, with oxlint and oxfmt handling lint and
   format, Tailwind class sorting, and import sorting.
 - **React Compiler** enabled via Babel — no manual `useMemo` and `useCallback`.
-- `components.json` configured for the shadcn CLI (new-york style), so
+- `components.json` configured for the shadcn CLI (`base-nova` style), so
   `bunx shadcn@latest add ...` drops components straight into
   `resources/js/components/ui`.
 - **Laravel Boost** MCP server (including browser log capture at
@@ -495,11 +498,11 @@ rereads the code and rewrites the pages. No language model runs in CI: the
 pipeline produces the worklist, a developer's machine writes the prose, so there
 is no API key in the build and no per-push cost.
 
-**Three first-party skill packs.** `.ai/skills/resource-spine`,
-`.ai/skills/org-access` and `.ai/skills/testing-gates` are procedures — do X,
+**Twelve first-party skill packs.** The ones in `.ai/skills`, such as
+`resource-spine`, `org-access` and `testing-gates`, are procedures — do X,
 then Y, in this order — loaded only when the domain is entered, and published
 into `.claude/` and `.agents/` by the same
-`boost:install` run. They cover the three places an agent reliably gets this kit
+`boost:install` run. Three of them cover the places an agent reliably gets this kit
 wrong: skipping the resource generator, writing a query with no organization
 bound, and reaching for the wrong test command. The layering rule is in
 [`wiki/index.md`](wiki/index.md) — rules are normative and terse, skills are
@@ -560,9 +563,10 @@ audit and credit pipeline as every other agent. The field must be registered in
 flag must be on; otherwise the answer is a 404 and the button does not render.
 The admin announcement message is the first field wired.
 
-**MCP.** `app/Mcp` exposes the same three tools over the Model Context Protocol
-for a local client, delegating to the AI tools rather than reimplementing their
-checks. It ships disabled in `.mcp.json`.
+**MCP.** `app/Mcp` exposes four tools (`AppInfo`, `ListRecords`, `ShowRecord`, `ProposeChange`),
+two prompts (`InspectRecord`, `SummarizeResource`) and one resource
+(`ResourceCatalog`) over the Model Context Protocol for a local client. The
+tools delegate to the AI tools rather than reimplementing their checks. It ships disabled in `.mcp.json`.
 
 The long version, one page per piece, starts at
 [`wiki/domains/ai-layer-overview.md`](wiki/domains/ai-layer-overview.md).
@@ -578,9 +582,10 @@ and faked sleep in tests.
 
 ### Runtime
 
-SQLite, database sessions, database queue, database cache, and the log mailer
-out of the box — clone and run, no services to install. Swap any driver through
-`.env`. Inertia history encryption is one flag away
+PostgreSQL (`DB_CONNECTION=pgsql` in `.env.example`), database sessions, database
+queue, database cache, and the log mailer out of the box. SQLite stays a
+fallback for a machine with no Postgres: uncomment the SQLite pair in `.env`
+and lose only vector search. Swap any driver through `.env`. Inertia history encryption is one flag away
 (`INERTIA_ENCRYPT_HISTORY=true`).
 
 ### Commands
@@ -600,7 +605,7 @@ green:
 | `composer test:strict`   | PHPStan strict-rules, deprecation, ShipMonk and cognitive-complexity. |
 | `composer test:wiki`      | `php artisan wiki:lint` — the wiki rules, all five blocking.           |
 | `composer test:migrations` | `bin/check-migrations`: every migration up, down and up again on SQLite, PostgreSQL and MySQL. Skips MySQL when no server answers. |
-| `composer verify`         | `test`, `test:migrations`, `test:dead-code`, `test:deps`, `test:knip`, `test:wiki`, `test:audit` and the copy-paste report, in one run. |
+| `composer verify`         | `test`, `test:migrations`, `test:dead-code`, `test:deps`, `test:knip`, `test:js`, `test:wiki`, `test:audit` and the copy-paste report, in one run. |
 | `composer test:ai`        | Only the AI layer's tests and the architecture rules. The loop while editing `app/Ai`. |
 
 Scheduled — these report, they never block:
