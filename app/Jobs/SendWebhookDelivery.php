@@ -203,8 +203,15 @@ final class SendWebhookDelivery implements OrganizationAware, ShouldQueue
 
     private function scrub(Response $response, string $secret, string $signature): string
     {
+        $needles = [];
+
+        foreach ([$signature, mb_substr($signature, 3), $secret] as $value) {
+            $needles[] = $value;
+            $needles[] = str_replace('/', '\\/', $value);
+        }
+
         return mb_substr(
-            str_replace([$secret, $signature], '[redacted]', $response->body()),
+            str_replace($needles, '[redacted]', $response->body()),
             0,
             500,
         );

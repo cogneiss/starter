@@ -31,8 +31,10 @@ return [
     /**
      * Reject passwords found in known breaches (Have I Been Pwned range API,
      * k-anonymity: only a 5-character hash prefix is sent). The threshold is
-     * how many times a password may appear before it is refused.
+     * how many times a password may appear before it is refused. The timeout
+     * caps how long a slow HIBP can hold a request.
      */
-    'password_uncompromised' => env('PASSWORD_UNCOMPROMISED', true) !== false,
+    'password_uncompromised' => filter_var(env('PASSWORD_UNCOMPROMISED', true), FILTER_VALIDATE_BOOL),
+    'password_uncompromised_timeout' => (int) env('PASSWORD_UNCOMPROMISED_TIMEOUT', 3),
     'password_uncompromised_threshold' => (int) env('PASSWORD_UNCOMPROMISED_THRESHOLD', 0),
 ];

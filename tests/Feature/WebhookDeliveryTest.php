@@ -222,6 +222,38 @@ it('scrubs the secret and the signature from the stored response snippet', funct
         ->and(preg_match('/v1,[A-Za-z0-9+\/]{43}=/', $snippet))->toBe(0);
 });
 
+it('scrubs JSON-escaped forms of the signature and secret from the snippet', function (): void {
+    $sawSlash = false;
+
+    // A signature is base64 and holds a "/" about half the time; a receiver
+    // that JSON-echoes the header escapes it as "\/".
+    for ($attempt = 0; $attempt < 30 && ! $sawSlash; $attempt++) {
+        $delivery = WebhookDelivery::factory()->create([
+            'organization_id' => $this->organization->id,
+            'webhook_endpoint_id' => $this->endpoint->id,
+        ]);
+
+        $signature = '';
+        Http::fake(function ($request) use (&$signature) {
+            $signature = $request->header('webhook-signature')[0];
+
+            return Http::response(json_encode(['sig' => $signature, 'secret' => 'whsec_delivery_secret']));
+        });
+
+        dispatch(new SendWebhookDelivery($delivery->id, $this->organization->id));
+
+        $sawSlash = str_contains($signature, '/');
+        $snippet = (string) $delivery->refresh()->response_snippet;
+        $bare = mb_substr($signature, 3);
+
+        expect($snippet)->not->toContain($bare)
+            ->and($snippet)->not->toContain(str_replace('/', '\\/', $bare))
+            ->and($snippet)->not->toContain('whsec_delivery_secret');
+    }
+
+    expect($sawSlash)->toBeTrue();
+});
+
 it('records a connection failure with no status code and retries', function (): void {
     Queue::fake();
     Http::fake(function (): void {

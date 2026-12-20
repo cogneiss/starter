@@ -34,11 +34,15 @@ use App\Support\Reporting\SentryErrorReporter;
 use App\Support\Scanners\NullScanner;
 use App\Webhooks\NativeHostnameResolver;
 use App\Webhooks\ResolvesHostnames;
+use Illuminate\Contracts\Foundation\Application;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
+use Illuminate\Http\Client\Factory as HttpFactory;
 use Illuminate\Notifications\ChannelManager;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
@@ -159,11 +163,21 @@ final class AppServiceProvider extends ServiceProvider
      * rule is built, not at boot.
      *
      * Known limit: Laravel's rule passes when HIBP is unreachable, so an
-     * outage turns the check off rather than blocking sign-up. Only the first
+     * outage turns the check off rather than blocking sign-up. A slow HIBP
+     * delays the request up to `security.password_uncompromised_timeout`
+     * seconds and then lets the password through. Only the first
      * five characters of the SHA-1 hash leave the machine (k-anonymity).
      */
     private function configurePasswordDefaults(): void
     {
+        $this->app->extend(
+            UncompromisedVerifier::class,
+            fn (UncompromisedVerifier $verifier, Application $app): NotPwnedVerifier => new NotPwnedVerifier(
+                $app->make(HttpFactory::class),
+                config()->integer('security.password_uncompromised_timeout'),
+            ),
+        );
+
         Password::defaults(function (): Password {
             $rule = Password::min(8);
 

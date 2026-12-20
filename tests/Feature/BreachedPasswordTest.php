@@ -3,8 +3,10 @@
 declare(strict_types=1);
 
 use App\Models\User;
+use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password;
 
 beforeEach(function (): void {
@@ -90,3 +92,38 @@ it('keeps the minimum length of eight', function (): void {
 
     expect(Validator::make(['password' => 'short'], ['password' => Password::defaults()])->passes())->toBeFalse();
 });
+
+it('bounds the HIBP request with the configured timeout', function (): void {
+    config(['security.password_uncompromised_timeout' => 2]);
+    app()->forgetInstance(UncompromisedVerifier::class);
+
+    $timeout = new ReflectionProperty(NotPwnedVerifier::class, 'timeout');
+
+    expect(resolve(UncompromisedVerifier::class))->toBeInstanceOf(NotPwnedVerifier::class)
+        ->and($timeout->getValue(resolve(UncompromisedVerifier::class)))->toBe(2);
+});
+
+it('defaults the HIBP timeout to three seconds', function (): void {
+    expect(config('security.password_uncompromised_timeout'))->toBe(3);
+});
+
+it('parses the PASSWORD_UNCOMPROMISED flag as a boolean', function (string $raw, bool $expected): void {
+    putenv('PASSWORD_UNCOMPROMISED='.$raw);
+    $_ENV['PASSWORD_UNCOMPROMISED'] = $raw;
+    $_SERVER['PASSWORD_UNCOMPROMISED'] = $raw;
+
+    try {
+        expect((require base_path('config/security.php'))['password_uncompromised'])->toBe($expected);
+    } finally {
+        putenv('PASSWORD_UNCOMPROMISED=false');
+        $_ENV['PASSWORD_UNCOMPROMISED'] = 'false';
+        $_SERVER['PASSWORD_UNCOMPROMISED'] = 'false';
+    }
+})->with([
+    'true' => ['true', true],
+    '1' => ['1', true],
+    'false' => ['false', false],
+    '0' => ['0', false],
+    'off' => ['off', false],
+    'empty' => ['', false],
+]);
