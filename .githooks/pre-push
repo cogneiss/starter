@@ -63,7 +63,9 @@ fi
 
 rm -f "$stamp"
 
-composer verify || exit 1
+# The suite at 100% coverage runs about 8 minutes, past composer's 300s default
+# process timeout, which would kill it mid-run.
+COMPOSER_PROCESS_TIMEOUT=0 composer verify || exit 1
 
 if [ -z "$(git status --porcelain)" ]; then
     git rev-parse 'HEAD^{tree}' > "$stamp"

@@ -13,7 +13,7 @@ code_refs:
     - .github/workflows/auditor.yml
     - .github/pull_request_template.md
     - bin/prove-contract-hook.sh
-updated: 2026-11-22
+updated: 2026-12-20
 ---
 
 # Decision log, CI and quality gates
@@ -58,8 +58,10 @@ narrower form. The commit gate and the push gate now have different jobs.
   phpstan and `tsc` over the whole project when PHP or TypeScript is staged, and
   runs Pest only on the staged test files and the mirrored test of each staged
   source file. Measured: clean commit 8s, docs-only commit 1s.
-- **Push: complete.** `.githooks/pre-push` still runs all of `composer verify`.
-  Measured: full push 113s. A green run on a clean tree stamps the tree hash in
+- **Push: complete.** `.githooks/pre-push` still runs all of `composer verify`,
+  with `COMPOSER_PROCESS_TIMEOUT=0`: the coverage suite alone took 478s on
+  2026-12-20, past composer's 300s default, which killed it mid-run. Measured
+  on 2026-11-22: full push 113s. A green run on a clean tree stamps the tree hash in
   `verified-tree` inside the git directory, and a later push of the same tree
   skips the run: skip push 1s. A tree that differs only in `todo/*.status.json` also skips; see [[operations/contributing]].
 
