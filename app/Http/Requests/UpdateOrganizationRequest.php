@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\Organization;
+use App\Rules\NotReservedSlug;
 use App\Support\OrganizationContext;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,7 @@ final class UpdateOrganizationRequest extends FormRequest
                 'lowercase',
                 'max:255',
                 'regex:/^[a-z0-9]+(-[a-z0-9]+)*$/',
+                resolve(NotReservedSlug::class),
                 Rule::unique(Organization::class)->ignore($organization->id),
             ],
 

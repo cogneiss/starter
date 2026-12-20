@@ -173,4 +173,8 @@ return [
         'confirm' => 'Remove',
         'cancel' => 'Cancel',
     ],
+
+    'reserved_slug' => [
+        'message' => 'This name is reserved. Choose another one.',
+    ],
 ];

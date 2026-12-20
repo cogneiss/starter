@@ -7,6 +7,7 @@ namespace App\Auth\Resolvers;
 use App\Auth\Contracts\OrganizationResolver;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\ReservedSlugs;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 
@@ -25,8 +26,14 @@ final readonly class SubdomainOrganizationResolver implements OrganizationResolv
             return null;
         }
 
+        $label = Str::before($host, '.');
+
+        if (resolve(ReservedSlugs::class)->has($label)) {
+            return null;
+        }
+
         $organization = Organization::query()
-            ->where('slug', Str::before($host, '.'))
+            ->where('slug', $label)
             ->first();
 
         if (! $organization instanceof Organization) {

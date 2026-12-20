@@ -119,6 +119,13 @@ and revoked on `organization-invitation.destroy`
 `organization-invitation-acceptance.update`, which runs
 `AcceptOrganizationInvitation`.
 
+A slug cannot be a name the application already uses. The `reserved_slugs` key
+of `config/organizations.php` holds the host labels, and the first path segment
+of every registered route is reserved on top of that, so a new route reserves
+its own name. Renaming to a reserved slug is refused with a validation error,
+`CreateOrganization` skips reserved slugs when it generates one, and the
+subdomain resolver never resolves a reserved label.
+
 ### Pages
 
 A public landing page at `/`, a features page for every section of this file at

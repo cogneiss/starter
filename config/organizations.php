@@ -30,4 +30,20 @@ return [
 
     'resolver' => env('ORGANIZATIONS_RESOLVER', 'session'),
 
+    /*
+    |--------------------------------------------------------------------------
+    | Reserved Slugs
+    |--------------------------------------------------------------------------
+    |
+    | Host labels and names an organization slug may never take, on top of
+    | every first path segment of a registered route. A reserved slug is
+    | refused on rename and skipped when one is generated on create.
+    |
+    */
+
+    'reserved_slugs' => [
+        'www', 'api', 'admin', 'app', 'mail', 'mcp', 'docs', 'status', 'static',
+        'assets', 'cdn', 'help', 'support', 'billing', 'login', 'register', 'settings',
+    ],
+
 ];

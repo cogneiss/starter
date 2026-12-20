@@ -171,4 +171,8 @@ return [
         'confirm' => 'Verwijderen',
         'cancel' => 'Annuleren',
     ],
+
+    'reserved_slug' => [
+        'message' => 'Deze naam is gereserveerd. Kies een andere naam.',
+    ],
 ];

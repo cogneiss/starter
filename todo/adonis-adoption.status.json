@@ -24,7 +24,7 @@
             "name": "A1 reserved organization slugs",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Rules/NotReservedSlugTest.php tests/Feature/ReservedSlugTest.php --compact --no-coverage"
         },
         {

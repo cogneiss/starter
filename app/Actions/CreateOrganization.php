@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use App\Support\ReservedSlugs;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 
@@ -18,6 +19,7 @@ final readonly class CreateOrganization
     public function __construct(
         private SeedOrganizationRoles $roles,
         private OrganizationContext $context,
+        private ReservedSlugs $reserved,
     ) {}
 
     /**
@@ -66,7 +68,7 @@ final readonly class CreateOrganization
 
         $slug = $base;
 
-        while (Organization::query()->withTrashed()->where('slug', $slug)->exists()) {
+        while ($this->reserved->has($slug) || Organization::query()->withTrashed()->where('slug', $slug)->exists()) {
             $slug = $base.'-'.Str::lower(Str::random(6));
         }
 
