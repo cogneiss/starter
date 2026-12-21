@@ -53,7 +53,6 @@ double the component layer to maintain.
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Host classifier (apex vs organization root) | Only makes sense with subdomains, add it with the subdomain resolver                        |
 | Custom domains with on-demand TLS           | Depends entirely on the deploy target                                                        |
-| Self-serve role builder UI                  | Most products need three fixed roles; `PermissionCatalog` is the data such a UI would render |
 | Plan catalog and seat quotas                | Billing-shaped                                                                               |
 | SAML / OIDC drivers                         | Heavy dependencies and per-provider debugging; a new login flow follows the rules on `SocialAuthController` |
 | Access requests, cross-organization invites | Marketplace-shaped rather than universal                                                     |

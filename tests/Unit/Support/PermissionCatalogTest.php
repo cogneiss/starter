@@ -10,7 +10,7 @@ it('names every permission as resource dot verb and describes it', function (): 
 
     foreach (PermissionCatalog::all() as $definition) {
         expect($definition)->toBeInstanceOf(PermissionDefinition::class)
-            ->and($definition->name)->toMatch('/^[a-z]+(\.[a-z]+)+$/')
+            ->and($definition->name)->toMatch('/^[a-z]+(\.[a-z]+(_[a-z]+)*)+$/')
             ->and($definition->group)->not->toBe('')
             ->and($definition->label)->not->toBe('')
             ->and($definition->description)->not->toBe('');

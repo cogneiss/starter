@@ -10,6 +10,7 @@ use App\Models\ApiIdempotencyKey;
 use App\Models\ApiToken;
 use App\Models\Organization;
 use App\Models\OrganizationExport;
+use App\Models\Role;
 use App\Models\TempUpload;
 use App\Models\User;
 use App\Models\WebhookEndpoint;
@@ -386,4 +387,20 @@ it('writes no credential column into the memberships file', function (): void {
     expect(array_keys($line))->toEqualCanonicalizing(['id', 'organization_id', 'user_id', 'status', 'joined_at', 'created_at', 'updated_at', 'user_name', 'user_email', 'roles'])
         ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain('remember-canary')
         ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain($passwordHash);
+});
+
+it('exports a custom role with its permissions', function (): void {
+    $role = Role::query()->create([
+        'organization_id' => $this->organization->id,
+        'name' => 'Billing manager',
+        'guard_name' => config()->string('auth.defaults.guard'),
+        'protected' => false,
+    ]);
+    $role->syncPermissions(['members.view', 'audit.view']);
+
+    $zip = exportZip(buildExport($this->organization, $this->owner));
+    $roles = collect(explode("\n", mb_trim((string) $zip->getFromName('roles.jsonl'))))
+        ->map(fn (string $line): array => json_decode($line, true, flags: JSON_THROW_ON_ERROR));
+
+    expect($roles->firstWhere('name', 'Billing manager')['permissions'])->toEqualCanonicalizing(['members.view', 'audit.view']);
 });

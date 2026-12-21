@@ -22,6 +22,9 @@ final readonly class AssertNotLastActiveOwner
      * The organization row is locked first, so call this inside the same
      * transaction as the change it guards: a second owner leaving at the same
      * time waits for the first to commit and then counts one owner, not two.
+     *
+     * Known limit: owner is an identity (the protected role row), not a
+     * grantable permission, so this guard stays a role check by design.
      */
     public function handle(OrganizationMembership $membership): void
     {

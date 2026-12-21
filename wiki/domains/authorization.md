@@ -12,6 +12,13 @@ code_refs:
     - app/Models/Role.php
     - app/Models/RoleTemplate.php
     - app/Actions/SyncPermissions.php
+    - app/Actions/CreateOrganizationRole.php
+    - app/Actions/UpdateOrganizationRole.php
+    - app/Actions/DeleteOrganizationRole.php
+    - app/Http/Controllers/OrganizationRoleController.php
+    - app/Support/OrganizationRoleRules.php
+    - app/Actions/UpdateOrganizationMembershipRole.php
+    - tests/Unit/Conventions/NoRoleNameChecksTest.php
     - app/Console/Commands/SyncPermissionsCommand.php
     - config/permission.php
     - app/Policies/ActivityPolicy.php
@@ -151,5 +158,35 @@ That is also why `Role` has no factory and is exempted in
 `config/conventions.php` with a reason: the seeder writes it, not a factory
 ([[architecture/convention-guards]]).
 
-A self-serve role builder UI was left out; `PermissionCatalog` is the data such a
-UI would render ([[decisions/not-included]]).
+## Custom roles
+
+An organization builds its own roles on the settings roles screen
+(`app/Http/Controllers/OrganizationRoleController.php`, routes
+`organization-role.*` in `routes/web.php`). Three actions do the writing:
+`app/Actions/CreateOrganizationRole.php`, `app/Actions/UpdateOrganizationRole.php`
+and `app/Actions/DeleteOrganizationRole.php`, each writing an audit entry with the
+permission diff.
+
+- **No escalation.** An editor grants only permissions they hold themselves,
+  checked in `app/Support/OrganizationRoleRules.php`. On an update only the
+  permissions the role does not hold yet count as granted, so a permission the
+  editor lacks can stay but not be added. `roles.manage` and
+  `ai.proposals.view_any` follow the same rule as any other.
+- **Protected roles are read-only.** `app/Policies/RolePolicy.php` refuses
+  `update` and `delete` on a protected role; the screen shows its permissions.
+- **Rename rewrites invitations.** Pending invitations carry the role by name, so
+  `UpdateOrganizationRole` rewrites them in the same transaction.
+- **Delete is refused while in use.** A member holding the role or a pending
+  invitation naming it gives a 422. The delete locks the role row and
+  `app/Actions/UpdateOrganizationMembershipRole.php` takes a shared lock on it, so
+  the two cannot both pass their checks.
+- **Names** are unique per organization, compared case-insensitively. A role of
+  another organization is a 404.
+- **Checks use permissions, not names.** The AI proposal inbox asks
+  `ai.proposals.view_any` (`app/Policies/AiConfirmTokenPolicy.php`).
+  `tests/Unit/Conventions/NoRoleNameChecksTest.php` fails on a role-name literal
+  in a role check; the two owner-identity checks compare against the protected
+  owner role row and stay.
+
+`PermissionCatalog` is the data the permission checklist renders
+(`app/Data/PermissionGroupData.php`).

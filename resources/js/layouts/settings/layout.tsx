@@ -14,6 +14,7 @@ import { edit as editOrganization } from '@/routes/organization';
 import { index as organizationDomains } from '@/routes/organization-domain';
 import { index as organizationExports } from '@/routes/organization-export';
 import { edit as editMembers } from '@/routes/organization-member';
+import { index as organizationRoles } from '@/routes/organization-role';
 import { edit as editOrganizationSecurity } from '@/routes/organization-security';
 import { show as showPasskeys } from '@/routes/passkey';
 import { edit as editPassword } from '@/routes/password';
@@ -73,6 +74,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Members',
         href: editMembers(),
+        icon: null,
+    },
+    {
+        title: 'Roles',
+        href: organizationRoles(),
         icon: null,
     },
     {
