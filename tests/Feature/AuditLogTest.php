@@ -5,9 +5,12 @@ declare(strict_types=1);
 use App\Concerns\BelongsToOrganization;
 use App\Listeners\RecordModelActivity;
 use App\Models\Activity;
+use App\Models\ApiIdempotencyKey;
 use App\Models\ApiToken;
+use App\Models\Media;
 use App\Models\Organization;
 use App\Models\SavedSearch;
+use App\Models\Subscription;
 use App\Models\User;
 use App\Resources\Definitions\AuditLogResource;
 use App\Support\OrganizationContext;
@@ -70,9 +73,14 @@ it('cannot read another organization’s entries at the query level', function (
 it('audits exactly the BelongsToOrganization models, discovered by reflection', function (): void {
     $reflected = collect(classesIn(app_path('Models'), 'App\Models'))
         ->filter(fn (string $class): bool => in_array(BelongsToOrganization::class, class_uses_recursive($class), true))
-        // The one reasoned exclusion: the activity model itself. Auditing the
-        // audit table would write an entry about writing an entry, forever.
-        ->reject(fn (string $class): bool => $class === Activity::class)
+        // The reasoned exclusions. Activity: auditing the audit table would write
+        // an entry about writing an entry, forever. ApiIdempotencyKey: a replay
+        // cache swept on a schedule, whose requests the request log already
+        // records. Media and Subscription: bigint keys, while activity_log
+        // subject_id is a uuid morph, so a row of either cannot be a subject.
+        // Known limit: neither is audited as a row; widening subject_id to a
+        // string is the upgrade path that lets both join audit.models.
+        ->reject(fn (string $class): bool => in_array($class, [Activity::class, ApiIdempotencyKey::class, Media::class, Subscription::class], true))
         ->values()
         ->all();
 

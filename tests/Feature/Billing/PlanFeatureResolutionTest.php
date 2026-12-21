@@ -18,7 +18,7 @@ beforeEach(function (): void {
     $this->organization = Organization::factory()->create(['personal' => false]);
 });
 
-function subscribe(Organization $organization, string $price, string $state = 'active'): void
+function subscribeToPrice(Organization $organization, string $price, string $state = 'active'): void
 {
     $factory = Subscription::factory()->withPrice($price);
     $factory = match ($state) {
@@ -37,7 +37,7 @@ it('puts an organization with no subscription on the default plan', function ():
 });
 
 it('maps a live subscription price to its plan', function (): void {
-    subscribe($this->organization, 'price_pro_y');
+    subscribeToPrice($this->organization, 'price_pro_y');
 
     expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('pro')
         ->and(KnownFeatures::AiAssistEnabled->enabledFor($this->organization))->toBeTrue()
@@ -46,20 +46,20 @@ it('maps a live subscription price to its plan', function (): void {
 });
 
 it('keeps a past due subscription on its plan', function (): void {
-    subscribe($this->organization, 'price_pro_m', 'past_due');
+    subscribeToPrice($this->organization, 'price_pro_m', 'past_due');
 
     expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('pro');
 });
 
 it('drops an ended subscription back to the default plan', function (): void {
-    subscribe($this->organization, 'price_pro_m', 'canceled');
+    subscribeToPrice($this->organization, 'price_pro_m', 'canceled');
 
     expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('free');
 });
 
 it('falls back to the default plan and warns for an unknown price', function (): void {
     Log::spy();
-    subscribe($this->organization, 'price_unknown');
+    subscribeToPrice($this->organization, 'price_unknown');
 
     expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('free');
 
@@ -73,7 +73,7 @@ it('falls back to the default plan when the subscription has no price', function
 });
 
 it('lets a live override beat the plan', function (): void {
-    subscribe($this->organization, 'price_pro_m');
+    subscribeToPrice($this->organization, 'price_pro_m');
     FeatureOverride::factory()->create([
         'organization_id' => $this->organization->id,
         'feature' => KnownFeatures::AiAssistEnabled->value,
@@ -86,13 +86,13 @@ it('lets a live override beat the plan', function (): void {
 it('lets an explicit plan value beat the config default', function (): void {
     config()->set('features.defaults.social-login-enabled', true);
     config()->set('billing.plans.pro.features', ['social-login-enabled' => false]);
-    subscribe($this->organization, 'price_pro_m');
+    subscribeToPrice($this->organization, 'price_pro_m');
 
     expect(KnownFeatures::SocialLoginEnabled->enabledFor($this->organization))->toBeFalse();
 });
 
 it('caches the plan for sixty seconds under the organization key', function (): void {
-    subscribe($this->organization, 'price_pro_m');
+    subscribeToPrice($this->organization, 'price_pro_m');
     resolve(CurrentPlan::class)->for($this->organization);
 
     expect(Cache::get($this->organization->cacheKey('plan')))->toBe('pro');
@@ -108,7 +108,7 @@ it('caches the plan for sixty seconds under the organization key', function (): 
 
 it('exempts personal organizations from plans', function (): void {
     $personal = Organization::factory()->create(['personal' => true]);
-    subscribe($personal, 'price_pro_m');
+    subscribeToPrice($personal, 'price_pro_m');
 
     expect(resolve(CurrentPlan::class)->for($personal)->key)->toBe('free');
 
@@ -119,7 +119,7 @@ it('exempts personal organizations from plans', function (): void {
 
 it('ignores subscriptions while billing is disabled', function (): void {
     config()->set('billing.enabled', false);
-    subscribe($this->organization, 'price_pro_m');
+    subscribeToPrice($this->organization, 'price_pro_m');
 
     expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('free')
         ->and(Feature::for($this->organization)->value(KnownFeatures::API_RATE_TIER))->toBe('standard');

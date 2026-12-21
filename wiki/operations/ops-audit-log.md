@@ -68,6 +68,13 @@ themselves audited.
 `Announcement` is in `extra`: a null organization means a global banner, so the
 model is deliberately unscoped, yet writing one is still an auditable act.
 
+Four scoped models are left out of `models` on purpose, and
+`tests/Feature/AuditLogTest.php` names them: `Activity` (auditing the log would
+write entries forever), `ApiIdempotencyKey` (a replay cache swept on a schedule;
+the request log records the requests), and `Media` and `Subscription`, whose keys
+are bigint while `activity_log.subject_id` is a uuid morph, so neither can be an
+entry's subject. Widening that column to a string would let both join the list.
+
 ## Retention
 
 `php artisan audit:prune` deletes entries older than
