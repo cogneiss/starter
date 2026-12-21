@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Actions\DiscoverJoinableOrganizations;
 use App\Actions\ResolveHelpTopic;
 use App\Actions\VisibleAnnouncements;
 use App\Data\AnnouncementData;
@@ -87,6 +88,7 @@ final class HandleInertiaRequests extends Middleware
             ],
             'organization' => $organization instanceof Organization ? OrganizationData::fromModel($organization) : null,
             'organizations' => $user instanceof User ? $this->organizationsFor($user) : [],
+            'joinableOrganizations' => $user instanceof User && resolve(DiscoverJoinableOrganizations::class)->handle($user)->isNotEmpty(),
             'impersonating' => $this->impersonating(),
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)

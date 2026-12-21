@@ -116,6 +116,20 @@ lives inside it.
   them later. A suspended member keeps their data and loses their access.
 - **Organization settings** — name, and a switch that requires two-factor
   authentication from every member.
+- **Join by email domain** — an organization that verified an email domain can
+  let people with a verified address on it join straight away or ask for access.
+  `DiscoverJoinableOrganizations` decides who sees which organization, and
+  `ResolveDomainJoinRole` picks the role they get.
+  `organization-join.index` lists the organizations open to the signed-in person,
+  `organization-join.store` runs `JoinOrganizationByDomain` (auto) or
+  `RequestOrganizationAccess` (request), and `organization-join.destroy` runs
+  `WithdrawAccessRequest`. Approvers with `members.invite` decide on
+  `organization-access-request.index` and `organization-access-request.update`
+  (`DecideAccessRequest`). A domain manager sets the mode and role through
+  `organization-domain.update` (`UpdateOrganizationDomainJoin`); the default role
+  is `config/organizations.php`. Joining always goes through
+  `AddOrganizationMember`, so seat limits apply, and a verified domain never lets
+  anyone register in `invite_only` or `waitlist` mode.
 - **Impersonation** — a super admin can sign in as a user to reproduce a
   support issue. Every session is written to an audit log, and destructive
   actions are blocked while impersonating. `user-impersonation.store` runs

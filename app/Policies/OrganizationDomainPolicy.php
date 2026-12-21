@@ -31,6 +31,11 @@ final readonly class OrganizationDomainPolicy
         return $this->context->id() === $domain->organization_id && $user->can('domains.manage');
     }
 
+    public function update(User $user, OrganizationDomain $domain): bool
+    {
+        return $this->context->id() === $domain->organization_id && $user->can('domains.manage');
+    }
+
     public function delete(User $user, OrganizationDomain $domain): bool
     {
         return $this->context->id() === $domain->organization_id && $user->can('domains.manage');

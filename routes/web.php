@@ -31,9 +31,11 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
+use App\Http\Controllers\JoinableOrganizationController;
 use App\Http\Controllers\NotificationBulkController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
+use App\Http\Controllers\OrganizationAccessRequestController;
 use App\Http\Controllers\OrganizationAiUsageController;
 use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
@@ -187,6 +189,17 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
     Route::post('organizations', [OrganizationController::class, 'store'])
         ->name('organization.store');
 
+    // Domain join... a person with a verified email on a claimed domain joins or asks
+    // to join. Outside the organization group: they may have nothing bound yet.
+    Route::get('organizations/join', [JoinableOrganizationController::class, 'index'])
+        ->name('organization-join.index');
+    Route::post('organizations/join', [JoinableOrganizationController::class, 'store'])
+        ->middleware('throttle:10,1')
+        ->name('organization-join.store');
+    Route::delete('organizations/join/{accessRequest}', [JoinableOrganizationController::class, 'destroy'])
+        ->whereUuid('accessRequest')
+        ->name('organization-join.destroy');
+
     // Archived organizations... listed and restored by their owners, so these sit outside the
     // organization group: the person may have nothing bound at all.
     Route::get('settings/organizations/archived', [ArchivedOrganizationController::class, 'index'])
@@ -236,8 +249,18 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-domain.store');
         Route::post('settings/domains/{domain}/verify', OrganizationDomainVerifyController::class)
             ->name('organization-domain.verify');
+        Route::patch('settings/domains/{domain}', [OrganizationDomainController::class, 'update'])
+            ->name('organization-domain.update');
         Route::delete('settings/domains/{domain}', [OrganizationDomainController::class, 'destroy'])
             ->name('organization-domain.destroy');
+
+        // Access requests... approvers decide asks to join by email domain; a
+        // foreign id is a 404 because the lookup runs inside the organization scope.
+        Route::get('settings/access-requests', [OrganizationAccessRequestController::class, 'index'])
+            ->name('organization-access-request.index');
+        Route::patch('settings/access-requests/{accessRequest}', [OrganizationAccessRequestController::class, 'update'])
+            ->whereUuid('accessRequest')
+            ->name('organization-access-request.update');
 
         // Roles... an organization builds its own; the lookup runs inside the
         // organization, so a foreign id is a 404.

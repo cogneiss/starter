@@ -1,3 +1,12 @@
+export type AccessRequest = {
+id: string,
+name: string,
+email: string,
+status: AccessRequestStatus,
+createdAt: string,
+decidedAt: string | null,
+};
+export type AccessRequestStatus = 'pending' | 'approved' | 'rejected' | 'withdrawn';
 export type Activity = {
 id: string,
 description: string,
@@ -158,6 +167,13 @@ export type InviteMember = {
 email: string,
 role: string,
 };
+export type JoinableOrganization = {
+domainId: string,
+name: string,
+logoUrl: string | null,
+joinMode: DomainJoinMode,
+pendingRequestId: string | null,
+};
 export type KnownFeatures = 'ai-assist-enabled' | 'ai-briefing-enabled' | 'impersonation-enabled' | 'social-login-enabled';
 export type LoginHistoryEntry = {
 id: string,
@@ -185,6 +201,8 @@ lastCheckedAt: string | null,
 recordName: string,
 recordValue: string,
 cnameTarget: string | null,
+joinMode: DomainJoinMode | null,
+joinRole: string | null,
 createdAt: string,
 };
 export type OrganizationExport = {

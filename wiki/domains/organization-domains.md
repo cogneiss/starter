@@ -15,6 +15,7 @@ code_refs:
     - app/Support/HostClassifier.php
     - app/Actions/VerifyOrganizationDomain.php
     - app/Actions/RemoveOrganizationDomain.php
+    - app/Actions/UpdateOrganizationDomainJoin.php
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Console/Commands/RecheckDomainsCommand.php
     - app/Notifications/OrganizationDomainVerificationLost.php
@@ -22,6 +23,7 @@ code_refs:
     - app/Http/Controllers/OrganizationDomainController.php
     - app/Http/Controllers/OrganizationDomainVerifyController.php
     - app/Http/Requests/StoreOrganizationDomainRequest.php
+    - app/Http/Requests/UpdateOrganizationDomainRequest.php
     - app/Data/OrganizationDomainData.php
     - config/domains.php
 updated: 2026-12-26
@@ -90,3 +92,11 @@ update entries drop `verification_token` (listed in `audit.redact`), so the toke
 never reaches the audit table. Access is the `domains.manage` permission plus the
 bound organization (`OrganizationDomainPolicy`); another organization's id is a
 404 because the lookup runs inside the organization scope.
+
+## Join settings
+
+A verified email domain also carries `join_mode` and `join_role`, edited through
+`organization-domain.update` (`UpdateOrganizationDomainJoin`, gated by
+`domains.manage`). Only an email domain can join people, and the role must exist in
+the organization and not be protected. What those fields do is in
+`wiki/domains/organization-domain-join.md`.

@@ -121,3 +121,7 @@ single source of truth and the two-gate model is unchanged
 Proof: `tests/Feature/OrganizationLeaveTest.php`,
 `OrganizationOwnershipTransferTest.php` and, for account deletion,
 `GdprDeleteTest.php`. See also [[features/organizations]].
+
+A person can also join through a verified email domain, directly or after an approver
+says yes; both paths end in `AddOrganizationMember`. See
+`wiki/domains/organization-domain-join.md`.

@@ -27,6 +27,7 @@ declare module '@inertiajs/core' {
             auth: Auth;
             organization: Organization | null;
             organizations: Organization[];
+            joinableOrganizations: boolean;
             impersonating: Impersonator | null;
             announcements: AnnouncementBanner[];
             aiAssist: boolean;

@@ -1,0 +1,58 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions;
+
+use App\Domains\NormalizeDomain;
+use App\Enums\DomainPurpose;
+use App\Models\OrganizationDomain;
+use App\Models\OrganizationMembership;
+use App\Models\User;
+use App\Support\RowSecurity;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Support\Str;
+
+final readonly class DiscoverJoinableOrganizations
+{
+    public function __construct(private NormalizeDomain $normalize) {}
+
+    /**
+     * The verified email domains that let this person join an organization.
+     * Only a verified address counts, and only an exact match: a subdomain of
+     * the claimed name is a different name. Anyone who already has a membership
+     * row, suspended included, is left out, so a domain join can never
+     * reactivate a suspension. The lookup crosses organizations on purpose, so
+     * it runs past the scope and the row-level policy.
+     *
+     * @return Collection<int, OrganizationDomain>
+     */
+    public function handle(User $user): Collection
+    {
+        $domain = $this->emailDomain($user);
+
+        if ($domain === null) {
+            return new Collection;
+        }
+
+        // Cross-organization on purpose: the person has no organization bound yet.
+        return RowSecurity::bypass(fn (): Collection => OrganizationDomain::withoutOrganizationScope()
+            ->where('domain', $domain)
+            ->where('purpose', DomainPurpose::Email)
+            ->whereNotNull('verified_at')
+            ->whereNotNull('join_mode')
+            ->whereHas('organization')
+            ->whereNotIn('organization_id', OrganizationMembership::query()->where('user_id', $user->id)->select('organization_id'))
+            ->with('organization')
+            ->get());
+    }
+
+    private function emailDomain(User $user): ?string
+    {
+        if ($user->email_verified_at === null) {
+            return null;
+        }
+
+        return $this->normalize->handle(Str::afterLast($user->email, '@'));
+    }
+}
