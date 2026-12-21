@@ -28,7 +28,8 @@ key; each entry has `name`, `stripe_prices` (monthly and yearly ids from env),
 
 Each plan also has `ai_credit_micros`, the AI credit a paid period grants by
 interval; `app/Actions/GrantPlanCredits.php` grants it when a
-`subscription_create` or `subscription_cycle` invoice is paid, with the invoice id as
+`subscription_create` or `subscription_cycle` invoice is paid, or a
+`subscription_update` invoice with a positive non-proration line (a plan or interval switch), with the invoice id as
 the ledger reference. `credit_packs` lists one-off top-ups, read by
 `app/Billing/CreditPackCatalog.php`; a pack without a Stripe price is hidden. Credit
 never expires, and a pack does not lift the monthly AI budget cap.

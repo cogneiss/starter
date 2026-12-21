@@ -4,11 +4,13 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Billing\CurrentPlan;
 use App\Enums\AiAuditStatus;
 use App\Enums\AiReservationStatus;
 use App\Models\AiAuditLog;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\AiCreditReservation;
+use App\Models\Organization;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
@@ -31,7 +33,7 @@ final class AiQuota
      * together must fit the budget, and, when the balance is enforced, the
      * credit balance must cover the holds and the estimate.
      */
-    public function exceededReason(User $user, int $estimateMicros = 0): ?string
+    public function exceededReason(User $user, Organization $organization, int $estimateMicros = 0): ?string
     {
         $userLimit = config()->integer('ai.quotas.user_requests_per_hour');
 
@@ -54,7 +56,7 @@ final class AiQuota
             return 'This organization has spent its AI budget for the month.';
         }
 
-        if ($this->enforcesBalance() && AiCreditLedgerEntry::balanceMicros() - $held - $estimateMicros < 0) {
+        if ($this->enforcesBalance($organization) && AiCreditLedgerEntry::balanceMicros() - $held - $estimateMicros < 0) {
             return Lang::string('ui.ai_budget.credits_exhausted');
         }
 
@@ -62,14 +64,16 @@ final class AiQuota
     }
 
     /**
-     * The zero-balance stop follows billing unless `ai.credits.enforce_balance`
-     * says otherwise, so a kit without Stripe never blocks on an empty ledger.
+     * The zero-balance stop follows whether billing applies to the organization
+     * unless `ai.credits.enforce_balance` says otherwise, so a kit without
+     * Stripe, or an exempt personal organization that can never top up, never
+     * blocks on an empty ledger.
      */
-    private function enforcesBalance(): bool
+    private function enforcesBalance(Organization $organization): bool
     {
         $configured = config('ai.credits.enforce_balance');
 
-        return is_bool($configured) ? $configured : config()->boolean('billing.enabled');
+        return is_bool($configured) ? $configured : resolve(CurrentPlan::class)->billable($organization);
     }
 
     /**

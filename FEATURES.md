@@ -589,7 +589,7 @@ entry, and both return to the page through a named route, never a request value.
 
 **AI credit in billing** — a paid plan grants AI credit each billing period: on
 `invoice.payment_succeeded` for a `subscription_create` or `subscription_cycle`
-invoice, `app/Actions/GrantPlanCredits.php` reads the plan from the invoice
+invoice (or a `subscription_update` with a positive non-proration line), `app/Actions/GrantPlanCredits.php` reads the plan from the invoice
 line's price and grants that plan's `ai_credit_micros` for the interval
 (`config/billing.php`); a proration, an unknown price or the free plan grants
 nothing. One-off packs (`credit_packs` in `config/billing.php`,

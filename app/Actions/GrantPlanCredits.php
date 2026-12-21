@@ -10,7 +10,9 @@ use App\Models\Organization;
 /**
  * Grant the AI credit a paid invoice buys. The plan comes from the invoice line's
  * price, never from CurrentPlan (cached), and the invoice id is the idempotency
- * reference. Seat quantity does not change the amount.
+ * reference. Seat quantity does not change the amount. A `subscription_update`
+ * invoice (a plan or interval switch) grants only when one of its lines is a
+ * positive, non-proration charge, so a seat-change proration grants nothing.
  */
 final readonly class GrantPlanCredits
 {
@@ -25,9 +27,18 @@ final readonly class GrantPlanCredits
     {
         $invoiceId = $invoice['id'] ?? null;
         $reason = $invoice['billing_reason'] ?? null;
-        $price = data_get($invoice, 'lines.data.0.price.id', data_get($invoice, 'lines.data.0.pricing.price_details.price'));
 
-        if (! is_string($invoiceId) || $invoiceId === '' || ! in_array($reason, self::GRANTING_REASONS, true) || ! is_string($price)) {
+        if (! is_string($invoiceId) || $invoiceId === '' || ! is_string($reason)) {
+            return false;
+        }
+
+        $price = match (true) {
+            in_array($reason, self::GRANTING_REASONS, true) => $this->linePrice(data_get($invoice, 'lines.data.0')),
+            $reason === 'subscription_update' => $this->switchPrice($invoice),
+            default => null,
+        };
+
+        if ($price === null) {
             return false;
         }
 
@@ -42,5 +53,30 @@ final readonly class GrantPlanCredits
         $this->grant->handle($organization, $micros, "plan:{$plan->key}:{$interval}", null, $invoiceId);
 
         return true;
+    }
+
+    /**
+     * The price of the first positive, non-proration line of an update invoice.
+     *
+     * @param  array<string, mixed>  $invoice
+     */
+    private function switchPrice(array $invoice): ?string
+    {
+        $lines = data_get($invoice, 'lines.data');
+
+        foreach (is_array($lines) ? $lines : [] as $line) {
+            if (data_get($line, 'proration') === false && is_int($amount = data_get($line, 'amount')) && $amount > 0) {
+                return $this->linePrice($line);
+            }
+        }
+
+        return null;
+    }
+
+    private function linePrice(mixed $line): ?string
+    {
+        $price = data_get($line, 'price.id', data_get($line, 'pricing.price_details.price'));
+
+        return is_string($price) ? $price : null;
     }
 }

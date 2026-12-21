@@ -258,3 +258,17 @@ it('follows billing when the balance setting is left unset', function (bool $bil
 
     expect($reason === null)->toBe(! $billingEnabled);
 })->with([true, false]);
+
+it('holds only a billable organization to the balance when billing is on', function (bool $personal, bool $refused): void {
+    [$user, $organization] = quotaMember();
+
+    $organization->forceFill(['personal' => $personal])->save();
+    config()->set('ai.credits.enforce_balance');
+    config()->set('billing.enabled', true);
+    config()->set('billing.exempt_personal', true);
+
+    expect(resolve(ReserveAiCredits::class)->handle($organization, $user, 'run-a') !== null)->toBe($refused);
+})->with([
+    'personal organization' => [true, false],
+    'billable organization' => [false, true],
+]);

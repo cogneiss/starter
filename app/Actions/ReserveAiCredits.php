@@ -33,14 +33,14 @@ final readonly class ReserveAiCredits
         return DB::transaction(function () use ($organization, $user, $runId): ?string {
             Organization::query()->whereKey($organization->id)->lockForUpdate()->value('id');
 
-            return $this->context->runAs($organization, function () use ($user, $runId): ?string {
+            return $this->context->runAs($organization, function () use ($organization, $user, $runId): ?string {
                 if (AiCreditReservation::query()->where('run_id', $runId)->exists()) {
                     return null;
                 }
 
                 $estimate = max(1, config()->integer('ai.quotas.reservation_micros'));
 
-                $reason = $this->quota->exceededReason($user, $estimate);
+                $reason = $this->quota->exceededReason($user, $organization, $estimate);
 
                 if ($reason !== null) {
                     return $reason;

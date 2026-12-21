@@ -93,7 +93,9 @@ In the Stripe dashboard the webhook endpoint needs these events, all handled in
 `app/Http/Controllers/StripeWebhookController.php`: `customer.subscription.created`,
 `customer.subscription.updated`, `customer.subscription.deleted`,
 `customer.updated`, `customer.deleted`, `invoice.payment_succeeded` (also grants the
-plan's AI credit), `invoice.payment_failed`, `checkout.session.completed` and
+plan's AI credit via `app/Actions/GrantPlanCredits.php`, for a create, a cycle, or an
+update invoice with a positive non-proration line such as a monthly-to-yearly switch;
+seat-change prorations grant nothing), `invoice.payment_failed`, `checkout.session.completed` and
 `checkout.session.async_payment_succeeded` (both grant a paid credit pack).
 
 Env keys in `.env.example`, read by `config/billing.php`: `STRIPE_PRICE_PRO_MONTHLY`,

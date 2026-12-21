@@ -68,7 +68,10 @@ Done: `vendor/bin/pest tests/Feature/Ai/AiCreditTest.php tests/Unit/Conventions 
 `app/Actions/GrantPlanCredits.php`, `app/Http/Controllers/StripeWebhookController.php`
 (override `handleInvoicePaymentSucceeded`: parent first, then grant),
 `tests/Support/StripePayloads.php`, new `tests/Feature/Billing/PlanCreditGrantTest.php`.
-Grant only for `billing_reason` `subscription_create` or `subscription_cycle`.
+Grant for `billing_reason` `subscription_create` or `subscription_cycle`, and for
+`subscription_update` (a plan or interval switch) only when the invoice has a line
+with `proration` false and a positive amount; a proration-only update (seat change)
+grants nothing (`app/Actions/GrantPlanCredits.php`).
 Resolve the plan with `PlanCatalog::forPrice()` from the invoice line price
 (not `CurrentPlan`, which is cached); the interval is the matched
 `stripe_prices` key; the reference is the invoice id; seat quantity does not

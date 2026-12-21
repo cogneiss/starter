@@ -48,7 +48,7 @@ final class StripePayloads
     /**
      * @return array<string, mixed>
      */
-    public static function invoice(string $customer, string $id = 'in_test_1', string $price = 'price_pro', string $billingReason = 'subscription_cycle', int $quantity = 3): array
+    public static function invoice(string $customer, string $id = 'in_test_1', string $price = 'price_pro', string $billingReason = 'subscription_cycle', int $quantity = 3, ?bool $proration = null, int $amount = 0): array
     {
         return [
             'id' => $id,
@@ -58,6 +58,7 @@ final class StripePayloads
             'lines' => ['data' => [[
                 'id' => 'il_'.$id,
                 'quantity' => $quantity,
+                ...($proration === null ? [] : ['proration' => $proration, 'amount' => $amount]),
                 'price' => ['id' => $price, 'product' => 'prod_test'],
             ]]],
         ];

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\GrantPlanCredits;
 use App\Billing\PlanCatalog;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
@@ -73,7 +74,7 @@ it('grants nothing when the same invoice arrives under a new event id', function
     expect(creditRowsOf($organization))->toBe($rows);
 });
 
-it('grants nothing for a proration, an unknown price or the free plan', function (string $reason, string $price): void {
+it('grants nothing for a proration, another billing reason, an unknown price or the free plan', function (string $reason, string $price): void {
     config(['billing.plans.free.stripe_prices' => ['monthly' => 'price_free', 'yearly' => null]]);
     $organization = Organization::factory()->create(['stripe_id' => 'cus_one']);
     $rows = creditRowsOf($organization);
@@ -83,9 +84,39 @@ it('grants nothing for a proration, an unknown price or the free plan', function
     expect(creditRowsOf($organization))->toBe($rows);
 })->with([
     'proration' => ['subscription_update', 'price_pro_m'],
+    'other billing reason' => ['manual', 'price_pro_m'],
     'unknown price' => ['subscription_cycle', 'price_unknown'],
     'free plan' => ['subscription_cycle', 'price_free'],
 ]);
+
+it('grants the new interval credit for a plan switch invoice', function (): void {
+    $organization = Organization::factory()->create(['stripe_id' => 'cus_one']);
+    $before = creditBalanceOf($organization);
+
+    postInvoicePaid(StripePayloads::invoice('cus_one', 'in_sw', 'price_pro_y', 'subscription_update', proration: false, amount: 24_000))->assertOk();
+
+    expect(creditBalanceOf($organization))->toBe($before + 240_000_000);
+});
+
+it('grants nothing for a seat-change update invoice', function (bool $proration, int $amount): void {
+    $organization = Organization::factory()->create(['stripe_id' => 'cus_one']);
+    $rows = creditRowsOf($organization);
+
+    postInvoicePaid(StripePayloads::invoice('cus_one', 'in_seat', 'price_pro_m', 'subscription_update', proration: $proration, amount: $amount))->assertOk();
+
+    expect(creditRowsOf($organization))->toBe($rows);
+})->with([
+    'proration line' => [true, 500],
+    'credit line' => [false, -500],
+]);
+
+it('grants nothing for an invoice without an id or a billing reason', function (): void {
+    $organization = Organization::factory()->create();
+    $invoice = StripePayloads::invoice('cus_one', 'in_bad', 'price_pro_m');
+
+    expect(resolve(GrantPlanCredits::class)->handle($organization, [...$invoice, 'id' => '']))->toBeFalse()
+        ->and(resolve(GrantPlanCredits::class)->handle($organization, [...$invoice, 'billing_reason' => null]))->toBeFalse();
+});
 
 it('names the interval of a plan price and none for a foreign price', function (): void {
     $plan = resolve(PlanCatalog::class)->find('pro');
