@@ -11,6 +11,7 @@ import { edit as editAppearance } from '@/routes/appearance';
 import { index as auditLog } from '@/routes/audit-log';
 import { show as showBrowserSessions } from '@/routes/browser-session';
 import { edit as editOrganization } from '@/routes/organization';
+import { index as accessRequests } from '@/routes/organization-access-request';
 import { index as organizationDomains } from '@/routes/organization-domain';
 import { index as organizationExports } from '@/routes/organization-export';
 import { edit as editMembers } from '@/routes/organization-member';
@@ -64,6 +65,11 @@ const sidebarNavItems: NavItem[] = [
     {
         title: 'Domains',
         href: organizationDomains(),
+        icon: null,
+    },
+    {
+        title: 'Access requests',
+        href: accessRequests(),
         icon: null,
     },
     {

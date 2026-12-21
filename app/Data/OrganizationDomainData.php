@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Enums\DomainJoinMode;
 use App\Enums\DomainPurpose;
 use App\Models\OrganizationDomain;
 use Spatie\LaravelData\Data;
@@ -27,6 +28,8 @@ final class OrganizationDomainData extends Data
         public string $recordName,
         public string $recordValue,
         public ?string $cnameTarget,
+        public ?DomainJoinMode $joinMode,
+        public ?string $joinRole,
         public string $createdAt,
     ) {}
 
@@ -42,6 +45,8 @@ final class OrganizationDomainData extends Data
             recordName: $domain->recordName(),
             recordValue: $domain->recordValue(),
             cnameTarget: $domain->purpose === DomainPurpose::Host ? (parse_url(config()->string('app.url'), PHP_URL_HOST) ?: null) : null,
+            joinMode: $domain->join_mode,
+            joinRole: $domain->join_role,
             createdAt: $domain->created_at->toIso8601String(),
         );
     }

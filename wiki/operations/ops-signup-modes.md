@@ -124,3 +124,10 @@ Proof: `SignupModeTest.php` covers every mode on both paths, mixed-case
 email and the invitation token (valid, wrong email, another address's, expired,
 accepted, revoked); `WaitlistTest.php` covers join, duplicate, approve, tampered or expired
 link and a non-admin.
+
+## Email-domain join
+
+A verified email domain never admits registration in any mode: domain join is offered
+only to people who already have an account, and in `open` mode to a new account after
+it registers and verifies its address (`wiki/domains/organization-domain-join.md`,
+`tests/Feature/DomainJoinSignupModeTest.php`).

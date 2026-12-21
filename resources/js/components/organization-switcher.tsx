@@ -1,5 +1,5 @@
-import { router, usePage } from '@inertiajs/react';
-import { Check, ChevronsUpDown, Plus } from 'lucide-react';
+import { Link, router, usePage } from '@inertiajs/react';
+import { Check, ChevronsUpDown, Plus, UsersRound } from 'lucide-react';
 import { OrganizationAvatar } from '@/components/organization-logo-form';
 import {
     DropdownMenu,
@@ -13,19 +13,38 @@ import {
     SidebarMenuButton,
     SidebarMenuItem,
 } from '@/components/ui/sidebar';
+import { useTranslate } from '@/lib/i18n';
 import { create } from '@/routes/organization';
+import { index as joinIndex } from '@/routes/organization-join';
 import { update } from '@/routes/organization-switch';
 import type { Organization } from '@/types';
 
 export function OrganizationSwitcher() {
-    const { organization, organizations } = usePage().props;
+    const { organization, organizations, joinableOrganizations } =
+        usePage().props;
+    const t = useTranslate();
 
-    // B2C apps never see the concept: a lone personal organization stays hidden.
+    // B2C apps never see the concept: a lone personal organization stays hidden,
+    // unless an organization is open to the person by email domain.
     if (
         organization === null ||
         (organizations.length === 1 && organizations[0]?.personal === true)
     ) {
-        return null;
+        return joinableOrganizations ? (
+            <SidebarMenu>
+                <SidebarMenuItem>
+                    <SidebarMenuButton
+                        render={<Link href={joinIndex()} />}
+                        data-test="join-team-link"
+                    >
+                        <UsersRound className="size-4" />
+                        <span className="truncate">
+                            {t('domain_join.link')}
+                        </span>
+                    </SidebarMenuButton>
+                </SidebarMenuItem>
+            </SidebarMenu>
+        ) : null;
     }
 
     const switchTo = (target: Organization) => {
@@ -68,6 +87,16 @@ export function OrganizationSwitcher() {
                         ))}
 
                         <DropdownMenuSeparator />
+
+                        {joinableOrganizations && (
+                            <DropdownMenuItem
+                                onClick={() => router.visit(joinIndex())}
+                                data-test="join-team-link"
+                            >
+                                <UsersRound className="size-4" />
+                                {t('domain_join.link')}
+                            </DropdownMenuItem>
+                        )}
 
                         <DropdownMenuItem
                             onClick={() => router.visit(create())}

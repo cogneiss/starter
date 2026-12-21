@@ -104,7 +104,7 @@
                 "B03",
                 "B04"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/DomainJoinSignupModeTest.php tests/Feature/SignupModeTest.php tests/Feature/DomainJoinTest.php tests/Feature/AccessRequestTest.php tests/Unit/Models/OrganizationAccessRequestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

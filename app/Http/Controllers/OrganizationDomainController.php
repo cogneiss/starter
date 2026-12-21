@@ -6,11 +6,15 @@ namespace App\Http\Controllers;
 
 use App\Actions\AddOrganizationDomain;
 use App\Actions\RemoveOrganizationDomain;
+use App\Actions\UpdateOrganizationDomainJoin;
 use App\Data\OrganizationDomainData;
+use App\Enums\DomainJoinMode;
 use App\Enums\DomainPurpose;
 use App\Http\Requests\StoreOrganizationDomainRequest;
+use App\Http\Requests\UpdateOrganizationDomainRequest;
 use App\Models\Organization;
 use App\Models\OrganizationDomain;
+use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -26,6 +30,12 @@ final readonly class OrganizationDomainController
         Gate::authorize('viewAny', OrganizationDomain::class);
 
         return Inertia::render('organization-domain/index', [
+            'roles' => Role::query()
+                ->where('organization_id', resolve(OrganizationContext::class)->id())
+                ->where('protected', false)
+                ->orderBy('name')
+                ->pluck('name')
+                ->all(),
             'domains' => OrganizationDomain::query()
                 ->oldest()
                 ->get()
@@ -47,6 +57,24 @@ final readonly class OrganizationDomainController
         Inertia::flash('toast', [
             'type' => 'success',
             'message' => __('ui.organization_domains.added'),
+        ]);
+
+        return to_route('organization-domain.index');
+    }
+
+    public function update(OrganizationDomain $domain, UpdateOrganizationDomainRequest $request, UpdateOrganizationDomainJoin $action): RedirectResponse
+    {
+        Gate::authorize('update', $domain);
+
+        $action->handle(
+            $domain,
+            DomainJoinMode::tryFrom($request->string('join_mode')->value()),
+            $request->filled('join_role') ? $request->string('join_role')->value() : null,
+        );
+
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => __('ui.domain_join.saved'),
         ]);
 
         return to_route('organization-domain.index');

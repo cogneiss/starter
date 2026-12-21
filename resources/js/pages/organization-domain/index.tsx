@@ -9,19 +9,137 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslate } from '@/lib/i18n';
-import { destroy, index, store, verify } from '@/routes/organization-domain';
+import {
+    destroy,
+    index,
+    store,
+    update,
+    verify,
+} from '@/routes/organization-domain';
 import type {
     BreadcrumbItem,
+    DomainJoinMode,
     DomainPurpose,
     OrganizationDomain,
 } from '@/types';
 
 const purposes: DomainPurpose[] = ['email', 'host'];
 
+const joinModes: DomainJoinMode[] = ['auto', 'request'];
+
+function JoinSettings({
+    domain,
+    roles,
+}: {
+    domain: OrganizationDomain;
+    roles: string[];
+}) {
+    const t = useTranslate();
+
+    const form = useForm('patch', update({ domain: domain.id }).url, {
+        join_mode: domain.joinMode ?? '',
+        join_role: domain.joinRole ?? '',
+    });
+
+    const submit = (event: FormEvent) => {
+        event.preventDefault();
+
+        form.transform((data) => ({
+            join_mode: data.join_mode === '' ? null : data.join_mode,
+            join_role: data.join_role === '' ? null : data.join_role,
+        }));
+        form.submit({ preserveScroll: true });
+    };
+
+    return (
+        <form
+            onSubmit={submit}
+            className="space-y-2 border-t pt-3"
+            data-test="domain-join-form"
+        >
+            <p className="font-medium">
+                {t('organization_domains.join.title')}
+            </p>
+
+            <div className="grid gap-2">
+                <Label htmlFor={`join-mode-${domain.id}`}>
+                    {t('organization_domains.join.mode')}
+                </Label>
+
+                <select
+                    id={`join-mode-${domain.id}`}
+                    value={form.data.join_mode}
+                    onChange={(event) =>
+                        form.setData(
+                            'join_mode',
+                            joinModes.find(
+                                (mode) => mode === event.target.value,
+                            ) ?? '',
+                        )
+                    }
+                    className="h-9 rounded-md border bg-background px-3 text-sm"
+                >
+                    <option value="">
+                        {t('organization_domains.join.off')}
+                    </option>
+                    <option value="auto">
+                        {t('organization_domains.join.auto')}
+                    </option>
+                    <option value="request">
+                        {t('organization_domains.join.request')}
+                    </option>
+                </select>
+
+                <InputError message={form.errors.join_mode} />
+            </div>
+
+            {form.data.join_mode !== '' && (
+                <div className="grid gap-2">
+                    <Label htmlFor={`join-role-${domain.id}`}>
+                        {t('organization_domains.join.role')}
+                    </Label>
+
+                    <select
+                        id={`join-role-${domain.id}`}
+                        value={form.data.join_role}
+                        onChange={(event) =>
+                            form.setData('join_role', event.target.value)
+                        }
+                        className="h-9 rounded-md border bg-background px-3 text-sm"
+                    >
+                        <option value="">
+                            {t('organization_domains.join.default_role')}
+                        </option>
+                        {roles.map((role) => (
+                            <option key={role} value={role}>
+                                {role}
+                            </option>
+                        ))}
+                    </select>
+
+                    <InputError message={form.errors.join_role} />
+                </div>
+            )}
+
+            <Button
+                type="submit"
+                size="sm"
+                variant="secondary"
+                disabled={form.processing}
+                data-test="save-domain-join"
+            >
+                {t('organization_domains.join.save')}
+            </Button>
+        </form>
+    );
+}
+
 export default function Domains({
     domains,
+    roles,
 }: {
     domains: OrganizationDomain[];
+    roles: string[];
 }) {
     const t = useTranslate();
 
@@ -200,6 +318,14 @@ export default function Domains({
                                             </p>
                                         </div>
                                     )}
+
+                                    {item.verified &&
+                                        item.purpose === 'email' && (
+                                            <JoinSettings
+                                                domain={item}
+                                                roles={roles}
+                                            />
+                                        )}
 
                                     <div className="flex gap-2">
                                         {!item.verified && (

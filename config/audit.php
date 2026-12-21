@@ -13,6 +13,7 @@ use App\Models\ApiToken;
 use App\Models\FeatureOverride;
 use App\Models\ImportBatch;
 use App\Models\OnboardingProgress;
+use App\Models\OrganizationAccessRequest;
 use App\Models\OrganizationDomain;
 use App\Models\OrganizationExport;
 use App\Models\OrganizationInvitation;
@@ -40,6 +41,7 @@ return [
         ApiToken::class,
         ImportBatch::class,
         OnboardingProgress::class,
+        OrganizationAccessRequest::class,
         OrganizationDomain::class,
         OrganizationExport::class,
         OrganizationInvitation::class,

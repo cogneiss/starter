@@ -124,7 +124,9 @@ that reason.
 A person joins an organization only through `AddOrganizationMember` (it
 assigns the role and asks `SeatGuard`); never create the membership row
 yourself. After any change to who is an active member, dispatch
-`RecountOrganizationSeats` for that organization.
+`RecountOrganizationSeats` for that organization. Joining by verified email domain
+(`JoinOrganizationByDomain`, and `DecideAccessRequest` on approval) goes through
+`AddOrganizationMember` too; a domain match never feeds `AssertRegistrationAllowed`.
 
 ## Vocabulary
 

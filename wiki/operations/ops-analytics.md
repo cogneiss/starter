@@ -14,7 +14,7 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-11-19
+updated: 2026-12-26
 ---
 
 # The analytics seam
@@ -33,7 +33,9 @@ wildcard Eloquent listener registered in `AppServiceProvider`. For any model
 using `BelongsToOrganization` it tracks `created` and `deleted` with no
 per-model wiring. `#[Track(['updated'])]` on a model adds more events and
 `#[NoTrack]` on a model opts it out entirely. Both attributes target classes, not
-actions. An event is named `<snake_model>.<action>` and carries the model name,
+actions. The models opted out today are `Activity`, `ApiRequestLog` and
+`ApiIdempotencyKey` (`app/Models/ApiIdempotencyKey.php`), asserted by
+`tests/Feature/AnalyticsTest.php`. An event is named `<snake_model>.<action>` and carries the model name,
 key and organization id; an `updated` event adds the changed attribute names,
 never a value (`AnalyticsReporter`'s docblock states the same rule:
 identifiers only, never an attribute value).

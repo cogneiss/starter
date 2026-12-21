@@ -92,6 +92,19 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Default Join Role
+    |--------------------------------------------------------------------------
+    |
+    | The role a person gets when they join through a verified email domain and
+    | the domain names no role of its own. Roles carry no stable key beyond their
+    | name, so the name is configured here.
+    |
+    */
+
+    'default_join_role' => env('ORGANIZATIONS_DEFAULT_JOIN_ROLE', 'Member'),
+
+    /*
+    |--------------------------------------------------------------------------
     | File Purgers
     |--------------------------------------------------------------------------
     |
