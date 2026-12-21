@@ -50,12 +50,4 @@ final class OrganizationExportFactory extends Factory
     {
         return $this->ready()->state(['expires_at' => now()->subHour()]);
     }
-
-    public function failed(): self
-    {
-        return $this->state([
-            'status' => OrganizationExportStatus::Failed,
-            'failure_reason' => 'organization_export.failed',
-        ]);
-    }
 }
