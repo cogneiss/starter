@@ -509,6 +509,11 @@ transaction and a finished queue job put the session settings back in step with
 the bound organization. A table created by a later migration gets its policy from
 `RowSecurity::protectTable('<table>')` (undone by `unprotectTable`), which
 the create migration calls; it is idempotent and a no-op off PostgreSQL.
+The `subscriptions` and `media` tables (Cashier's and the media library's, adapted
+to carry `organization_id`) are organization-owned and under that policy through
+`protectTable`; `subscription_items` has no organization column and is reached
+through its subscription. `Subscription`, `SubscriptionItem` and `Media` are in
+`app/Models`, and `config/media-library.php` points at `App\Models\Media`.
 
 ### Authorization
 

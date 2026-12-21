@@ -10,6 +10,9 @@ code_refs:
     - app/Models/LoginHistory.php
     - app/Models/ImpersonationLog.php
     - app/Models/SocialAccount.php
+    - app/Models/Subscription.php
+    - app/Models/SubscriptionItem.php
+    - app/Models/Media.php
     - app/Enums/MembershipStatus.php
     - app/Concerns/LowercasesEmail.php
     - tests/Unit/Conventions/SchemaConventionTest.php
@@ -102,3 +105,11 @@ Newer models, each described on its feature's page: `PlatformSetting` and
 ([[domains/organization-network-policy]], [[domains/organization-logo]]).
 `OrganizationInvitation`'s unscoped lookup by token runs under
 `RowSecurity::bypass` ([[operations/ops-row-level-security]]).
+
+Three models wrap package tables, each with a bigint key the package chose:
+`Subscription` and `SubscriptionItem` extend Cashier's (`app/Models/Subscription.php`,
+`app/Models/SubscriptionItem.php`) and `Media` extends the media library's
+(`app/Models/Media.php`). `Subscription` and `Media` use `BelongsToOrganization`
+and carry the `organization_isolation` policy; `SubscriptionItem` has no
+organization column and is reached only through its subscription. None of the three
+is a record a person navigates to, so each has a line in `config/conventions.php`.
