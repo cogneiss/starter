@@ -137,9 +137,9 @@
             "id": "2aa15590c23c268e",
             "rule": "SL204",
             "file": "app/Jobs/BuildGdprExport.php",
-            "fingerprint": "BuildGdprExport::handle:DB.table.where.get",
+            "fingerprint": "BuildGdprExport::build:DB.table.where.get",
             "count": 1,
-            "message": "BuildGdprExport::handle() queries DB inside a loop (table()->where()->get())."
+            "message": "BuildGdprExport::build() queries DB inside a loop (table()->where()->get())."
         },
         {
             "id": "ff172cee04430e89",
