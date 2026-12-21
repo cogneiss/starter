@@ -6,8 +6,10 @@ namespace App\Listeners;
 
 use App\Enums\MembershipStatus;
 use App\Models\Activity;
+use App\Models\ApiToken;
 use App\Models\ImpersonationLog;
 use App\Models\LoginHistory;
+use App\Models\User;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
 use Illuminate\Database\Eloquent\Model;
@@ -122,7 +124,7 @@ final class RecordModelActivity
             'event' => $action,
             'causer_type' => Auth::user()?->getMorphClass(),
             'causer_id' => Auth::id(),
-            'properties' => $this->withImpersonator($changes),
+            'properties' => $this->withApiToken($this->withImpersonator($changes)),
         ])->saveQuietly();
     }
 
@@ -138,6 +140,21 @@ final class RecordModelActivity
         $impersonatorId = resolve(Impersonation::class)->impersonatorId();
 
         return $impersonatorId === null ? $changes : [...$changes ?? [], 'impersonator_id' => $impersonatorId];
+    }
+
+    /**
+     * Marks a change made through the API with `via: api` and the id of the
+     * token that made it. The id is a row key, never the token itself.
+     *
+     * @param  array<string, mixed>|null  $properties
+     * @return array<string, mixed>|null
+     */
+    private function withApiToken(?array $properties): ?array
+    {
+        $user = Auth::user();
+        $token = $user instanceof User ? $user->currentAccessToken() : null;
+
+        return $token instanceof ApiToken ? [...$properties ?? [], 'via' => 'api', 'token_id' => $token->id] : $properties;
     }
 
     /**

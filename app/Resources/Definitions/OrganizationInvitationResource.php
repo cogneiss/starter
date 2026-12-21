@@ -4,20 +4,26 @@ declare(strict_types=1);
 
 namespace App\Resources\Definitions;
 
+use App\Actions\CreateOrganizationInvitation;
+use App\Actions\RevokeOrganizationInvitation;
+use App\Actions\UpdateOrganizationInvitationRole;
 use App\Data\OrganizationInvitationData;
 use App\Enums\FilterType;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
+use App\Models\User;
 use App\Policies\OrganizationInvitationPolicy;
 use App\Resources\ResourceColumn;
-use App\Resources\ResourceContract;
+use App\Resources\WritableResource;
+use App\Rules\ValidEmail;
 use App\Support\OrganizationContext;
+use App\Support\OrganizationRoleRules;
 use App\Support\ResourceFilter;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
-final class OrganizationInvitationResource implements ResourceContract
+final class OrganizationInvitationResource implements WritableResource
 {
     /**
      * @var list<string>|null
@@ -112,6 +118,14 @@ final class OrganizationInvitationResource implements ResourceContract
         ];
     }
 
+    /**
+     * @return list<string>
+     */
+    public function includes(): array
+    {
+        return ['invitedBy'];
+    }
+
     public function recordLabel(Model $record): string
     {
         assert($record instanceof OrganizationInvitation);
@@ -132,6 +146,64 @@ final class OrganizationInvitationResource implements ResourceContract
     public function scopedQuery(): Builder
     {
         return OrganizationInvitation::query();
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $validated
+     */
+    public function store(Organization $organization, User $actor, array $validated): Model
+    {
+        $role = is_string($validated['role'] ?? null) ? $validated['role'] : '';
+        $email = is_string($validated['email'] ?? null) ? $validated['email'] : '';
+
+        resolve(OrganizationRoleRules::class)->assertAssignable($organization, $actor, $role);
+
+        return resolve(CreateOrganizationInvitation::class)->handle($organization, $actor, $email, $role);
+    }
+
+    /**
+     * @param  array<array-key, mixed>  $validated
+     */
+    public function update(Model $record, User $actor, array $validated): Model
+    {
+        assert($record instanceof OrganizationInvitation);
+
+        $role = is_string($validated['role'] ?? null) ? $validated['role'] : '';
+
+        resolve(OrganizationRoleRules::class)->assertAssignable($record->organization, $actor, $role);
+
+        return resolve(UpdateOrganizationInvitationRole::class)->handle($record, $role);
+    }
+
+    public function destroy(Model $record, User $actor): void
+    {
+        assert($record instanceof OrganizationInvitation);
+
+        resolve(RevokeOrganizationInvitation::class)->handle($record);
+    }
+
+    /**
+     * @return array<string, array<mixed>|string>
+     */
+    public function storeRules(): array
+    {
+        return [
+            'email' => ['required', 'string', 'lowercase', 'max:255', new ValidEmail],
+            'role' => ['required', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * Only the role of a pending invitation changes; the address is the
+     * identity the token was sent to.
+     *
+     * @return array<string, array<mixed>|string>
+     */
+    public function updateRules(): array
+    {
+        return [
+            'role' => ['required', 'string', 'max:255'],
+        ];
     }
 
     /**

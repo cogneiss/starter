@@ -205,6 +205,7 @@ id: string,
 email: string,
 role: string,
 expires_at: string,
+invited_by: undefined | string | null,
 };
 export type OrganizationIpRange = {
 cidr: string,
@@ -295,6 +296,7 @@ dir: 'asc' | 'desc',
 page: number,
 per: number,
 filters: Record<string, string | boolean | Record<string, string | number> | Array<string>>,
+includes: string[],
 };
 export type SavedSearch = {
 id: string,

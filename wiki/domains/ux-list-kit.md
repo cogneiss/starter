@@ -21,7 +21,7 @@ code_refs:
     - tests/Browser/DataTableTest.php
     - tests/Mutations/phase3-scope.patch
     - tests/Mutations/phase5-export-scope.patch
-updated: 2026-11-21
+updated: 2026-12-21
 ---
 
 # The server-driven list kit
@@ -62,7 +62,13 @@ page size against `PER_OPTIONS` (10, 25, 50, 100), the page against arithmetic.
 string produces a boring list — never an error page, never a column the screen
 was not meant to expose.
 
-The keys a list owns are fixed: `q`, `sort`, `dir`, `page`, `per`, `f`.
+The keys a list owns are fixed: `q`, `sort`, `dir`, `page`, `per`, `f`, `include`.
+
+`include` is a comma-separated list of relations to embed. It is cut down to the
+resource's own `includes()` allowlist in `ResourceQuery::fromParameters()` and
+written back by `toQueryParameters()`, so an unknown name is dropped rather than
+loaded. `ListsResources::listResource()` eager loads the survivors, and the API's
+show action loads them on the record (`app/Http/Controllers/Api/ResourceController.php`).
 
 ## Search
 

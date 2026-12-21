@@ -412,4 +412,8 @@ return [
         'cannot_grant' => 'Je kunt geen recht geven dat je zelf niet hebt: :permissions.',
         'in_use' => 'Deze rol wordt nog gebruikt door een lid of genoemd in een openstaande uitnodiging.',
     ],
+
+    'api_tokens' => [
+        'write_abilities' => 'Schrijfrechten',
+    ],
 ];

@@ -8,6 +8,7 @@ use App\Data\ResourceListData;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
+use App\Support\ResourceQuery;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\Data;
@@ -44,7 +45,11 @@ final readonly class ResourceController
     {
         $definition = $this->definition($request, $resource);
 
-        return $definition->dataClass()::from($this->findListed($definition->key(), $id));
+        $record = $this->findListed($definition->key(), $id);
+
+        $record->load(ResourceQuery::fromRequest($request, $definition)->includes);
+
+        return $definition->dataClass()::from($record);
     }
 
     /**

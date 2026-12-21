@@ -76,6 +76,14 @@ final class AlphaResource implements ResourceContract
         return [new ResourceColumn(key: 'name', label: 'Name')];
     }
 
+    /**
+     * @return list<string>
+     */
+    public function includes(): array
+    {
+        return [];
+    }
+
     public function recordLabel(Model $record): string
     {
         assert($record instanceof User);

@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Models\Organization;
 use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
+use App\Resources\WritableResource;
 use App\Support\ResourceFilter;
 
 /**
@@ -27,6 +28,8 @@ function expectedCatalogue(): array
         'ability' => 'read:'.$resource->key(),
         'filters' => array_map(fn (ResourceFilter $filter): string => $filter->key, $resource->filters()),
         'sorts' => $resource->sortable(),
+        'includes' => $resource->includes(),
+        'write_ability' => $resource instanceof WritableResource ? 'write:'.$resource->key() : null,
     ], array_values(resolve(ResourceRegistry::class)->all()));
 }
 

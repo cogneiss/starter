@@ -59,6 +59,8 @@ trait ListsResources
 
         $listQuery = $this->listQuery($request, $resource, $searches);
 
+        $query->with($listQuery->includes);
+
         // Counted before the filters narrow the query, so a facet can say what
         // an option would leave rather than what the current one already left.
         $facets = $listQuery->facets(clone $query, $resource);

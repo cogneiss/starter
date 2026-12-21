@@ -74,6 +74,17 @@ final class {{ class }}Resource implements ResourceContract
     }
 
     /**
+     * Relations a request may embed with `include=`, an allowlist like
+     * `sortable()`. Empty until a Data class carries a relation to embed.
+     *
+     * @return list<string>
+     */
+    public function includes(): array
+    {
+        return [];
+    }
+
+    /**
      * The filters a list of this resource offers. Each one names a column and a
      * type; the type decides how it is read from the URL and how it narrows the
      * query, so a page never invents a filter of its own.

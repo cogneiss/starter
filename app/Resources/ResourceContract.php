@@ -77,6 +77,15 @@ interface ResourceContract
     public function filters(): array;
 
     /**
+     * Relations a list or a single record may embed when the request names
+     * them in `include`. An allowlist like `sortable()`: a name outside it is
+     * dropped, so no request can load a relation the screen never offered.
+     *
+     * @return list<string>
+     */
+    public function includes(): array;
+
+    /**
      * The columns an export writes, in order. A column may name the ability a
      * person needs to see it, so a CSV cannot hand out a field the table would
      * have withheld.

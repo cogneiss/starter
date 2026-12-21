@@ -414,4 +414,8 @@ return [
         'cannot_grant' => 'You cannot grant a permission you do not hold: :permissions.',
         'in_use' => 'This role is still held by a member or named by a pending invitation.',
     ],
+
+    'api_tokens' => [
+        'write_abilities' => 'Write abilities',
+    ],
 ];

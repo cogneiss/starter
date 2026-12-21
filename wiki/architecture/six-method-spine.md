@@ -6,7 +6,7 @@ code_refs:
     - app/Resources/ResourceContract.php
     - app/Resources/Definitions/UserResource.php
     - .ai/rules/resources.md
-updated: 2026-10-28
+updated: 2026-12-21
 ---
 
 # Why the resource contract grew from six methods to thirteen
@@ -69,6 +69,12 @@ no rows.
 loom and the AI presentation manifest. Same reason as before: no consumer.
 `ResourceRegistry` is the seam they attach to when one arrives. The list and the
 reasoning are in [[decisions/resource-spine]] and [[decisions/not-included]].
+
+A fourteenth, `includes()`, came with the write API's `include` parameter: its
+consumer is `ResourceQuery::fromParameters()`, which cuts a request's `include`
+down to the allowlist ([[operations/ops-write-api]]). Writing is not another
+method on this contract; `WritableResource` extends it, so a read-only resource
+carries none of it.
 
 So the rule survives its own precedent — "adding a method means a new consumer
 exists, say what it is in the PR". Seven methods were added and three consumers

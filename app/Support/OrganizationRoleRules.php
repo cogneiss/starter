@@ -8,6 +8,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use Illuminate\Validation\ValidationException;
+use Spatie\Permission\Models\Permission;
 
 /**
  * The two checks every role edit shares: a name is unique inside the
@@ -50,6 +51,39 @@ final readonly class OrganizationRoleRules
         if ($missing !== []) {
             throw ValidationException::withMessages([
                 'permissions' => __('ui.organization_roles.cannot_grant', ['permissions' => implode(', ', $missing)]),
+            ]);
+        }
+    }
+
+    /**
+     * Refuse a role the actor could not have granted themselves: it must exist
+     * in the organization and carry no permission the actor lacks. An invitation
+     * is a grant of that role, so this is what stops a narrow token user from
+     * inviting someone into a wider role than their own.
+     *
+     * @throws ValidationException
+     */
+    public function assertAssignable(Organization $organization, User $actor, string $role): void
+    {
+        $target = Role::query()
+            ->where('organization_id', $organization->id)
+            ->where('name', $role)
+            ->first();
+
+        if (! $target instanceof Role) {
+            throw ValidationException::withMessages([
+                'role' => __('That role does not exist in this organization.'),
+            ]);
+        }
+
+        $missing = array_values(array_filter(
+            $target->permissions->map(fn (Permission $permission): string => $permission->name)->all(),
+            fn (string $permission): bool => ! $this->context->runAs($organization, fn (): bool => $actor->can($permission)),
+        ));
+
+        if ($missing !== []) {
+            throw ValidationException::withMessages([
+                'role' => __('ui.organization_roles.cannot_grant', ['permissions' => implode(', ', $missing)]),
             ]);
         }
     }

@@ -37,7 +37,7 @@ with no test behind it fails `--exactly=100.0` on the first run. Write the
 methods you actually need, with their tests; do not delete generated code to get
 green.
 
-## The contract: 13 required methods
+## The contract: 14 required methods
 
 `app/Resources/ResourceContract.php`:
 
@@ -51,13 +51,14 @@ green.
 | `url(Model $record)`  | link to one record                                    |
 | `searchable(): array` | columns search matches; `'user.name'` goes through a belongsTo |
 | `sortable(): array`   | order-by allowlist, the first entry is the default    |
+| `includes(): array`   | relations `include=` may embed, `[]` when none        |
 | `filters(): array`    | the `ResourceFilter` list the resource offers         |
 | `columns(): array`    | the `ResourceColumn` list a CSV export writes         |
 | `recordLabel(Model $record)` | one-line title in a result list                |
 | `recordDescription(Model $record)` | `?string` subtitle, may be `null`        |
 | `scopedQuery(): Builder` | base query already narrowed to the organization    |
 
-All 13 are required and none has a default. Only `policy()` and
+All 14 are required and none has a default. Only `policy()` and
 `recordDescription()` may return `null`. The `ScopedToOrganization` trait helps
 write `scopedQuery()` for a model with no organization global scope.
 Copy the shape from `app/Resources/Definitions/OrganizationResource.php`.
@@ -66,7 +67,16 @@ Build `url()` from a Wayfinder helper or `route()`, never a string literal —
 `.ai/rules/resources.md` requires it so a renamed route breaks the build instead
 of shipping a dead link.
 
-**Do not add a fourteenth method lightly.** `searchQuery()`, `visibleTo()` and
+### Making a resource writable
+
+Registration publishes a resource read-only. To let the write API change it,
+implement `app/Resources/WritableResource.php` as well: `store`, `update` and
+`destroy` each call an existing Action, `storeRules()` and `updateRules()` name
+the only keys a request may set, and the policy gains a `create` method that
+checks both gates. `ApiAbilities::all()` then offers `write:<key>` and the
+catalogue shows it. Copy `OrganizationInvitationResource`.
+
+**Do not add a fifteenth method lightly.** `searchQuery()`, `visibleTo()` and
 `actions()` have no consumer here. If you genuinely need one, name
 the consumer in the PR description. `app/Resources/ResourceRegistry.php` is the
 seam to hang it on.

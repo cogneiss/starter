@@ -14,7 +14,7 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # The analytics seam
@@ -36,7 +36,10 @@ per-model wiring. `#[Track(['updated'])]` on a model adds more events and
 actions. An event is named `<snake_model>.<action>` and carries the model name,
 key and organization id; an `updated` event adds the changed attribute names,
 never a value (`AnalyticsReporter`'s docblock states the same rule:
-identifiers only, never an attribute value).
+identifiers only, never an attribute value). Three models opt out because they
+are telemetry or transport bookkeeping themselves: `Activity`, `ApiRequestLog`
+and `ApiIdempotencyKey`; `tests/Feature/AnalyticsTest.php` fails if any other
+model carries `#[NoTrack]`.
 
 `App\Contracts\AnalyticsReporter` is the provider contract: `identify`, `group`,
 `track` and `reset`. `PostHogReporter` turns each call into a queued

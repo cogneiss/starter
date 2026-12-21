@@ -15,8 +15,13 @@ scoping, no client-side controls) apply here with tokens instead of sessions.
 
 `routes/api.php` serves `/api/v1`: the catalogue at `/`, then `{resource}`
 index and `{resource}/{id}` show, all registry-driven. A resource joins the
-API by registration, never by a bespoke controller. The surface is read-only
-on purpose — there is no write endpoint to extend.
+API by registration, never by a bespoke controller. A resource is read-only
+until it implements `App\Resources\WritableResource`: add `store`, `update`,
+`destroy` (each through an existing Action), `storeRules` and `updateRules`,
+and a policy `create` method, and the generic `ResourceWriteController` serves
+`POST`, `PATCH` and `DELETE` with the `write:<key>` ability. Never add a write
+route of your own, and never let a request key reach a model that a rule did
+not name.
 
 Four middleware own the pipeline, in order: `auth:sanctum`,
 `EnsureTokenMatchesOrganization`, `LogApiRequest`, `ApplyRateTier`. The

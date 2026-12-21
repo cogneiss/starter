@@ -574,6 +574,14 @@ function withFakeResource(): string
                 return [];
             }
 
+            /**
+             * @return list<string>
+             */
+            public function includes(): array
+            {
+                return [];
+            }
+
             public function recordLabel(Model $record): string
             {
                 assert($record instanceof User);
