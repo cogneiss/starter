@@ -166,6 +166,7 @@ cardLastFour: string | null,
 onGracePeriod: boolean,
 pastDue: boolean,
 subscribed: boolean,
+hasOpenSubscription: boolean,
 };
 export type BrowserSession = {
 id: string,

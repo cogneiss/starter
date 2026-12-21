@@ -14,8 +14,11 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Past its grace period, an organization with an unpaid subscription is
  * read-only: reads pass, writes get a 402 on the API and a redirect to the
- * billing page on the web. Billing, sign-out, the account and the Stripe
- * webhook stay open so the organization can pay its way out.
+ * billing page on the web. Billing, sign-out, the Stripe webhook and every write
+ * that belongs to the person rather than the organization (switching or leaving
+ * it, creating another, impersonation exit, password, profile, two-factor,
+ * passkeys, sessions, locale, notifications) stay open, so a member of a
+ * restricted organization can still get out of it or pay their way out.
  */
 final readonly class EnsureOrganizationInGoodStanding
 {
@@ -23,7 +26,27 @@ final readonly class EnsureOrganizationInGoodStanding
 
     private const array SAFE_METHODS = ['GET', 'HEAD', 'OPTIONS'];
 
-    private const array OPEN_PATHS = ['settings/billing', 'settings/billing/*', 'stripe/webhook', 'logout', 'user'];
+    private const array OPEN_PATHS = ['settings/billing', 'settings/billing/*', 'stripe/webhook', 'logout', 'user', 'broadcasting/auth'];
+
+    private const array OPEN_ROUTES = [
+        'organization-switch.*',
+        'organization.store',
+        'organization-leave.*',
+        'organization-join.*',
+        'organization-invitation-acceptance.*',
+        'user-impersonation.destroy',
+        'password.*',
+        'user-profile.*',
+        'member-avatar.*',
+        'gdpr-export.*',
+        'two-factor.*',
+        'passkey.*',
+        'browser-session.*',
+        'user-locale.*',
+        'user-notification-preference.*',
+        'notification.*',
+        'announcement.dismiss',
+    ];
 
     public function __construct(private OrganizationContext $context, private ResolveBillingStanding $standing) {}
 
@@ -32,7 +55,7 @@ final readonly class EnsureOrganizationInGoodStanding
      */
     public function handle(Request $request, Closure $next): Response
     {
-        if (in_array($request->method(), self::SAFE_METHODS, true) || $request->is(...self::OPEN_PATHS)) {
+        if (in_array($request->method(), self::SAFE_METHODS, true) || $request->is(...self::OPEN_PATHS) || $request->routeIs(...self::OPEN_ROUTES)) {
             return $next($request);
         }
 

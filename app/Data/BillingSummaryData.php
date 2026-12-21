@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Billing\CashierBillingGateway;
 use App\Billing\CurrentPlan;
+use App\Billing\PlanSeatGuard;
 use App\Models\Organization;
 use App\Models\Subscription;
 use Spatie\LaravelData\Data;
@@ -37,6 +38,7 @@ final class BillingSummaryData extends Data
         public bool $onGracePeriod,
         public bool $pastDue,
         public bool $subscribed,
+        public bool $hasOpenSubscription,
     ) {}
 
     public static function fromOrganization(Organization $organization): self
@@ -51,7 +53,7 @@ final class BillingSummaryData extends Data
             plan: $plan->key,
             planName: $plan->name,
             status: $subscription?->stripe_status,
-            seatsUsed: $organization->seatsInUse(),
+            seatsUsed: resolve(PlanSeatGuard::class)->used($organization),
             seatsIncluded: $plan->includedSeats,
             seatsMax: $plan->maxSeats,
             endsAt: $subscription?->ends_at?->toIso8601String(),
@@ -60,6 +62,7 @@ final class BillingSummaryData extends Data
             onGracePeriod: $onGracePeriod,
             pastDue: $subscription?->pastDue() ?? false,
             subscribed: $subscription?->valid() ?? false,
+            hasOpenSubscription: $organization->hasOpenSubscription(),
         );
     }
 }

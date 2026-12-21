@@ -194,7 +194,7 @@ export default function OrganizationBillingShow({
 
                     <InputError message={errors.portal} />
 
-                    {summary.subscribed || summary.pastDue ? (
+                    {summary.hasOpenSubscription ? (
                         <div className="space-y-2">
                             <p className="text-sm text-muted-foreground">
                                 {t('billing.portal_hint')}

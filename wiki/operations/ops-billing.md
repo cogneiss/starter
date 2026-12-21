@@ -93,9 +93,14 @@ Restricted; `unpaid` and `incomplete_expired` are Restricted at once.
 after `ResolveOrganization` in the web group and inside the `/api/v1` group
 (`bootstrap/app.php`). A restricted organization can read; a write on the API
 is a 402 with `code: billing_restricted`, and a write on the web redirects to
-`settings/billing`. `settings/billing`, `stripe/webhook`, `logout` and `user`
-(account deletion) stay open. Impersonation is unaffected: it is read-only
-already.
+`settings/billing`. `settings/billing`, `stripe/webhook`, `logout`, `user`
+(account deletion) and `broadcasting/auth` stay open, and so does every write that
+belongs to the person rather than the organization, matched by route name
+(`OPEN_ROUTES` in the middleware): switching, leaving, joining or creating an
+organization, accepting an invitation, ending an impersonation, password, profile,
+avatar, two-factor, passkeys, browser sessions, locale and notifications. A member
+of a restricted organization can therefore always get out of it. Impersonation is
+otherwise unaffected: it is read-only already.
 
 The Stripe payload carries no "past due since" time, so the grace clock starts
 at the subscription row's last update (created time for `incomplete`). A later
@@ -144,15 +149,17 @@ at the CRUD verbs), sharing the two gates through
 - **What it shows.** `app/Data/BillingSummaryData.php`: plan, Stripe status, seats in
   use against the plan's included and maximum seats, card brand and last four, the
   end date of a cancelled subscription, and the grace-period and past-due flags.
-  Seats in use are active memberships of users who still exist
-  (`Organization::seatsInUse`). No renewal date is shown: the schema stores no period
+  Seats in use come from `PlanSeatGuard::used()` (active members plus pending
+  invitations), the same number the invite page shows. No renewal date is shown: the schema stores no period
   end, so the portal is where the next invoice date lives.
 - **Checkout.** `organization-billing.checkout` takes a plan key and an interval.
   Only a plan with a Stripe price can be chosen
   (`app/Http/Requests/StartBillingCheckoutRequest.php`). `app/Actions/StartBillingCheckout.php`
-  refuses an organization that already subscribes and a plan with fewer seats than
-  are in use, asks the gateway for the hosted Checkout URL with one seat per member
-  (at least one) and redirects there. A downgrade therefore never removes anyone.
+  refuses an organization with an open subscription (any status but canceled or
+  incomplete_expired, see `Organization::hasOpenSubscription`; the page then offers
+  the portal) and a plan with fewer seats than `PlanSeatGuard::used()`, asks the
+  gateway for the hosted Checkout URL with one seat per active member (at least
+  one) and redirects there. A downgrade therefore never removes anyone.
 - **Portal.** `organization-billing.portal` runs `app/Actions/OpenBillingPortal.php`,
   which needs an existing Stripe customer.
 - **Return addresses.** Success, cancel and portal return all use

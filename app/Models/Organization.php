@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Billing\CashierBillingGateway;
 use App\Enums\MembershipStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\OrganizationFactory;
@@ -17,6 +18,7 @@ use Illuminate\Database\Eloquent\SoftDeletes;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Laravel\Cashier\Billable;
+use Stripe\Subscription as StripeSubscription;
 
 /**
  * @property-read string $id
@@ -76,15 +78,17 @@ final class Organization extends Model
     }
 
     /**
-     * Seats taken: active memberships of users who still exist. Suspended
-     * members are free.
+     * Whether a subscription of the billing type is still open at Stripe: any
+     * status but canceled or incomplete_expired. Cashier's valid() leaves out
+     * unpaid, incomplete and past_due, yet those can still be retried or
+     * charged, so a second checkout must not start beside them.
      */
-    public function seatsInUse(): int
+    public function hasOpenSubscription(): bool
     {
-        return $this->memberships()
-            ->where('status', MembershipStatus::Active)
-            ->whereHas('user')
-            ->count();
+        return $this->subscriptions()
+            ->where('type', CashierBillingGateway::SUBSCRIPTION)
+            ->whereNotIn('stripe_status', [StripeSubscription::STATUS_CANCELED, StripeSubscription::STATUS_INCOMPLETE_EXPIRED])
+            ->exists();
     }
 
     public function stripeName(): string

@@ -4,10 +4,13 @@ declare(strict_types=1);
 
 use App\Actions\ResolveBillingStanding;
 use App\Enums\BillingStanding;
+use App\Models\ImpersonationLog;
 use App\Models\Organization;
 use App\Models\Subscription;
 use App\Models\User;
+use App\Support\Impersonation;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Hash;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -133,8 +136,124 @@ it('keeps sign-out, billing and the account open while restricted', function ():
     $response = $this->actingAs($this->owner)->post(url('settings/billing/portal'));
     expect($response->headers->get('Location'))->not->toBe(url('settings/billing'));
 
-    $response = $this->actingAs($this->owner)->delete(route('user.destroy'), ['password' => 'password']);
-    expect($response->headers->get('Location'))->not->toBe(url('settings/billing'));
+    $this->actingAs($this->owner)->delete(route('user.destroy'), ['password' => 'password'])
+        ->assertRedirect(route('home'));
+
+    expect($this->owner->fresh())->toBeNull();
+});
+
+it('lets a member of a restricted organization switch to another one', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+    $other = Organization::factory()->create();
+    $other->memberships()->create(['user_id' => $member->id, 'status' => 'active', 'joined_at' => now()]);
+
+    $this->actingAs($member)->fromRoute('dashboard')
+        ->put(route('organization-switch.update'), ['organization' => $other->id])
+        ->assertRedirectToRoute('dashboard');
+
+    expect($member->refresh()->current_organization_id)->toBe($other->id);
+});
+
+it('lets a member of a restricted organization leave it', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($member)
+        ->post(route('organization-leave.store'), ['password' => 'password'])
+        ->assertRedirect();
+
+    expect($this->organization->memberships()->where('user_id', $member->id)->exists())->toBeFalse();
+});
+
+it('lets a member of a restricted organization create a new one', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($member)->fromRoute('organization.create')
+        ->post(route('organization.store'), ['name' => 'Fresh Start'])
+        ->assertRedirectToRoute('dashboard');
+
+    expect(Organization::query()->where('name', 'Fresh Start')->exists())->toBeTrue();
+});
+
+it('lets a member of a restricted organization change their password and profile', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create(['password' => 'old-password']);
+
+    $this->actingAs($member)->fromRoute('password.edit')
+        ->put(route('password.update'), [
+            'current_password' => 'old-password',
+            'password' => 'new-password-123',
+            'password_confirmation' => 'new-password-123',
+        ])
+        ->assertRedirectToRoute('password.edit');
+
+    expect(Hash::check('new-password-123', $member->refresh()->password))->toBeTrue();
+
+    $this->actingAs($member)->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), ['name' => 'Renamed Member', 'email' => $member->email])
+        ->assertRedirectToRoute('user-profile.edit');
+
+    expect($member->refresh()->name)->toBe('Renamed Member');
+});
+
+it('lets a member of a restricted organization set their locale and enrol two-factor', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($member)->put(route('user-locale.update'), ['locale' => 'nl'])->assertRedirect();
+
+    expect($member->refresh()->locale)->toBe('nl');
+
+    $this->actingAs($member)
+        ->withSession(['auth.password_confirmed_at' => time()])
+        ->post(route('two-factor.enable'))
+        ->assertRedirect();
+
+    expect($member->refresh()->two_factor_secret)->not->toBeNull();
+});
+
+it('lets a member of a restricted organization use private broadcast channels', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    config()->set('broadcasting.default', 'reverb');
+    config()->set('broadcasting.connections.reverb.key', 'test-key');
+    config()->set('broadcasting.connections.reverb.secret', 'test-secret');
+    config()->set('broadcasting.connections.reverb.app_id', 'test-app');
+    require base_path('routes/channels.php');
+
+    $this->actingAs($member)
+        ->postJson('/broadcasting/auth', [
+            'socket_id' => '1234.5678',
+            'channel_name' => 'private-organization.'.$this->organization->id,
+        ])
+        ->assertOk();
+});
+
+it('lets an impersonator leave a restricted organization', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $admin = User::factory()->superAdmin()->create();
+    $log = ImpersonationLog::factory()->create([
+        'impersonator_user_id' => $admin->id,
+        'impersonated_user_id' => $this->owner->id,
+    ]);
+
+    $this->actingAs($this->owner)
+        ->withSession([Impersonation::USER_KEY => $admin->id, Impersonation::LOG_KEY => $log->id])
+        ->delete(route('user-impersonation.destroy'))
+        ->assertRedirectToRoute('dashboard');
+
+    $this->assertAuthenticatedAs($admin);
+});
+
+it('still sends an organization write by a member of a restricted organization to billing', function (): void {
+    subscribe($this->organization, 'unpaid');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($member)->patch(route('organization.update'), ['name' => 'Renamed'])
+        ->assertRedirect(url('settings/billing'));
 });
 
 it('does not gate the Stripe webhook route', function (): void {

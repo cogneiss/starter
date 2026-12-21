@@ -48,7 +48,7 @@ Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organizat
 
 ## A payment standing comes from `ResolveBillingStanding`
 
-Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never read a subscription status to decide it. A restricted organization is read-only through `EnsureOrganizationInGoodStanding`, which keeps billing, sign-out, the account and the webhook open.
+Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never read a subscription status to decide it. A restricted organization is read-only through `EnsureOrganizationInGoodStanding`, which keeps billing, sign-out, the webhook and every person-level write (switching or leaving an organization, password, profile, two-factor, impersonation exit) open. A new person-level route goes in its `OPEN_ROUTES`.
 
 ## A plan-gated entry point checks `Feature::active`
 

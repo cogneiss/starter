@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\Activity;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\Subscription;
 use App\Models\User;
 use Tests\Support\FakeBillingGateway;
@@ -79,6 +80,45 @@ it('refuses an interval the plan has no price for', function (): void {
 
 it('refuses a second subscription', function (): void {
     Subscription::factory()->withPrice('price_pro_m')->create(['organization_id' => $this->organization->id]);
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-billing.checkout'), ['plan' => 'pro', 'interval' => 'monthly'])
+        ->assertSessionHasErrors('plan');
+
+    expect($this->gateway->calls)->toBe([]);
+});
+
+it('refuses a second subscription while the first can still be retried or charged', function (string $status): void {
+    Subscription::factory()->withPrice('price_pro_m')->create(['organization_id' => $this->organization->id, 'stripe_status' => $status]);
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-billing.checkout'), ['plan' => 'pro', 'interval' => 'monthly'])
+        ->assertSessionHasErrors('plan');
+
+    expect($this->gateway->calls)->toBe([]);
+})->with(['past_due', 'unpaid', 'incomplete', 'trialing']);
+
+it('starts a checkout once the earlier subscription has ended', function (string $status): void {
+    Subscription::factory()->withPrice('price_pro_m')->create(['organization_id' => $this->organization->id, 'stripe_status' => $status]);
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-billing.checkout'), ['plan' => 'pro', 'interval' => 'monthly'])
+        ->assertRedirect('https://checkout.test/session');
+})->with(['canceled', 'incomplete_expired']);
+
+it('bills active members only and counts a pending invitation toward the plan limit', function (): void {
+    User::factory()->forOrganization($this->organization, 'Member')->create(['is_active' => false]);
+    User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-billing.checkout'), ['plan' => 'pro', 'interval' => 'monthly'])
+        ->assertRedirect('https://checkout.test/session');
+
+    expect($this->gateway->calls[0])->toBe(['checkoutUrl', $this->organization->id, ['price_pro_m', 2]]);
+
+    $this->gateway->calls = [];
+    config()->set('billing.plans.pro.max_seats', 2);
+    OrganizationInvitation::factory()->create(['organization_id' => $this->organization->id, 'expires_at' => now()->addDay()]);
 
     $this->actingAs($this->owner)
         ->post(route('organization-billing.checkout'), ['plan' => 'pro', 'interval' => 'monthly'])

@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\Subscription;
 use App\Models\User;
 use Inertia\Testing\AssertableInertia;
@@ -89,4 +90,28 @@ it('tells the settings navigation whether billing applies', function (): void {
     $this->actingAs($this->owner)
         ->get(route('organization.edit'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('organization.billing_enabled', false));
+});
+
+it('offers the portal, not a second checkout, for every open subscription', function (string $status, bool $open): void {
+    Subscription::factory()->withPrice('price_pro_m')->create(['organization_id' => $this->organization->id, 'stripe_status' => $status]);
+
+    $this->actingAs($this->owner)
+        ->get(route('organization-billing.show'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('summary.hasOpenSubscription', $open));
+})->with([
+    'active' => ['active', true],
+    'past_due' => ['past_due', true],
+    'unpaid' => ['unpaid', true],
+    'incomplete' => ['incomplete', true],
+    'canceled' => ['canceled', false],
+    'incomplete_expired' => ['incomplete_expired', false],
+]);
+
+it('counts seats like the seat guard: inactive users are free, a pending invitation takes one', function (): void {
+    User::factory()->forOrganization($this->organization, 'Member')->create(['is_active' => false]);
+    OrganizationInvitation::factory()->create(['organization_id' => $this->organization->id, 'expires_at' => now()->addDay()]);
+
+    $this->actingAs($this->owner)
+        ->get(route('organization-billing.show'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('summary.seatsUsed', 2));
 });

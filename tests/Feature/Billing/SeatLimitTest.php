@@ -78,6 +78,34 @@ it('counts a pending invitation toward the limit', function (): void {
     expect(OrganizationInvitation::withoutOrganizationScope()->where('organization_id', $this->organization->id)->count())->toBe(1);
 });
 
+it('refuses to re-send an expired invitation when the organization is full', function (): void {
+    fillSeats($this->organization, 1);
+    $invitation = invite($this->organization, $this->owner, 'back@example.com');
+    $invitation->forceFill(['expires_at' => now()->subDay()])->save();
+    fillSeats($this->organization, 1);
+
+    expect($this->guard->used($this->organization))->toBe(3);
+    expect(fn (): OrganizationInvitation => invite($this->organization, $this->owner, 'back@example.com'))->toThrow(SeatLimitReached::class);
+
+    expect($invitation->refresh()->expires_at->isPast())->toBeTrue()
+        ->and($this->guard->used($this->organization))->toBe(3);
+});
+
+it('re-sends an expired invitation while a seat is free, and a live one even at the limit', function (): void {
+    fillSeats($this->organization, 1);
+    $invitation = invite($this->organization, $this->owner, 'back@example.com');
+    $invitation->forceFill(['expires_at' => now()->subDay()])->save();
+
+    invite($this->organization, $this->owner, 'back@example.com');
+
+    expect($invitation->refresh()->expires_at->isFuture())->toBeTrue()
+        ->and($this->guard->used($this->organization))->toBe(3);
+
+    invite($this->organization, $this->owner, 'back@example.com');
+
+    expect($invitation->refresh()->expires_at->isFuture())->toBeTrue();
+});
+
 it('ignores pending invitations when the config says so, and expired or accepted ones always', function (): void {
     fillSeats($this->organization, 1);
     OrganizationInvitation::factory()->create(['organization_id' => $this->organization->id, 'expires_at' => now()->subDay()]);

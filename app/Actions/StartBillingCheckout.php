@@ -5,8 +5,8 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Billing\BillingGateway;
-use App\Billing\CashierBillingGateway;
 use App\Billing\Plan;
+use App\Billing\PlanSeatGuard;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\User;
@@ -14,24 +14,23 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class StartBillingCheckout
 {
-    public function __construct(private BillingGateway $gateway) {}
+    public function __construct(private BillingGateway $gateway, private PlanSeatGuard $seats) {}
 
     /**
      * Ask Stripe for a hosted Checkout page and write one audit entry. The
      * return URLs are fixed by the caller, never request input. The quantity is
-     * the seats in use, at least one.
+     * the active members, at least one.
      *
      * @param  'monthly'|'yearly'  $interval
      *
-     * @throws ValidationException when the organization already subscribes, the
+     * @throws ValidationException when the organization already has an open subscription, the
      *                             plan has no price for the interval, or the plan has fewer seats than are in use
      */
     public function handle(Organization $organization, User $actor, Plan $plan, string $interval, string $returnUrl): string
     {
         $price = $plan->stripePrices[$interval];
-        $seats = $organization->seatsInUse();
 
-        if ($organization->subscribed(CashierBillingGateway::SUBSCRIPTION)) {
+        if ($organization->hasOpenSubscription()) {
             throw ValidationException::withMessages(['plan' => __('ui.billing.already_subscribed')]);
         }
 
@@ -39,11 +38,13 @@ final readonly class StartBillingCheckout
             throw ValidationException::withMessages(['interval' => __('ui.billing.no_price')]);
         }
 
-        if ($plan->maxSeats !== null && $seats > $plan->maxSeats) {
-            throw ValidationException::withMessages(['plan' => __('ui.billing.too_many_seats', ['max' => $plan->maxSeats, 'used' => $seats])]);
+        $used = $this->seats->used($organization);
+
+        if ($plan->maxSeats !== null && $used > $plan->maxSeats) {
+            throw ValidationException::withMessages(['plan' => __('ui.billing.too_many_seats', ['max' => $plan->maxSeats, 'used' => $used])]);
         }
 
-        $quantity = max($seats, 1);
+        $quantity = max($this->seats->activeMembers($organization), 1);
 
         $url = $this->gateway->checkoutUrl($organization, $price, $quantity, $returnUrl, $returnUrl);
 

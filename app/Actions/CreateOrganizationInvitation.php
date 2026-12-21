@@ -25,7 +25,7 @@ final readonly class CreateOrganizationInvitation
 
     /**
      * Invite an email address to the organization. An email that already has a
-     * pending invitation is re-sent rather than invited twice, and one that is
+     * pending invitation is re-sent rather than invited twice (an expired one takes a seat again), and one that is
      * already a member is refused. The inviter may only name a role they could
      * hand out themselves: one they hold every permission of.
      */
@@ -47,7 +47,7 @@ final readonly class CreateOrganizationInvitation
             ->first();
 
         if ($pending instanceof OrganizationInvitation) {
-            return $this->resend->handle($pending);
+            return $this->resendPending($organization, $pending);
         }
 
         $token = Str::random(40);
@@ -70,6 +70,23 @@ final readonly class CreateOrganizationInvitation
             ->notify(new OrganizationInvitationNotification($invitation, $token));
 
         return $invitation;
+    }
+
+    /**
+     * A live invitation already holds its seat. An expired one holds none, so
+     * bringing it back takes a seat and is held to the limit like a new one.
+     */
+    private function resendPending(Organization $organization, OrganizationInvitation $pending): OrganizationInvitation
+    {
+        if ($pending->expires_at->isFuture()) {
+            return $this->resend->handle($pending);
+        }
+
+        return DB::transaction(function () use ($organization, $pending): OrganizationInvitation {
+            $this->seats->assertCanAdd($organization);
+
+            return $this->resend->handle($pending);
+        });
     }
 
     private function isMember(Organization $organization, string $email): bool
