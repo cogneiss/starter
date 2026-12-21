@@ -9,6 +9,10 @@ code_refs:
     - app/Billing/CurrentPlan.php
     - app/Enums/KnownFeatures.php
     - tests/Feature/Billing/PlanFeatureResolutionTest.php
+    - tests/Feature/Billing/PlanGateTest.php
+    - app/Auth/Resolvers/DomainOrganizationResolver.php
+    - app/Actions/UpdateOrganizationRole.php
+    - app/Http/Controllers/Api/ResourceWriteController.php
 updated: 2026-12-21
 ---
 
@@ -41,6 +45,23 @@ and maps its `stripe_price` to a plan. An unknown price maps to the default
 plan and logs a warning with the price id only. The plan key is cached for 60
 seconds under `$organization->cacheKey('plan')`; the webhook listener forgets it
 by that name.
+
+## What a downgrade keeps
+
+A plan-gated feature ([[domains/feature-flags]]) blocks creating more, never
+the data already there. After a downgrade to a plan without it:
+
+- Custom roles stay, stay assigned and stay editable; a new one is refused.
+- Verified host claims stay on file but the host stops resolving
+  (`app/Auth/Resolvers/DomainOrganizationResolver.php`); email domains stay,
+  nobody new can join or ask through them, and requests already pending can
+  still be decided. A join mode can be turned off but not on.
+- Existing avatars stay; uploading a new one is refused.
+- The write API refuses every write with `plan_feature_unavailable`; reads are
+  untouched.
+
+Renaming a role also rewrites `organization_domains.join_role`, so a domain
+keeps handing out the same role (`app/Actions/UpdateOrganizationRole.php`).
 
 Features resolve override, then plan, then default
 ([[domains/feature-flags]]).

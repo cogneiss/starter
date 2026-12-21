@@ -720,6 +720,15 @@ through its subscription. `Subscription`, `SubscriptionItem` and `Media` are in
 - The four boolean flags are `ai-assist-enabled` (the assistant and "Draft with
   AI"), `ai-briefing-enabled` (the dashboard briefing), `impersonation-enabled`
   and `social-login-enabled`. Their defaults come from `config/features.php`.
+- Five more boolean flags gate what a plan may include, all on by default in
+  `config/features.php` so an installation without billing behaves as all-on:
+  `custom-roles` (the role builder), `custom-domains` (custom hosts for an
+  organization), `domain-join` (email-domain join and access requests),
+  `write-api` (the write API) and `media-library` (member profile pictures).
+  A plan turns one off in its `features` map in `config/billing.php`. A page
+  answers 404 and the write API answers 403 with `plan_feature_unavailable`;
+  after a downgrade what exists keeps working and only new ones are refused.
+  The `plan-upgrade-notice` component explains it on the screens.
 - `api-rate-tier` is a string-valued feature rather than a boolean: it names
   an organization's API rate tier, and its default is `rate_tiers.default` in
   `config/api.php`.

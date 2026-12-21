@@ -492,6 +492,18 @@ return [
         'write_abilities' => 'Write abilities',
     ],
 
+    'plan_gate' => [
+        'title' => 'Not on your plan',
+        'body' => "This is not part of your organization's plan. What exists keeps working, but you cannot add more until the plan includes it.",
+        'api_unavailable' => "Writing through the API is not part of this organization's plan.",
+        'features' => [
+            'custom_roles' => 'Custom roles',
+            'custom_domains' => 'Custom domains',
+            'domain_join' => 'Domain join',
+            'media_library' => 'Profile pictures',
+        ],
+    ],
+
     'member_avatar' => [
         'heading' => 'Profile picture',
         'help' => 'Shown to the other members of this organization. PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',

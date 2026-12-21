@@ -3,13 +3,18 @@ import { useRef, useState } from 'react';
 import MemberAvatarController from '@/actions/App/Http/Controllers/MemberAvatarController';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PlanUpgradeNotice from '@/components/plan-upgrade-notice';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import { useInitials } from '@/hooks/use-initials';
 import { useTranslate } from '@/lib/i18n';
 
-export default function MemberAvatarForm() {
+export default function MemberAvatarForm({
+    planGated,
+}: {
+    planGated: boolean;
+}) {
     const t = useTranslate();
     const user = useAuthUser();
     const getInitials = useInitials();
@@ -52,6 +57,8 @@ export default function MemberAvatarForm() {
                 description={t('member_avatar.help')}
             />
 
+            {planGated && <PlanUpgradeNotice feature="media_library" />}
+
             <div className="flex items-center gap-4">
                 <Avatar className="size-16 rounded-full">
                     {memberAvatarUrl !== null && (
@@ -74,7 +81,7 @@ export default function MemberAvatarForm() {
                 <Button
                     type="button"
                     variant="outline"
-                    disabled={processing}
+                    disabled={processing || planGated}
                     onClick={() => input.current?.click()}
                     data-test="member-avatar-upload-button"
                 >

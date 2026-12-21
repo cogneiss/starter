@@ -18,8 +18,13 @@ enum KnownFeatures: string
 {
     case AiAssistEnabled = 'ai-assist-enabled';
     case AiBriefingEnabled = 'ai-briefing-enabled';
+    case CustomDomains = 'custom-domains';
+    case CustomRoles = 'custom-roles';
+    case DomainJoin = 'domain-join';
     case ImpersonationEnabled = 'impersonation-enabled';
+    case MediaLibrary = 'media-library';
     case SocialLoginEnabled = 'social-login-enabled';
+    case WriteApi = 'write-api';
 
     /**
      * The Pennant feature naming an organization's API rate tier. A

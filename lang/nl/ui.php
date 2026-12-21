@@ -490,6 +490,18 @@ return [
         'write_abilities' => 'Schrijfrechten',
     ],
 
+    'plan_gate' => [
+        'title' => 'Niet in je abonnement',
+        'body' => 'Dit zit niet in het abonnement van je organisatie. Wat er al is blijft werken, maar je kunt niets toevoegen totdat het abonnement dit bevat.',
+        'api_unavailable' => 'Schrijven via de API zit niet in het abonnement van deze organisatie.',
+        'features' => [
+            'custom_roles' => 'Eigen rollen',
+            'custom_domains' => 'Eigen domeinen',
+            'domain_join' => 'Toetreden via domein',
+            'media_library' => "Profielfoto's",
+        ],
+    ],
+
     'member_avatar' => [
         'heading' => 'Profielfoto',
         'help' => 'Zichtbaar voor de andere leden van deze organisatie. PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',

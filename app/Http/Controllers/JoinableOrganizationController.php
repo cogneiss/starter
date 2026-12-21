@@ -11,6 +11,7 @@ use App\Actions\WithdrawAccessRequest;
 use App\Data\JoinableOrganizationData;
 use App\Enums\AccessRequestStatus;
 use App\Enums\DomainJoinMode;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\JoinOrganizationRequest;
 use App\Models\OrganizationAccessRequest;
 use App\Models\OrganizationDomain;
@@ -21,6 +22,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Collection;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 /**
  * The person-level side of domain join. It sits outside the organization group:
@@ -31,7 +33,7 @@ final readonly class JoinableOrganizationController
 {
     public function index(#[CurrentUser] User $user, DiscoverJoinableOrganizations $discover): Response
     {
-        $domains = $discover->handle($user);
+        $domains = $discover->handle($user)->filter(fn (OrganizationDomain $domain): bool => $this->joinOffered($domain));
 
         // Cross-organization on purpose: the person's own pending requests, whichever organization holds them.
         $pending = RowSecurity::bypass(fn (): Collection => OrganizationAccessRequest::withoutOrganizationScope()
@@ -57,7 +59,7 @@ final readonly class JoinableOrganizationController
     ): RedirectResponse {
         $domain = $discover->handle($user)->firstWhere('id', $request->string('domain_id')->value());
 
-        abort_unless($domain instanceof OrganizationDomain, 404);
+        abort_unless($domain instanceof OrganizationDomain && $this->joinOffered($domain), 404);
 
         if ($domain->join_mode === DomainJoinMode::Auto) {
             $join->handle($user, $domain);
@@ -81,5 +83,14 @@ final readonly class JoinableOrganizationController
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.domain_join.withdrawn')]);
 
         return to_route('organization-join.index');
+    }
+
+    /**
+     * An organization on a plan without domain join stops offering it, so
+     * nobody new joins or asks; requests already pending stay decidable.
+     */
+    private function joinOffered(OrganizationDomain $domain): bool
+    {
+        return RowSecurity::bypass(fn (): bool => Feature::for($domain->organization)->active(KnownFeatures::DomainJoin->value));
     }
 }

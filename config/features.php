@@ -17,6 +17,11 @@ return [
     'defaults' => [
         'ai-assist-enabled' => env('FEATURE_AI_ASSIST_ENABLED', false),
         'ai-briefing-enabled' => env('FEATURE_AI_BRIEFING_ENABLED', false),
+        'custom-domains' => true,
+        'custom-roles' => true,
+        'domain-join' => true,
+        'media-library' => true,
+        'write-api' => true,
         'impersonation-enabled' => env('FEATURE_IMPERSONATION_ENABLED', false),
         'social-login-enabled' => env('FEATURE_SOCIAL_LOGIN_ENABLED', false),
     ],

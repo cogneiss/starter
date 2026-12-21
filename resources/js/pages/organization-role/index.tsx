@@ -1,6 +1,7 @@
 import { Head, Link, router } from '@inertiajs/react';
 import { useConfirm } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
+import PlanUpgradeNotice from '@/components/plan-upgrade-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -12,9 +13,11 @@ import type { BreadcrumbItem, OrganizationRole } from '@/types';
 export default function Roles({
     roles,
     canCreate,
+    planGated,
 }: {
     roles: OrganizationRole[];
     canCreate: boolean;
+    planGated: boolean;
 }) {
     const t = useTranslate();
     const confirm = useConfirm();
@@ -52,6 +55,8 @@ export default function Roles({
                         title={t('organization_roles.title')}
                         description={t('organization_roles.description')}
                     />
+
+                    {planGated && <PlanUpgradeNotice feature="custom_roles" />}
 
                     {canCreate && (
                         <Button

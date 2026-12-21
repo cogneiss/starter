@@ -48,3 +48,7 @@ Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organizat
 ## A payment standing comes from `ResolveBillingStanding`
 
 Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never read a subscription status to decide it. A restricted organization is read-only through `EnsureOrganizationInGoodStanding`, which keeps billing, sign-out, the account and the webhook open.
+
+## A plan-gated entry point checks `Feature::active`
+
+A plan-gated entry point checks `Feature::active`; pages 404, the API returns `plan_feature_unavailable` (`app/Http/Controllers/Api/ResourceWriteController.php`). Gate the creating action only: what exists before a downgrade keeps working. Turning a feature off for a plan goes in `config/billing.php`, never a branch on a plan key.

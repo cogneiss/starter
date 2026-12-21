@@ -26,9 +26,11 @@ const breadcrumbs: BreadcrumbItem[] = [
 export default function Edit({
     mustVerifyEmail,
     status,
+    avatarPlanGated,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
+    avatarPlanGated: boolean;
 }) {
     const user = useAuthUser();
 
@@ -143,7 +145,7 @@ export default function Edit({
                     </form>
                 </div>
 
-                <MemberAvatarForm />
+                <MemberAvatarForm planGated={avatarPlanGated} />
 
                 <ExportUserData />
 
