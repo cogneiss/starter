@@ -13,6 +13,18 @@ return [
     ],
 
     /**
+     * Hours a stored Idempotency-Key response is replayed before the key
+     * expires and api:prune-idempotency-keys deletes it.
+     */
+    'idempotency_hours' => ($idempotencyHours = (int) env('API_IDEMPOTENCY_HOURS')) > 0 ? $idempotencyHours : 24,
+
+    /**
+     * Whether a POST without an Idempotency-Key header is refused with a 400.
+     * PATCH and DELETE are only keyed when the client sends the header.
+     */
+    'idempotency_required' => (bool) env('API_IDEMPOTENCY_REQUIRED', true),
+
+    /**
      * Requests per minute, per plan tier. An organization's tier comes from the
      * `api-rate-tier` Pennant feature; `default` names the tier used when no
      * override is active. Both limits apply — the stricter one wins.

@@ -401,6 +401,15 @@ credential resolves, never to a header or a route parameter.
    dismiss for good (`app/Models/Announcement.php`,
    `app/Actions/DismissAnnouncement.php`,
    `resources/js/components/announcement-banners.tsx`).
+10. **Idempotency keys for API writes** — `app/Http/Middleware/EnforceIdempotencyKey.php`
+    makes a POST, PATCH or DELETE safe to retry: the first request with an
+    `Idempotency-Key` runs and its response is stored in
+    `app/Models/ApiIdempotencyKey.php`, an identical retry gets it back with
+    `Idempotency-Replayed: true`, the same key with a different body is a 422, a
+    retry while the first still runs is a 409, and a 5xx is never stored. Keys are
+    per token. `config/api.php` holds `idempotency_hours` (24) and
+    `idempotency_required` (a POST without the header is a 400);
+    `api:prune-idempotency-keys` deletes expired keys hourly.
 
 Where to find these: the read API answers on `api.catalogue` (the list of
 resources), `api.resources.index` and `api.resources.show`. Tokens are created
@@ -962,6 +971,7 @@ Local loops:
 | `php artisan uploads:prune`                    | Delete expired temp uploads, bytes and rows, across every organization.       |
 | `php artisan tokens:prune`                     | Delete API tokens revoked or expired past the retention window, everywhere.   |
 | `php artisan api:prune-logs`                   | Delete API usage log rows older than the retention window, everywhere.        |
+| `php artisan api:prune-idempotency-keys`       | Delete API idempotency keys past their expiry, everywhere.                    |
 | `php artisan audit:prune`                      | Delete audit log entries older than the retention window, everywhere.         |
 | `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
