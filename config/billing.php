@@ -1,0 +1,74 @@
+<?php
+
+declare(strict_types=1);
+
+return [
+
+    /*
+    |--------------------------------------------------------------------------
+    | Billing Enabled
+    |--------------------------------------------------------------------------
+    |
+    | Billing is live only when a Stripe secret is set. Without one every
+    | organization is on the default plan and no plan lookup touches the
+    | subscriptions table.
+    |
+    */
+
+    'enabled' => filled(env('STRIPE_SECRET')),
+
+    /*
+    |--------------------------------------------------------------------------
+    | Default Plan
+    |--------------------------------------------------------------------------
+    |
+    | The plan of every organization without a live subscription. Personal
+    | organizations stay on it when `exempt_personal` is true.
+    |
+    */
+
+    'default_plan' => 'free',
+
+    'exempt_personal' => true,
+
+    /*
+    |--------------------------------------------------------------------------
+    | Plans
+    |--------------------------------------------------------------------------
+    |
+    | Keyed by plan key. `features` maps a KnownFeatures value to a boolean; a
+    | feature a plan does not list falls through to config/features.php.
+    | `max_seats` null means unlimited. `api_rate_tier` names a tier from
+    | config/api.php; null means the default tier.
+    |
+    */
+
+    'plans' => [
+        'free' => [
+            'name' => 'Free',
+            'stripe_prices' => [
+                'monthly' => null,
+                'yearly' => null,
+            ],
+            'included_seats' => 3,
+            'max_seats' => 5,
+            'features' => [],
+            'api_rate_tier' => null,
+        ],
+        'pro' => [
+            'name' => 'Pro',
+            'stripe_prices' => [
+                'monthly' => env('STRIPE_PRICE_PRO_MONTHLY'),
+                'yearly' => env('STRIPE_PRICE_PRO_YEARLY'),
+            ],
+            'included_seats' => 10,
+            'max_seats' => null,
+            'features' => [
+                'ai-assist-enabled' => true,
+                'ai-briefing-enabled' => true,
+            ],
+            'api_rate_tier' => 'pro',
+        ],
+    ],
+
+];

@@ -627,6 +627,11 @@ through its subscription. `Subscription`, `SubscriptionItem` and `Media` are in
 - `api-rate-tier` is a string-valued feature rather than a boolean: it names
   an organization's API rate tier, and its default is `rate_tiers.default` in
   `config/api.php`.
+- A flag resolves override, then the organization's plan, then the
+  `config/features.php` default. Plans live in `config/billing.php`
+  (`default_plan` is `free`, personal organizations stay on it) and are read
+  through `App\Billing\CurrentPlan`; a plan's `api_rate_tier` replaces the
+  default tier for the `api-rate-tier` feature.
 
 ### Type safety
 
