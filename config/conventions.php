@@ -69,6 +69,5 @@ return [
     'ux_token_exemptions' => [
         'resources/js/lib/motion.ts' => 'The module that defines the named durations the rest of the interface reads.',
         'resources/js/components/ui' => 'Vendored shadcn primitives, regenerated from upstream rather than edited by hand.',
-        'resources/js/pages/welcome.tsx' => 'The stock Laravel splash page with its own palette, replaced by the product landing page.',
     ],
 ];
