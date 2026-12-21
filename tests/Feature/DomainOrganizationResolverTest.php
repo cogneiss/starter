@@ -73,7 +73,7 @@ it('never hands a non-member or a guest the organization behind the host', funct
 });
 
 it('resolves nothing when the claimed organization is gone from the cache but not the row', function (): void {
-    Cache::put('org-host:'.sha1('app.acme.com'), (string) fake()->uuid(), 60);
+    Cache::put('org-host:'.hash('sha256', 'app.acme.com'), (string) fake()->uuid(), 60);
 
     expect(new DomainOrganizationResolver()->resolve(hostRequest($this->member, 'http://app.acme.com/')))->toBeNull();
 });
@@ -83,7 +83,7 @@ it('caches a hit for the host and forgets it on demand', function (): void {
     $resolver = new DomainOrganizationResolver();
     $resolver->resolve(hostRequest($this->member, 'http://app.acme.com/'));
 
-    expect(Cache::get('org-host:'.sha1('app.acme.com')))->toBe($this->organization->id);
+    expect(Cache::get('org-host:'.hash('sha256', 'app.acme.com')))->toBe($this->organization->id);
 
     $claim->forceFill(['verified_at' => null])->save();
 
@@ -110,7 +110,7 @@ it('forgets the cached host when a claim is removed or loses verification', func
 
     resolve(RemoveOrganizationDomain::class)->handle($claim);
 
-    expect(Cache::has('org-host:'.sha1('app.acme.com')))->toBeFalse();
+    expect(Cache::has('org-host:'.hash('sha256', 'app.acme.com')))->toBeFalse();
 
     hostClaim($this->organization, 'shop.acme.com')->forceFill(['failed_checks' => 2])->save();
     DomainOrganizationResolver::verifiedOrganizationId('shop.acme.com');
@@ -118,7 +118,7 @@ it('forgets the cached host when a claim is removed or loses verification', func
 
     $this->artisan('domains:recheck')->assertSuccessful();
 
-    expect(Cache::has('org-host:'.sha1('shop.acme.com')))->toBeFalse();
+    expect(Cache::has('org-host:'.hash('sha256', 'shop.acme.com')))->toBeFalse();
 });
 
 it('redirects every path on a custom host to the same path on the main host', function (): void {

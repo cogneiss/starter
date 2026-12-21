@@ -108,7 +108,7 @@ the other host-based resolvers. It asks `HostClassifier` what the host is:
 The lookup crosses organizations on purpose (a host names its organization
 before anyone is signed in), so it runs inside `RowSecurity::bypass` and
 `withoutOrganizationScope()`. A hit is cached for 60 seconds under
-`org-host:<sha1(host)>`; a miss is not cached, so a host verified a moment ago
+`org-host:<sha256(host)>`; a miss is not cached, so a host verified a moment ago
 resolves at once. `RemoveOrganizationDomain` and `RecheckDomainsCommand` call
 `DomainOrganizationResolver::forget()` so a removed or lost claim stops
 resolving immediately. A host whose organization the user does not belong to

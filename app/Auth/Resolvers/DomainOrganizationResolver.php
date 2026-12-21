@@ -95,7 +95,7 @@ final readonly class DomainOrganizationResolver implements OrganizationResolver
 
     private static function cacheKey(string $host): string
     {
-        return 'org-host:'.sha1($host);
+        return 'org-host:'.hash('sha256', $host);
     }
 
     private static function normalize(string $host): string
