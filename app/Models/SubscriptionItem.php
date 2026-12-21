@@ -13,10 +13,7 @@ use Laravel\Cashier\SubscriptionItem as CashierSubscriptionItem;
  */
 final class SubscriptionItem extends CashierSubscriptionItem
 {
-    /**
-     * @return SubscriptionItemFactory
-     */
-    protected static function newFactory()
+    protected static function newFactory(): SubscriptionItemFactory
     {
         return SubscriptionItemFactory::new();
     }

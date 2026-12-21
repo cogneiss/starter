@@ -26,6 +26,7 @@ return [
         'import_batches',
         'login_histories',
         'onboarding_progress',
+        'organization_access_requests',
         'organization_memberships',
         'passkeys',
         'saved_searches',

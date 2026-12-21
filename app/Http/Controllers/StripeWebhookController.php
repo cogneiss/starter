@@ -73,7 +73,7 @@ final class StripeWebhookController extends WebhookController
         return $this->successMethod();
     }
 
-    protected function getUserByStripeId($stripeId)
+    protected function getUserByStripeId($stripeId): ?Organization
     {
         return is_string($stripeId) ? $this->findOrganization($stripeId) : null;
     }

@@ -59,10 +59,6 @@ final readonly class UpdateOrganizationDomainJoin
      */
     private function assertEditorMayAssign(OrganizationDomain $domain, User $editor, string $role): void
     {
-        try {
-            $this->roleRules->assertAssignable($domain->organization, $editor, $role);
-        } catch (ValidationException $validationException) {
-            throw ValidationException::withMessages(['join_role' => $validationException->errors()['role']]);
-        }
+        $this->roleRules->assertAssignable($domain->organization, $editor, $role, 'join_role');
     }
 }

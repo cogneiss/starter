@@ -85,11 +85,7 @@ final readonly class DecideAccessRequest
 
         $role = $this->roles->handle($offered);
 
-        try {
-            $this->roleRules->assertAssignable($request->organization, $decider, $role);
-        } catch (ValidationException $validationException) {
-            throw ValidationException::withMessages(['request' => $validationException->errors()['role']]);
-        }
+        $this->roleRules->assertAssignable($request->organization, $decider, $role, 'request');
 
         $this->members->handle($request->organization, $request->user, $role);
     }

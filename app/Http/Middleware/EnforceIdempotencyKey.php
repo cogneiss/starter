@@ -7,6 +7,7 @@ namespace App\Http\Middleware;
 use App\Models\ApiIdempotencyKey;
 use App\Models\ApiToken;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response as HttpResponse;
@@ -59,8 +60,8 @@ final readonly class EnforceIdempotencyKey
 
         // An expired row, or one still unanswered after the lease (its worker died), is cleared so the key can be claimed again.
         ApiIdempotencyKey::query()->where($scope)
-            ->where(fn ($query) => $query->where('expires_at', '<=', now())
-                ->orWhere(fn ($inFlight) => $inFlight->whereNull('response_status')
+            ->where(fn (Builder $query) => $query->where('expires_at', '<=', now())
+                ->orWhere(fn (Builder $inFlight) => $inFlight->whereNull('response_status')
                     ->where('created_at', '<=', now()->subMinutes(config()->integer('api.idempotency_lease_minutes')))))
             ->toBase()->delete();
 

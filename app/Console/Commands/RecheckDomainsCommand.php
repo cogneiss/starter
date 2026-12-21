@@ -16,6 +16,7 @@ use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Facades\Notification;
 
 /**
@@ -38,7 +39,7 @@ final class RecheckDomainsCommand extends Command
 
         RowSecurity::bypass(function () use ($verifier, $context, &$checked, &$lost, $max): void {
             OrganizationDomain::withoutOrganizationScope()
-                ->with(['organization' => fn ($query) => $query->withTrashed()])
+                ->with(['organization' => fn (Relation $query) => $query->withTrashed()])
                 ->whereNotNull('verified_at')
                 ->chunkById(self::CHUNK, function (Collection $domains) use ($verifier, $context, &$checked, &$lost, $max): void {
                     foreach ($domains as $domain) {

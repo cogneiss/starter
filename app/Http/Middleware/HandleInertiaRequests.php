@@ -23,6 +23,7 @@ use App\Support\AiAvailability;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
 use Closure;
+use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
 use Illuminate\Notifications\DatabaseNotification;
@@ -89,9 +90,7 @@ final class HandleInertiaRequests extends Middleware
                 'user' => $user instanceof User ? UserData::fromModel($user) : null,
             ],
             'organization' => $organization instanceof Organization ? OrganizationData::fromModel($organization) : null,
-            'memberAvatarUrl' => fn (): ?string => $user instanceof User && $organization instanceof Organization
-                ? $this->avatarFor($user, $organization)
-                : null,
+            'memberAvatarUrl' => fn (): ?string => $this->avatarFor($user, $organization),
             'organizations' => $user instanceof User ? $this->organizationsFor($user) : [],
             'joinableOrganizations' => fn (): bool => $user instanceof User && resolve(DiscoverJoinableOrganizations::class)->offersAny($user),
             'impersonating' => $this->impersonating(),
@@ -150,8 +149,12 @@ final class HandleInertiaRequests extends Middleware
     /**
      * The avatar the user set for their membership of this organization.
      */
-    private function avatarFor(User $user, Organization $organization): ?string
+    private function avatarFor(?Authenticatable $user, ?Organization $organization): ?string
     {
+        if (! $user instanceof User || ! $organization instanceof Organization) {
+            return null;
+        }
+
         return $organization->memberships()
             ->where('user_id', $user->id)
             ->with('media')

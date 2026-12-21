@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
@@ -26,7 +27,7 @@ final readonly class OrganizationRoleRules
         $taken = Role::query()
             ->where('organization_id', $organization->id)
             ->whereRaw('lower(name) = ?', [mb_strtolower($name)])
-            ->when($except instanceof Role, fn ($query) => $query->whereKeyNot($except?->getKey()))
+            ->when($except instanceof Role, fn (Builder $query) => $query->whereKeyNot($except?->getKey()))
             ->exists();
 
         if ($taken) {
@@ -70,27 +71,27 @@ final readonly class OrganizationRoleRules
     }
 
     /**
-     * The same rule as canAssign, as an error a form can show.
+     * The same rule as canAssign, as an error a form can show under `$field`.
      *
      * @throws ValidationException
      */
-    public function assertAssignable(Organization $organization, User $actor, string $roleName): void
+    public function assertAssignable(Organization $organization, User $actor, string $roleName, string $field = 'role'): void
     {
         $role = $this->find($organization, $roleName);
 
         if (! $role instanceof Role) {
-            throw ValidationException::withMessages(['role' => __('That role does not exist in this organization.')]);
+            throw ValidationException::withMessages([$field => __('That role does not exist in this organization.')]);
         }
 
         if (! $this->context->runAs($organization, fn (): bool => Gate::forUser($actor)->allows('grant', $role))) {
-            throw ValidationException::withMessages(['role' => __('ui.organization_roles.cannot_assign')]);
+            throw ValidationException::withMessages([$field => __('ui.organization_roles.cannot_assign')]);
         }
 
         $missing = $this->missingPermissions($organization, $actor, $this->permissionNames($role));
 
         if ($missing !== []) {
             throw ValidationException::withMessages([
-                'role' => __('ui.organization_roles.cannot_assign_missing', ['permissions' => implode(', ', $missing)]),
+                $field => __('ui.organization_roles.cannot_assign_missing', ['permissions' => implode(', ', $missing)]),
             ]);
         }
     }

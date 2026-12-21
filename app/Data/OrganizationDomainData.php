@@ -44,10 +44,17 @@ final class OrganizationDomainData extends Data
             lastCheckedAt: $domain->last_checked_at?->toIso8601String(),
             recordName: $domain->recordName(),
             recordValue: $domain->recordValue(),
-            cnameTarget: $domain->purpose === DomainPurpose::Host ? (parse_url(config()->string('app.url'), PHP_URL_HOST) ?: null) : null,
+            cnameTarget: $domain->purpose === DomainPurpose::Host ? self::appHost() : null,
             joinMode: $domain->join_mode,
             joinRole: $domain->join_role,
             createdAt: $domain->created_at->toIso8601String(),
         );
+    }
+
+    private static function appHost(): ?string
+    {
+        $host = parse_url(config()->string('app.url'), PHP_URL_HOST);
+
+        return is_string($host) && $host !== '' ? $host : null;
     }
 }

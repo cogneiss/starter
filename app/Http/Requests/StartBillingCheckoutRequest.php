@@ -40,7 +40,7 @@ final class StartBillingCheckoutRequest extends FormRequest
     {
         $purchasable = array_filter(
             resolve(PlanCatalog::class)->all(),
-            fn (Plan $plan): bool => array_filter($plan->stripePrices) !== [],
+            fn (Plan $plan): bool => $plan->purchasable(),
         );
 
         return [

@@ -33,7 +33,7 @@ final class BillingPlanData extends Data
             name: $plan->name,
             includedSeats: $plan->includedSeats,
             maxSeats: $plan->maxSeats,
-            intervals: array_keys(array_filter($plan->stripePrices)),
+            intervals: $plan->intervals(),
         );
     }
 }

@@ -16,10 +16,7 @@ final class Subscription extends CashierSubscription
 {
     use BelongsToOrganization;
 
-    /**
-     * @return SubscriptionFactory
-     */
-    protected static function newFactory()
+    protected static function newFactory(): SubscriptionFactory
     {
         return SubscriptionFactory::new();
     }

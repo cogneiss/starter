@@ -51,6 +51,26 @@ final readonly class Plan
 
     public function hasPrice(string $price): bool
     {
-        return in_array($price, array_filter($this->stripePrices), true);
+        return in_array($price, array_filter($this->stripePrices, $this->isSet(...)), true);
+    }
+
+    /**
+     * The billing intervals that have a Stripe price, in catalog order.
+     *
+     * @return list<string>
+     */
+    public function intervals(): array
+    {
+        return array_keys(array_filter($this->stripePrices, $this->isSet(...)));
+    }
+
+    public function purchasable(): bool
+    {
+        return $this->intervals() !== [];
+    }
+
+    private function isSet(?string $price): bool
+    {
+        return $price !== null && $price !== '';
     }
 }

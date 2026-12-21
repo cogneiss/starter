@@ -18,7 +18,7 @@ beforeEach(function (): void {
     $this->owner = User::factory()->forOrganization($this->organization)->create();
 });
 
-function auditOf(Organization $organization, string $event): ?Activity
+function billingAuditOf(Organization $organization, string $event): ?Activity
 {
     return Activity::withoutOrganizationScope()
         ->where('organization_id', $organization->id)
@@ -35,7 +35,7 @@ it('sends the owner to the hosted checkout with one seat per member and audits i
 
     expect($this->gateway->calls[0])->toBe(['checkoutUrl', $this->organization->id, ['price_pro_y', 2]]);
 
-    $entry = auditOf($this->organization, 'billing_checkout_started');
+    $entry = billingAuditOf($this->organization, 'billing_checkout_started');
 
     expect($entry->properties['after'])->toBe(['plan' => 'pro', 'interval' => 'yearly', 'quantity' => 2])
         ->and($entry->causer_id)->toBe($this->owner->id)
@@ -146,7 +146,7 @@ it('opens the customer portal for an organization with a customer and audits it'
         ->assertRedirect('https://portal.test/session');
 
     expect($this->gateway->calls[0])->toBe(['portalUrl', $this->organization->id, route('organization-billing.show')])
-        ->and(auditOf($this->organization, 'billing_portal_opened'))->not->toBeNull();
+        ->and(billingAuditOf($this->organization, 'billing_portal_opened'))->not->toBeNull();
 });
 
 it('has no portal before there is a customer', function (): void {

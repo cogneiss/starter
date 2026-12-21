@@ -46,7 +46,7 @@ function fillSeats(Organization $organization, int $members): void
     User::factory()->count($members)->forOrganization($organization, 'Member')->create();
 }
 
-function invite(Organization $organization, User $by, string $email): OrganizationInvitation
+function inviteWithinSeats(Organization $organization, User $by, string $email): OrganizationInvitation
 {
     return OrganizationContext::run($organization, fn (): OrganizationInvitation => resolve(CreateOrganizationInvitation::class)->handle($organization, $by, $email, 'Member'));
 }
@@ -71,21 +71,21 @@ it('lets members join up to the plan limit and refuses the next', function (): v
 
 it('counts a pending invitation toward the limit', function (): void {
     fillSeats($this->organization, 1);
-    invite($this->organization, $this->owner, 'one@example.com');
+    inviteWithinSeats($this->organization, $this->owner, 'one@example.com');
 
     expect($this->guard->used($this->organization))->toBe(3);
-    expect(fn (): OrganizationInvitation => invite($this->organization, $this->owner, 'two@example.com'))->toThrow(SeatLimitReached::class);
+    expect(fn (): OrganizationInvitation => inviteWithinSeats($this->organization, $this->owner, 'two@example.com'))->toThrow(SeatLimitReached::class);
     expect(OrganizationInvitation::withoutOrganizationScope()->where('organization_id', $this->organization->id)->count())->toBe(1);
 });
 
 it('refuses to re-send an expired invitation when the organization is full', function (): void {
     fillSeats($this->organization, 1);
-    $invitation = invite($this->organization, $this->owner, 'back@example.com');
+    $invitation = inviteWithinSeats($this->organization, $this->owner, 'back@example.com');
     $invitation->forceFill(['expires_at' => now()->subDay()])->save();
     fillSeats($this->organization, 1);
 
     expect($this->guard->used($this->organization))->toBe(3);
-    expect(fn (): OrganizationInvitation => invite($this->organization, $this->owner, 'back@example.com'))->toThrow(SeatLimitReached::class);
+    expect(fn (): OrganizationInvitation => inviteWithinSeats($this->organization, $this->owner, 'back@example.com'))->toThrow(SeatLimitReached::class);
 
     expect($invitation->refresh()->expires_at->isPast())->toBeTrue()
         ->and($this->guard->used($this->organization))->toBe(3);
@@ -93,15 +93,15 @@ it('refuses to re-send an expired invitation when the organization is full', fun
 
 it('re-sends an expired invitation while a seat is free, and a live one even at the limit', function (): void {
     fillSeats($this->organization, 1);
-    $invitation = invite($this->organization, $this->owner, 'back@example.com');
+    $invitation = inviteWithinSeats($this->organization, $this->owner, 'back@example.com');
     $invitation->forceFill(['expires_at' => now()->subDay()])->save();
 
-    invite($this->organization, $this->owner, 'back@example.com');
+    inviteWithinSeats($this->organization, $this->owner, 'back@example.com');
 
     expect($invitation->refresh()->expires_at->isFuture())->toBeTrue()
         ->and($this->guard->used($this->organization))->toBe(3);
 
-    invite($this->organization, $this->owner, 'back@example.com');
+    inviteWithinSeats($this->organization, $this->owner, 'back@example.com');
 
     expect($invitation->refresh()->expires_at->isFuture())->toBeTrue();
 });
@@ -132,7 +132,7 @@ it('does not count suspended members or inactive or deleted users', function ():
 
 it('does not count the invitation being accepted twice', function (): void {
     fillSeats($this->organization, 1);
-    $invitation = invite($this->organization, $this->owner, 'late@example.com');
+    $invitation = inviteWithinSeats($this->organization, $this->owner, 'late@example.com');
     $user = User::factory()->create(['email' => 'late@example.com']);
 
     resolve(AcceptOrganizationInvitation::class)->handle($invitation, $user);
@@ -142,7 +142,7 @@ it('does not count the invitation being accepted twice', function (): void {
 });
 
 it('rolls the acceptance back when the organization filled up meanwhile', function (): void {
-    $invitation = invite($this->organization, $this->owner, 'late@example.com');
+    $invitation = inviteWithinSeats($this->organization, $this->owner, 'late@example.com');
     fillSeats($this->organization, 1);
     config(['billing.plans.free.max_seats' => 2]);
     Cache::flush();
@@ -197,9 +197,9 @@ it('takes the organization row lock while counting', function (): void {
 it('enforces the limit in every signup mode, waitlist included', function (SignupMode $mode): void {
     resolve(PlatformSettings::class)->set(PlatformSettingKey::SignupMode, $mode->value);
     fillSeats($this->organization, 1);
-    invite($this->organization, $this->owner, 'pending@example.com');
+    inviteWithinSeats($this->organization, $this->owner, 'pending@example.com');
 
-    expect(fn (): OrganizationInvitation => invite($this->organization, $this->owner, 'next@example.com'))->toThrow(SeatLimitReached::class);
+    expect(fn (): OrganizationInvitation => inviteWithinSeats($this->organization, $this->owner, 'next@example.com'))->toThrow(SeatLimitReached::class);
     expect(fn () => resolve(AddOrganizationMember::class)->handle($this->organization, User::factory()->create(), 'Member'))
         ->toThrow(SeatLimitReached::class);
 })->with(SignupMode::cases());

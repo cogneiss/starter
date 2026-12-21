@@ -13,6 +13,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
 use App\Support\OrganizationContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -84,7 +85,7 @@ final readonly class PlanSeatGuard implements ReportsSeatUsage, SeatGuard
         return OrganizationMembership::query()
             ->where('organization_id', $organization->id)
             ->where('status', MembershipStatus::Active)
-            ->whereHas('user', fn ($query) => $query->where('is_active', true))
+            ->whereHas('user', fn (Builder $query) => $query->where('is_active', true))
             ->count();
     }
 

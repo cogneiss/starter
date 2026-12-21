@@ -20,7 +20,7 @@ beforeEach(function (): void {
     $this->owner = User::factory()->forOrganization($this->organization)->create();
 });
 
-function subscribe(Organization $organization, string $status, ?string $at = null): Subscription
+function subscribeWithStatus(Organization $organization, string $status, ?string $at = null): Subscription
 {
     $subscription = Subscription::factory()->create(['organization_id' => $organization->id, 'stripe_status' => $status]);
 
@@ -39,7 +39,7 @@ function standingOf(Organization $organization): BillingStanding
 }
 
 it('is Good with billing off, for no organization, for a personal organization and with no subscription', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
 
     config(['billing.enabled' => false]);
     expect(standingOf($this->organization))->toBe(BillingStanding::Good);
@@ -48,7 +48,7 @@ it('is Good with billing off, for no organization, for a personal organization a
     expect(resolve(ResolveBillingStanding::class)->handle(null))->toBe(BillingStanding::Good);
 
     $personal = Organization::factory()->create(['personal' => true]);
-    subscribe($personal, 'unpaid');
+    subscribeWithStatus($personal, 'unpaid');
     expect(standingOf($personal))->toBe(BillingStanding::Good);
 
     $free = Organization::factory()->create();
@@ -56,7 +56,7 @@ it('is Good with billing off, for no organization, for a personal organization a
 });
 
 it('maps each Stripe status to a standing', function (string $status, BillingStanding $expected): void {
-    subscribe($this->organization, $status);
+    subscribeWithStatus($this->organization, $status);
 
     expect(standingOf($this->organization))->toBe($expected);
 })->with([
@@ -70,15 +70,15 @@ it('maps each Stripe status to a standing', function (string $status, BillingSta
 ]);
 
 it('moves past_due and incomplete from Grace to Restricted when the grace days run out', function (): void {
-    subscribe($this->organization, 'past_due', now()->subDays(8)->toDateTimeString());
+    subscribeWithStatus($this->organization, 'past_due', now()->subDays(8)->toDateTimeString());
     expect(standingOf($this->organization))->toBe(BillingStanding::Restricted);
 
     $other = Organization::factory()->create();
-    subscribe($other, 'incomplete', now()->subDays(8)->toDateTimeString());
+    subscribeWithStatus($other, 'incomplete', now()->subDays(8)->toDateTimeString());
     expect(standingOf($other))->toBe(BillingStanding::Restricted);
 
     $recent = Organization::factory()->create();
-    subscribe($recent, 'past_due', now()->subDays(6)->toDateTimeString());
+    subscribeWithStatus($recent, 'past_due', now()->subDays(6)->toDateTimeString());
     expect(standingOf($recent))->toBe(BillingStanding::Grace);
 });
 
@@ -89,14 +89,14 @@ it('keeps a subscription cancelled at period end Good until it ends', function (
 });
 
 it('reads the newest subscription', function (): void {
-    subscribe($this->organization, 'unpaid', now()->subDays(30)->toDateTimeString());
-    subscribe($this->organization, 'active');
+    subscribeWithStatus($this->organization, 'unpaid', now()->subDays(30)->toDateTimeString());
+    subscribeWithStatus($this->organization, 'active');
 
     expect(standingOf($this->organization))->toBe(BillingStanding::Good);
 });
 
 it('caches the standing for a minute', function (): void {
-    $subscription = subscribe($this->organization, 'active');
+    $subscription = subscribeWithStatus($this->organization, 'active');
     expect(standingOf($this->organization))->toBe(BillingStanding::Good);
 
     $subscription->forceFill(['stripe_status' => 'unpaid'])->saveQuietly();
@@ -109,7 +109,7 @@ it('caches the standing for a minute', function (): void {
 });
 
 it('lets everything through while in Grace', function (): void {
-    subscribe($this->organization, 'past_due');
+    subscribeWithStatus($this->organization, 'past_due');
 
     $this->actingAs($this->owner)->patch(route('organization.update'), ['name' => 'Renamed', 'slug' => $this->organization->slug, 'require_two_factor' => false])
         ->assertRedirect(route('organization.edit'));
@@ -118,7 +118,7 @@ it('lets everything through while in Grace', function (): void {
 });
 
 it('lets a restricted organization read but sends its writes to billing', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
 
     $this->actingAs($this->owner)->get(route('organization.edit'))->assertOk();
 
@@ -129,7 +129,7 @@ it('lets a restricted organization read but sends its writes to billing', functi
 });
 
 it('keeps sign-out, billing and the account open while restricted', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
 
     $this->actingAs($this->owner)->post(route('logout'))->assertRedirect(route('home'));
 
@@ -143,7 +143,7 @@ it('keeps sign-out, billing and the account open while restricted', function ():
 });
 
 it('lets a member of a restricted organization switch to another one', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
     $other = Organization::factory()->create();
     $other->memberships()->create(['user_id' => $member->id, 'status' => 'active', 'joined_at' => now()]);
@@ -156,7 +156,7 @@ it('lets a member of a restricted organization switch to another one', function 
 });
 
 it('lets a member of a restricted organization leave it', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
 
     $this->actingAs($member)
@@ -167,7 +167,7 @@ it('lets a member of a restricted organization leave it', function (): void {
 });
 
 it('lets a member of a restricted organization create a new one', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
 
     $this->actingAs($member)->fromRoute('organization.create')
@@ -178,7 +178,7 @@ it('lets a member of a restricted organization create a new one', function (): v
 });
 
 it('lets a member of a restricted organization change their password and profile', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create(['password' => 'old-password']);
 
     $this->actingAs($member)->fromRoute('password.edit')
@@ -199,7 +199,7 @@ it('lets a member of a restricted organization change their password and profile
 });
 
 it('lets a member of a restricted organization set their locale and enrol two-factor', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
 
     $this->actingAs($member)->put(route('user-locale.update'), ['locale' => 'nl'])->assertRedirect();
@@ -215,7 +215,7 @@ it('lets a member of a restricted organization set their locale and enrol two-fa
 });
 
 it('lets a member of a restricted organization use private broadcast channels', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
 
     config()->set('broadcasting.default', 'reverb');
@@ -233,7 +233,7 @@ it('lets a member of a restricted organization use private broadcast channels', 
 });
 
 it('lets an impersonator leave a restricted organization', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $admin = User::factory()->superAdmin()->create();
     $log = ImpersonationLog::factory()->create([
         'impersonator_user_id' => $admin->id,
@@ -249,7 +249,7 @@ it('lets an impersonator leave a restricted organization', function (): void {
 });
 
 it('still sends an organization write by a member of a restricted organization to billing', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     $member = User::factory()->forOrganization($this->organization, 'Member')->create();
 
     $this->actingAs($member)->patch(route('organization.update'), ['name' => 'Renamed'])
@@ -257,13 +257,13 @@ it('still sends an organization write by a member of a restricted organization t
 });
 
 it('does not gate the Stripe webhook route', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
 
     $this->post(route('billing.webhook'))->assertNotFound();
 });
 
 it('answers a restricted API write with 402 and lets a read through', function (): void {
-    subscribe($this->organization, 'unpaid');
+    subscribeWithStatus($this->organization, 'unpaid');
     [, $bearer] = apiBearer($this->organization, ['read:users', 'write:organization-invitations'], $this->owner);
 
     $this->withHeader('Authorization', $bearer)->getJson('/api/v1/users')->assertOk();
@@ -274,7 +274,7 @@ it('answers a restricted API write with 402 and lets a read through', function (
 });
 
 it('shares the standing with every page', function (): void {
-    subscribe($this->organization, 'past_due');
+    subscribeWithStatus($this->organization, 'past_due');
 
     $this->actingAs($this->owner)->get(route('organization.edit'))
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page->where('billing.standing', 'grace'));

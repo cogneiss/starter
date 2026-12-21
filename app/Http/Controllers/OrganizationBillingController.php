@@ -28,7 +28,7 @@ final readonly class OrganizationBillingController
         return Inertia::render('organization-billing/show', [
             'summary' => BillingSummaryData::fromOrganization($organization),
             'plans' => collect(resolve(PlanCatalog::class)->all())
-                ->filter(fn (Plan $plan): bool => array_filter($plan->stripePrices) !== [])
+                ->filter(fn (Plan $plan): bool => $plan->purchasable())
                 ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan))
                 ->values()
                 ->all(),
