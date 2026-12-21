@@ -22,7 +22,9 @@ return new class extends Migration
     public function down(): void
     {
         Schema::table('impersonation_logs', function (Blueprint $table): void {
-            $table->dropConstrainedForeignId('support_access_grant_id');
+            $table->dropForeign(['support_access_grant_id']);
+            $table->dropIndex(['support_access_grant_id']);
+            $table->dropColumn('support_access_grant_id');
         });
     }
 };
