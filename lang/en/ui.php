@@ -24,6 +24,14 @@ return [
         'stop' => 'Stop impersonating',
     ],
 
+    'billing_standing' => [
+        'region' => 'Payment status',
+        'grace' => 'Your last payment did not go through. Everything keeps working while you update your payment details.',
+        'restricted' => 'Your organization is read-only until the payment is settled.',
+        'restricted_banner' => 'Your organization is read-only until the payment is settled. You can still view everything.',
+        'action' => 'Open billing',
+    ],
+
     'announcements' => [
         'region' => 'Announcements',
         'dismiss' => 'Dismiss announcement',

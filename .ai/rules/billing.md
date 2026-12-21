@@ -4,6 +4,8 @@ paths:
     - "app/Http/Controllers/StripeWebhookController.php"
     - "app/Http/Middleware/EnsureStripeWebhookConfigured.php"
     - "app/Listeners/RecordBillingEvent.php"
+    - "app/Http/Middleware/EnsureOrganizationInGoodStanding.php"
+    - "app/Actions/ResolveBillingStanding.php"
     - "app/Jobs/SyncOrganizationSubscription.php"
     - "config/cashier.php"
     - "config/billing.php"
@@ -42,3 +44,7 @@ Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organizat
 ## Return URLs are named routes, never request input
 
 `success_url`, `cancel_url` and the portal's `return_url` are `route('organization-billing.show')`, built in `OrganizationBillingController`. Never pass a request value to Stripe as an address.
+
+## A payment standing comes from `ResolveBillingStanding`
+
+Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never read a subscription status to decide it. A restricted organization is read-only through `EnsureOrganizationInGoodStanding`, which keeps billing, sign-out, the account and the webhook open.

@@ -1,6 +1,7 @@
 import { usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
 import { AnnouncementBanners } from '@/components/announcement-banners';
+import { BillingStandingBanner } from '@/components/billing-standing-banner';
 import { ImpersonationBanner } from '@/components/impersonation-banner';
 import { RouteAnnouncer } from '@/components/route-announcer';
 import { SidebarProvider } from '@/components/ui/sidebar';
@@ -18,6 +19,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         return (
             <div className="flex min-h-screen w-full flex-col">
                 <ImpersonationBanner />
+                <BillingStandingBanner />
                 <AnnouncementBanners />
                 <RouteAnnouncer />
                 {children}
@@ -28,6 +30,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
     return (
         <div className="flex min-h-screen w-full flex-col">
             <ImpersonationBanner />
+            <BillingStandingBanner />
             <AnnouncementBanners />
             <RouteAnnouncer />
             <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>

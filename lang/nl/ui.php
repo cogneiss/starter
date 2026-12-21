@@ -22,6 +22,14 @@ return [
         'stop' => 'Stop met meekijken',
     ],
 
+    'billing_standing' => [
+        'region' => 'Betalingsstatus',
+        'grace' => 'Je laatste betaling is niet gelukt. Alles blijft werken terwijl je je betaalgegevens bijwerkt.',
+        'restricted' => 'Je organisatie is alleen-lezen totdat de betaling is geregeld.',
+        'restricted_banner' => 'Je organisatie is alleen-lezen totdat de betaling is geregeld. Je kunt nog alles bekijken.',
+        'action' => 'Facturatie openen',
+    ],
+
     'announcements' => [
         'region' => 'Mededelingen',
         'dismiss' => 'Mededeling sluiten',

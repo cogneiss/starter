@@ -487,6 +487,35 @@ credential resolves, never to a header or a route parameter.
     per token. `config/api.php` holds `idempotency_hours` (24) and
     `idempotency_required` (a POST without the header is a 400);
     `api:prune-idempotency-keys` deletes expired keys hourly.
+11. **Billing core** — the organization is the Stripe customer
+    (`app/Models/Organization.php` uses Cashier's `Billable`). Every outgoing call
+    goes through `app/Billing/BillingGateway.php`, with the Cashier adapter in
+    `app/Billing/CashierBillingGateway.php`. Stripe's events arrive on
+    `billing.webhook` (`POST /stripe/webhook`,
+    `app/Http/Controllers/StripeWebhookController.php`): the route answers 404
+    until `STRIPE_WEBHOOK_SECRET` and `STRIPE_SECRET` are set, the signature is
+    always checked, a replayed event id is ignored for 24 hours, and the handler
+    runs as the organization that owns the customer. Each handled event writes
+    one audit entry (`app/Listeners/RecordBillingEvent.php`: type, price,
+    status, quantity, never the payload or card data). Archiving an organization
+    cancels its subscription at the period end, restoring resumes it, and
+    `organizations:purge-archived` cancels it at once
+    (`app/Jobs/SyncOrganizationSubscription.php`). `config/install.php` carries a
+    `billing` layer that lists the files to drop; with blank keys nothing calls Stripe.
+12. **Payment standing** — `app/Actions/ResolveBillingStanding.php` turns an
+    organization's newest subscription into one of three
+    `app/Enums/BillingStanding.php` cases. Good: billing off, a personal
+    organization, no subscription (the free plan), or any healthy status, which
+    includes a cancellation that has not reached its end date. Grace: `past_due`
+    or `incomplete` for fewer than `past_due_grace_days` (7, in
+    `config/billing.php`); a banner shows and everything works. Restricted: past
+    the grace period, `unpaid` or `incomplete_expired`. A restricted
+    organization is read-only through `app/Http/Middleware/EnsureOrganizationInGoodStanding.php`:
+    GET and HEAD pass, a write on the API answers 402 with code
+    `billing_restricted`, and a write on the web redirects to `settings/billing`,
+    except billing, `logout`, the account and the Stripe webhook. The standing
+    is shared to every page as `billing.standing` and shown by
+    `resources/js/components/billing-standing-banner.tsx`.
 
 Where to find these: the API answers on `api.catalogue` (the list of
 resources), `api.resources.index` and `api.resources.show`, and writes on

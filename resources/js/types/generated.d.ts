@@ -149,6 +149,10 @@ includedSeats: number,
 maxSeats: number | null,
 intervals: string[],
 };
+export type BillingStanding = 'good' | 'grace' | 'restricted';
+export type BillingStandingShared = {
+standing: BillingStanding,
+};
 export type BillingSummary = {
 plan: string,
 planName: string,
