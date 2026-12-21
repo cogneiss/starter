@@ -1256,7 +1256,7 @@ The AI layer left these out:
 | Skipped                                              | Why                                                                                                                                                      |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A full chat product                                  | The assistant ships with saved per-member conversations, but not sharing, moderation or a team inbox. Those are a product, not a layer. |
-| Billing for AI spend                                 | Billing-shaped, like the rest of it. The credit ledger and `ai:usage` are the meter a billing module would read.                                         |
+| Billing for AI spend                                 | Billing ships, but AI credits are not charged through it. The credit ledger and `ai:usage` are the meter to wire into Cashier. |
 | Images, speech, transcription, provider file storage | The SDK supports all four. None of them has a place in this kit yet, and each drags in storage, moderation and a second provider account.                |
 | Reranking                                            | Useful once retrieval is tuned against a real corpus. There is no corpus here to tune against.                                                           |
 | Provider-hosted vector stores                        | pgvector in the application's own database keeps the corpus inside the tenancy boundary the rest of the kit enforces. A hosted store moves it outside.   |
