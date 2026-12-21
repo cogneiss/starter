@@ -1,4 +1,4 @@
-import { Link } from '@inertiajs/react';
+import { Link, usePage } from '@inertiajs/react';
 import type { PropsWithChildren } from 'react';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import { index as auditLog } from '@/routes/audit-log';
 import { show as showBrowserSessions } from '@/routes/browser-session';
 import { edit as editOrganization } from '@/routes/organization';
 import { index as accessRequests } from '@/routes/organization-access-request';
+import { show as showBilling } from '@/routes/organization-billing';
 import { index as organizationDomains } from '@/routes/organization-domain';
 import { index as organizationExports } from '@/routes/organization-export';
 import { edit as editMembers } from '@/routes/organization-member';
@@ -88,6 +89,11 @@ const sidebarNavItems: NavItem[] = [
         icon: null,
     },
     {
+        title: 'Billing',
+        href: showBilling(),
+        icon: null,
+    },
+    {
         title: 'Notifications',
         href: editNotifications(),
         icon: null,
@@ -126,6 +132,15 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
+    const { organization } = usePage().props;
+
+    // Billing is hidden while it is switched off or the organization is
+    // personal; the server answers 404 for both anyway.
+    const navItems = sidebarNavItems.filter(
+        (item) =>
+            toUrl(item.href) !== toUrl(showBilling()) ||
+            organization?.billing_enabled === true,
+    );
 
     // When server-side rendering, we only render the layout on the client...
     if (typeof window === 'undefined') {
@@ -145,7 +160,7 @@ export default function SettingsLayout({ children }: PropsWithChildren) {
                         className="flex flex-col space-y-1 space-x-0"
                         aria-label="Settings"
                     >
-                        {sidebarNavItems.map((item, index) => (
+                        {navItems.map((item, index) => (
                             <Button
                                 key={`${toUrl(item.href)}-${index}`}
                                 size="sm"

@@ -255,8 +255,15 @@ return [
         'billing' => [
             'delete' => [
                 'app/Billing',
+                'app/Actions/OpenBillingPortal.php',
+                'app/Actions/StartBillingCheckout.php',
+                'app/Data/BillingPlanData.php',
+                'app/Data/BillingSummaryData.php',
+                'app/Http/Controllers/OrganizationBillingController.php',
                 'app/Http/Controllers/StripeWebhookController.php',
                 'app/Http/Middleware/EnsureStripeWebhookConfigured.php',
+                'app/Http/Requests/StartBillingCheckoutRequest.php',
+                'resources/js/pages/organization-billing',
                 'app/Listeners/RecordBillingEvent.php',
                 'app/Jobs/SyncOrganizationSubscription.php',
                 'app/Models/Subscription.php',
@@ -296,7 +303,9 @@ return [
                     ["            'billing-webhook' => EnsureStripeWebhookConfigured::class,\n"],
                 ],
                 'routes/web.php' => [
+                    ["use App\\Http\\Controllers\\OrganizationBillingController;\n"],
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
+                    ['        // Billing... the page, then one hop', "->name('organization-billing.portal');\n\n"],
                     ["// Stripe's events. Outside auth", "    ->name('billing.webhook');\n\n"],
                 ],
                 'app/Actions/ArchiveOrganization.php' => [

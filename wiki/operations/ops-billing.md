@@ -16,7 +16,13 @@ code_refs:
     - tests/Support/FakeBillingGateway.php
     - tests/Support/FakeStripeHttpClient.php
     - config/cashier.php
-updated: 2026-12-21
+    - app/Http/Controllers/OrganizationBillingController.php
+    - app/Data/BillingSummaryData.php
+    - app/Actions/StartBillingCheckout.php
+    - app/Actions/OpenBillingPortal.php
+    - app/Policies/OrganizationPolicy.php
+    - resources/js/pages/organization-billing/show.tsx
+updated: 2026-12-26
 ---
 
 # Billing core
@@ -25,7 +31,7 @@ The organization is the Stripe customer: `app/Models/Organization.php` uses
 Cashier's `Billable`, with the owner's email and the organization name as the
 customer's. This page covers the keys, the webhook, the audit entries, what
 archive, restore and purge do to a subscription, and how it is tested offline.
-Pages and checkout come later; the plan catalog is separate.
+The settings page, checkout and portal are below; the plan catalog is separate.
 
 ## Keys
 
@@ -84,3 +90,37 @@ through `ApiRequestor::setHttpClient()` (present in the installed version). No
 test needs a network or a Stripe key.
 
 Not documented here: a live contract test against Stripe's test mode.
+
+## Settings page, checkout and portal
+
+`organization-billing.show` is `GET /settings/billing`, declared in
+`routes/web.php` and served by `app/Http/Controllers/OrganizationBillingController.php`.
+
+- **Who sees it.** Two gates: the organization is the caller's and the caller holds
+  `billing.manage` (`app/Policies/OrganizationPolicy.php`, `manageBilling`). Billing
+  switched off, or a personal organization while `billing.exempt_personal` is true,
+  is a 404 (`CurrentPlan::billable`, `app/Billing/CurrentPlan.php`). The settings
+  navigation hides the link on the same condition through the shared
+  `organization.billing_enabled` flag (`app/Data/OrganizationData.php`).
+- **What it shows.** `app/Data/BillingSummaryData.php`: plan, Stripe status, seats in
+  use against the plan's included and maximum seats, card brand and last four, the
+  end date of a cancelled subscription, and the grace-period and past-due flags.
+  Seats in use are active memberships of users who still exist
+  (`Organization::seatsInUse`). No renewal date is shown: the schema stores no period
+  end, so the portal is where the next invoice date lives.
+- **Checkout.** `organization-billing.checkout` takes a plan key and an interval.
+  Only a plan with a Stripe price can be chosen
+  (`app/Http/Requests/StartBillingCheckoutRequest.php`). `app/Actions/StartBillingCheckout.php`
+  refuses an organization that already subscribes and a plan with fewer seats than
+  are in use, asks the gateway for the hosted Checkout URL with one seat per member
+  (at least one) and redirects there. A downgrade therefore never removes anyone.
+- **Portal.** `organization-billing.portal` runs `app/Actions/OpenBillingPortal.php`,
+  which needs an existing Stripe customer.
+- **Return addresses.** Success, cancel and portal return all use
+  `route('organization-billing.show')`; nothing from the request reaches Stripe.
+- **Audit.** `billing_checkout_started` (plan, interval, quantity) and
+  `billing_portal_opened` (nothing), on the organization, with the member as causer.
+  The Stripe URL is never stored.
+
+The page itself is `resources/js/pages/organization-billing/show.tsx`; strings are in
+the `billing` key of `lang/en/ui.php` and `lang/nl/ui.php`.

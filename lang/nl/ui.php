@@ -232,6 +232,7 @@ return [
         'setup_title' => 'Installatie',
         'section_titles' => [
             'not-included' => 'Bewust weggelaten',
+            'billing' => 'Facturatie',
         ],
     ],
 
@@ -487,5 +488,44 @@ return [
 
     'media' => [
         'refused' => 'Het bestand kon niet worden geaccepteerd. Probeer een ander bestand.',
+    ],
+
+    'billing' => [
+        'title' => 'Facturatie',
+        'description' => 'Je abonnement, je plekken en je betaalmethode. Betalingen en facturen worden door Stripe afgehandeld.',
+        'plan' => 'Abonnement',
+        'status' => 'Status',
+        'seats' => 'Plekken',
+        'seats_value' => ':used in gebruik, :included inbegrepen',
+        'seats_value_max' => ':used in gebruik, :included inbegrepen, maximaal :max',
+        'ends_at' => 'Eindigt op',
+        'card' => 'Betaalmethode',
+        'card_value' => ':brand eindigend op :last_four',
+        'no_card' => 'Geen opgeslagen',
+        'grace' => 'Je abonnement is opgezegd en blijft actief tot de datum hierboven.',
+        'past_due' => 'De laatste betaling is mislukt. Werk je betaalmethode bij in het portaal.',
+        'choose' => 'Kies een abonnement',
+        'plan_label' => 'Abonnement',
+        'interval_label' => 'Factuurperiode',
+        'monthly' => 'Maandelijks',
+        'yearly' => 'Jaarlijks',
+        'checkout' => 'Verder naar afrekenen',
+        'portal' => 'Facturatie beheren',
+        'portal_hint' => 'Wijzig het abonnement, werk de kaart bij of download facturen in het klantenportaal van Stripe.',
+        'statuses' => [
+            'none' => 'Gratis abonnement',
+            'active' => 'Actief',
+            'trialing' => 'Proefperiode',
+            'past_due' => 'Achterstallig',
+            'unpaid' => 'Onbetaald',
+            'canceled' => 'Opgezegd',
+            'incomplete' => 'Onvolledig',
+            'incomplete_expired' => 'Verlopen',
+            'paused' => 'Gepauzeerd',
+        ],
+        'already_subscribed' => 'Deze organisatie heeft al een abonnement. Gebruik het klantenportaal om het te wijzigen.',
+        'no_price' => 'Dit abonnement heeft geen prijs voor die periode.',
+        'too_many_seats' => 'Dit abonnement staat :max plekken toe en er zijn er :used in gebruik. Verwijder eerst leden.',
+        'no_customer' => 'Er is nog geen factuuraccount. Start eerst een abonnement.',
     ],
 ];

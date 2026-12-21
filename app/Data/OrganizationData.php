@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Data;
 
+use App\Billing\CurrentPlan;
 use App\Models\Organization;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
@@ -18,6 +19,7 @@ final class OrganizationData extends Data
         public bool $personal,
         public bool $require_two_factor,
         public ?string $logo_url,
+        public bool $billing_enabled,
     ) {}
 
     public static function fromModel(Organization $organization): self
@@ -29,6 +31,7 @@ final class OrganizationData extends Data
             personal: $organization->personal,
             require_two_factor: $organization->require_two_factor,
             logo_url: $organization->logoUrl(),
+            billing_enabled: resolve(CurrentPlan::class)->billable($organization),
         );
     }
 }

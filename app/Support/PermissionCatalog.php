@@ -154,6 +154,12 @@ final class PermissionCatalog
                 'Manage domains',
                 'Claim email domains and hostnames for the organization, verify them and remove them.',
             ),
+            new PermissionDefinition(
+                'billing.manage',
+                'Billing',
+                'Manage billing',
+                'Start a subscription and open the customer portal to change the plan, the card or the invoices.',
+            ),
         ];
     }
 

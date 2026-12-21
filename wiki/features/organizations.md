@@ -199,7 +199,8 @@ Leaving, ownership transfer and the last-owner lock are in
 [[domains/organization-archive]]; the IP allowlist and idle timeout in
 [[domains/organization-network-policy]]; slugs a rename may not take in
 [[domains/reserved-slugs]]; the logo in [[domains/organization-logo]]; the
-owner's data export in [[operations/ops-org-export]].
+owner's data export in [[operations/ops-org-export]]; the billing page, checkout
+and customer portal in [[operations/ops-billing]].
 
 ## Impersonation
 

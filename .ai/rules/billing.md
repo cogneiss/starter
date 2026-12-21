@@ -8,6 +8,9 @@ paths:
     - "config/cashier.php"
     - "config/billing.php"
     - "app/Models/Subscription*.php"
+    - "app/Http/Controllers/OrganizationBillingController.php"
+    - "app/Actions/StartBillingCheckout.php"
+    - "app/Actions/OpenBillingPortal.php"
 ---
 
 # Billing
@@ -31,3 +34,7 @@ The customer-to-organization lookup runs inside `RowSecurity::bypass` with `with
 ## A plan comes from `CurrentPlan`, never from the subscriptions table
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
+
+## Return URLs are named routes, never request input
+
+`success_url`, `cancel_url` and the portal's `return_url` are `route('organization-billing.show')`, built in `OrganizationBillingController`. Never pass a request value to Stripe as an address.
