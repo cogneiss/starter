@@ -51,7 +51,8 @@ return [
     | Keyed by plan key. `features` maps a KnownFeatures value to a boolean; a
     | feature a plan does not list falls through to config/features.php.
     | `max_seats` null means unlimited. `api_rate_tier` names a tier from
-    | config/api.php; null means the default tier.
+    | config/api.php; null means the default tier. `ai_credit_micros` is the AI
+    | credit granted per paid billing period, by interval.
     |
     */
 
@@ -66,6 +67,7 @@ return [
             'max_seats' => 5,
             'features' => [],
             'api_rate_tier' => null,
+            'ai_credit_micros' => ['monthly' => 0, 'yearly' => 0],
         ],
         'pro' => [
             'name' => 'Pro',
@@ -80,6 +82,10 @@ return [
                 'ai-briefing-enabled' => true,
             ],
             'api_rate_tier' => 'pro',
+            'ai_credit_micros' => [
+                'monthly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 20_000_000),
+                'yearly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 240_000_000),
+            ],
         ],
     ],
 

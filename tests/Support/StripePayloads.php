@@ -46,6 +46,24 @@ final class StripePayloads
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function invoice(string $customer, string $id = 'in_test_1', string $price = 'price_pro', string $billingReason = 'subscription_cycle', int $quantity = 3): array
+    {
+        return [
+            'id' => $id,
+            'object' => 'invoice',
+            'customer' => $customer,
+            'billing_reason' => $billingReason,
+            'lines' => ['data' => [[
+                'id' => 'il_'.$id,
+                'quantity' => $quantity,
+                'price' => ['id' => $price, 'product' => 'prod_test'],
+            ]]],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $event
      * @return array<string, string>
      */

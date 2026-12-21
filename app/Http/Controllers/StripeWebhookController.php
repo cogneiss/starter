@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\GrantPlanCredits;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
@@ -71,6 +72,27 @@ final class StripeWebhookController extends WebhookController
     protected function handleInvoicePaymentFailed(array $payload): Response
     {
         return $this->successMethod();
+    }
+
+    /**
+     * Cashier's handling runs first; then the plan's AI credit is granted, once
+     * per invoice id.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleInvoicePaymentSucceeded(array $payload): Response
+    {
+        $response = parent::handleInvoicePaymentSucceeded($payload);
+        $invoice = data_get($payload, 'data.object');
+        $customer = data_get($invoice, 'customer');
+        $organization = is_string($customer) ? $this->findOrganization($customer) : null;
+
+        if (is_array($invoice) && $organization instanceof Organization) {
+            /** @var array<string, mixed> $invoice */
+            resolve(GrantPlanCredits::class)->handle($organization, $invoice);
+        }
+
+        return $response;
     }
 
     protected function getUserByStripeId($stripeId): ?Organization

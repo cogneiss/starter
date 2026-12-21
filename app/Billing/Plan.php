@@ -12,6 +12,7 @@ final readonly class Plan
     /**
      * @param  array{monthly: string|null, yearly: string|null}  $stripePrices
      * @param  array<string, bool>  $features
+     * @param  array{monthly: int, yearly: int}  $aiCreditMicros
      */
     public function __construct(
         public string $key,
@@ -21,6 +22,7 @@ final readonly class Plan
         public ?int $maxSeats,
         public array $features,
         public ?string $apiRateTier,
+        public array $aiCreditMicros = ['monthly' => 0, 'yearly' => 0],
     ) {}
 
     /**
@@ -34,6 +36,8 @@ final readonly class Plan
         $features = is_array($definition['features'] ?? null) ? $definition['features'] : [];
         $maxSeats = $definition['max_seats'] ?? null;
         $tier = $definition['api_rate_tier'] ?? null;
+        /** @var array{monthly?: mixed, yearly?: mixed} $credit */
+        $credit = is_array($definition['ai_credit_micros'] ?? null) ? $definition['ai_credit_micros'] : [];
 
         return new self(
             key: $key,
@@ -46,12 +50,38 @@ final readonly class Plan
             maxSeats: is_int($maxSeats) ? $maxSeats : null,
             features: $features,
             apiRateTier: is_string($tier) ? $tier : null,
+            aiCreditMicros: [
+                'monthly' => is_numeric($credit['monthly'] ?? null) ? max(0, (int) $credit['monthly']) : 0,
+                'yearly' => is_numeric($credit['yearly'] ?? null) ? max(0, (int) $credit['yearly']) : 0,
+            ],
         );
     }
 
     public function hasPrice(string $price): bool
     {
         return in_array($price, array_filter($this->stripePrices, $this->isSet(...)), true);
+    }
+
+    /**
+     * The AI credit, in micros, granted for one paid period of the interval.
+     */
+    public function aiCreditMicros(string $interval): int
+    {
+        return $this->aiCreditMicros[$interval] ?? 0;
+    }
+
+    /**
+     * The interval whose Stripe price is `$price`, or null.
+     */
+    public function intervalForPrice(string $price): ?string
+    {
+        foreach ($this->stripePrices as $interval => $id) {
+            if ($this->isSet($id) && $id === $price) {
+                return $interval;
+            }
+        }
+
+        return null;
     }
 
     /**

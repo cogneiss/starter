@@ -1,0 +1,46 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions;
+
+use App\Billing\PlanCatalog;
+use App\Models\Organization;
+
+/**
+ * Grant the AI credit a paid invoice buys. The plan comes from the invoice line's
+ * price, never from CurrentPlan (cached), and the invoice id is the idempotency
+ * reference. Seat quantity does not change the amount.
+ */
+final readonly class GrantPlanCredits
+{
+    private const array GRANTING_REASONS = ['subscription_create', 'subscription_cycle'];
+
+    public function __construct(private PlanCatalog $catalog, private GrantAiCredits $grant) {}
+
+    /**
+     * @param  array<string, mixed>  $invoice
+     */
+    public function handle(Organization $organization, array $invoice): bool
+    {
+        $invoiceId = $invoice['id'] ?? null;
+        $reason = $invoice['billing_reason'] ?? null;
+        $price = data_get($invoice, 'lines.data.0.price.id', data_get($invoice, 'lines.data.0.pricing.price_details.price'));
+
+        if (! is_string($invoiceId) || $invoiceId === '' || ! in_array($reason, self::GRANTING_REASONS, true) || ! is_string($price)) {
+            return false;
+        }
+
+        $plan = $this->catalog->forPrice($price);
+        $interval = $plan?->intervalForPrice($price);
+        $micros = $interval === null ? 0 : $plan->aiCreditMicros($interval);
+
+        if ($micros <= 0) {
+            return false;
+        }
+
+        $this->grant->handle($organization, $micros, "plan:{$plan->key}:{$interval}", null, $invoiceId);
+
+        return true;
+    }
+}
