@@ -8,6 +8,11 @@
 
 - Logic lives in composable Action classes in `app/Actions`, named for what they do, no suffix. Create with `php artisan make:action "{name}" --no-interaction`.
 
+=== .ai/billing rules ===
+
+- Read `.ai/rules/billing.md` and load the `billing` skill before you touch `app/Billing`, the Stripe webhook controller, `config/cashier.php` or anything that calls Stripe. Stripe is reached only through `App\Billing\BillingGateway`.
+- Never log a Stripe key, payload or card data; the webhook route exists only while a signing secret is set.
+
 === .ai/cache rules ===
 
 - Read `.ai/rules/cache.md` before you write a `Cache::` or `Redis::` call, a cache key or a lock, or change `config/cache.php` or a Redis connection. Every cache write names a finite expiry, and an organization's data is cached under `$organization->cacheKey()`.

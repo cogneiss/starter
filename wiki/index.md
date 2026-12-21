@@ -155,6 +155,7 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[operations/ops-error-reporting]]
 - [[operations/ops-analytics]]
 - [[operations/ops-webhooks]]
+- [[operations/ops-billing]]
 - [[operations/ops-csp]]
 - [[operations/ops-admin-area]]
 - [[operations/ops-support-access]]

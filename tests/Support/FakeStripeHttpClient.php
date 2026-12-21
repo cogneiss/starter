@@ -1,0 +1,88 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Tests\Support;
+
+use Stripe\ApiRequestor;
+use Stripe\HttpClient\ClientInterface;
+
+/**
+ * Stands in for stripe-php's HTTP client so the Cashier adapter is exercised
+ * end to end with canned Stripe JSON and no network. It records each request.
+ */
+final class FakeStripeHttpClient implements ClientInterface
+{
+    /** @var list<array{0: string, 1: string, 2: mixed}> */
+    public array $requests = [];
+
+    public static function install(): self
+    {
+        $client = new self();
+
+        ApiRequestor::setHttpClient($client);
+
+        return $client;
+    }
+
+    public static function uninstall(): void
+    {
+        ApiRequestor::setHttpClient(null);
+    }
+
+    public function request($method, $absUrl, $headers, $params, $hasFile, $apiMode = 'v1', $maxNetworkRetries = null)
+    {
+        $path = (string) parse_url((string) $absUrl, PHP_URL_PATH);
+
+        $this->requests[] = [(string) $method, $path, $params];
+
+        $body = match (true) {
+            $path === '/v1/customers' => ['id' => 'cus_fake', 'object' => 'customer'],
+            $path === '/v1/checkout/sessions' => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/c/pay'],
+            $path === '/v1/billing_portal/sessions' => ['id' => 'bps_fake', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/p/session'],
+            str_starts_with($path, '/v1/subscriptions/') => $this->subscription($path, $params),
+            str_starts_with($path, '/v1/subscription_items/') => [
+                'id' => basename($path),
+                'object' => 'subscription_item',
+                'quantity' => 1,
+                'current_period_end' => time() + 86400 * 30,
+                'price' => ['id' => 'price_pro', 'product' => 'prod_pro'],
+            ],
+            default => ['id' => 'obj_fake', 'object' => 'unknown'],
+        };
+
+        return [json_encode($body, JSON_THROW_ON_ERROR), 200, []];
+    }
+
+    /**
+     * @return list<string>
+     */
+    public function paths(): array
+    {
+        return array_map(fn (array $request): string => $request[0].' '.$request[1], $this->requests);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function subscription(string $path, mixed $params): array
+    {
+        $params = is_array($params) ? $params : [];
+        $deleted = (array_last($this->requests)[0] ?? '') === 'delete';
+
+        return [
+            'id' => basename($path),
+            'object' => 'subscription',
+            'status' => $deleted ? 'canceled' : 'active',
+            'quantity' => $params['quantity'] ?? 1,
+            'cancel_at_period_end' => $params['cancel_at_period_end'] ?? false,
+            'current_period_end' => time() + 86400 * 30,
+            'items' => ['data' => [[
+                'id' => 'si_fake',
+                'quantity' => $params['quantity'] ?? 1,
+                'current_period_end' => time() + 86400 * 30,
+                'price' => ['id' => 'price_pro', 'product' => 'prod_pro'],
+            ]]],
+        ];
+    }
+}

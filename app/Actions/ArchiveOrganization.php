@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Enums\MembershipStatus;
+use App\Jobs\SyncOrganizationSubscription;
 use App\Models\Organization;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
@@ -41,5 +42,9 @@ final readonly class ArchiveOrganization
 
             $organization->delete();
         });
+
+        if ($organization->billsThroughStripe()) {
+            dispatch(new SyncOrganizationSubscription($organization->id, SyncOrganizationSubscription::CANCEL_AT_PERIOD_END));
+        }
     }
 }

@@ -7,6 +7,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EndImpersonationWithoutGrant;
 use App\Http\Middleware\EnforceOrganizationIdleTimeout;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
+use App\Http\Middleware\EnsureStripeWebhookConfigured;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
 use App\Http\Middleware\ForbiddenDuringImpersonation;
@@ -79,12 +80,16 @@ return Application::configure(basePath: dirname(__DIR__))
             prepend: ResolveOrganization::class,
         );
 
+        // Stripe cannot send a CSRF token; the signature is the proof.
+        $middleware->validateCsrfTokens(except: ['stripe/webhook']);
+
         $middleware->alias([
             'organization' => RequireOrganization::class,
             'not-impersonating' => ForbiddenDuringImpersonation::class,
             'two-factor' => EnsureTwoFactorEnabled::class,
             'onboarded' => RedirectIfNotOnboarded::class,
             'friction' => ProtectPublicForm::class,
+            'billing-webhook' => EnsureStripeWebhookConfigured::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

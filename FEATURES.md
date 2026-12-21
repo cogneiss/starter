@@ -425,6 +425,21 @@ credential resolves, never to a header or a route parameter.
     per token. `config/api.php` holds `idempotency_hours` (24) and
     `idempotency_required` (a POST without the header is a 400);
     `api:prune-idempotency-keys` deletes expired keys hourly.
+11. **Billing core** — the organization is the Stripe customer
+    (`app/Models/Organization.php` uses Cashier's `Billable`). Every outgoing call
+    goes through `app/Billing/BillingGateway.php`, with the Cashier adapter in
+    `app/Billing/CashierBillingGateway.php`. Stripe's events arrive on
+    `billing.webhook` (`POST /stripe/webhook`,
+    `app/Http/Controllers/StripeWebhookController.php`): the route answers 404
+    until `STRIPE_WEBHOOK_SECRET` and `STRIPE_SECRET` are set, the signature is
+    always checked, a replayed event id is ignored for 24 hours, and the handler
+    runs as the organization that owns the customer. Each handled event writes
+    one audit entry (`app/Listeners/RecordBillingEvent.php`: type, price,
+    status, quantity, never the payload or card data). Archiving an organization
+    cancels its subscription at the period end, restoring resumes it, and
+    `organizations:purge-archived` cancels it at once
+    (`app/Jobs/SyncOrganizationSubscription.php`). `config/install.php` carries a
+    `billing` layer that lists the files to drop; with blank keys nothing calls Stripe.
 
 Where to find these: the read API answers on `api.catalogue` (the list of
 resources), `api.resources.index` and `api.resources.show`. Tokens are created

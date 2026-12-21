@@ -67,6 +67,10 @@ AI provider keys are optional in the same way social keys are: with all three
 blank the app boots, every page renders and the full suite passes, because no
 test is allowed to reach a provider ([[domains/ai-evals]]).
 
+Stripe keys are optional too: `STRIPE_KEY`, `STRIPE_SECRET`, `STRIPE_WEBHOOK_SECRET`
+and `CASHIER_CURRENCY` are blank in `.env.example`, and with them blank the Stripe
+webhook route answers 404 and nothing calls Stripe ([[operations/ops-billing]]).
+
 ## Decisions a new project makes early
 
 - **Resolver** — `ORGANIZATIONS_RESOLVER`, default `session`

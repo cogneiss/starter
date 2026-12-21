@@ -8,7 +8,7 @@ it('keeps the install manifest in step with the source', function (string $layer
     $steps = new Pruner(base_path(), config()->array('install.layers'))->plan($layer);
 
     expect($steps)->not->toBeEmpty();
-})->with(['ai', 'self']);
+})->with(['ai', 'billing', 'self']);
 
 it('never lists the kit-wide spine for deletion', function (): void {
     $steps = new Pruner(base_path(), config()->array('install.layers'))->plan('ai');

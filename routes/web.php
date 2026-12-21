@@ -56,6 +56,7 @@ use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\SitemapController;
 use App\Http\Controllers\SocialAuthController;
+use App\Http\Controllers\StripeWebhookController;
 use App\Http\Controllers\SupportAccessGrantController;
 use App\Http\Controllers\UserController;
 use App\Http\Controllers\UserEmailResetNotificationController;
@@ -100,6 +101,12 @@ Route::get('robots.txt', fn (): ResponseFactory|Response => response(
     "User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n",
     headers: ['Content-Type' => 'text/plain'],
 ))->name('robots');
+
+// Stripe's events. Outside auth and organization middleware: the signature
+// is the credential, and the route answers 404 until a secret is configured.
+Route::post('stripe/webhook', [StripeWebhookController::class, 'handleWebhook'])
+    ->middleware('billing-webhook')
+    ->name('billing.webhook');
 
 // A fresh session token. An expired token is the one failure the browser can
 // recover from on its own: it asks here, gets the cookie reissued, and offers

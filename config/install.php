@@ -252,6 +252,72 @@ return [
             ],
         ],
 
+        'billing' => [
+            'delete' => [
+                'app/Billing',
+                'app/Http/Controllers/StripeWebhookController.php',
+                'app/Http/Middleware/EnsureStripeWebhookConfigured.php',
+                'app/Listeners/RecordBillingEvent.php',
+                'app/Jobs/SyncOrganizationSubscription.php',
+                'app/Models/Subscription.php',
+                'app/Models/SubscriptionItem.php',
+                'config/cashier.php',
+                'database/factories/SubscriptionFactory.php',
+                'database/factories/SubscriptionItemFactory.php',
+                'database/migrations/2026_12_26_000100_add_billing_columns_to_organizations_table.php',
+                'database/migrations/2026_12_26_000110_create_subscriptions_table.php',
+                'database/migrations/2026_12_26_000120_create_subscription_items_table.php',
+                'tests/Feature/Billing',
+                'tests/Support/FakeBillingGateway.php',
+            ],
+            'composer' => ['laravel/cashier'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'CASHIER_CURRENCY'],
+            'edit' => [
+                'app/Models/Organization.php' => [
+                    ["use App\\Enums\\MembershipStatus;\n"],
+                    ["use Illuminate\\Support\\Facades\\DB;\n"],
+                    ["use Laravel\\Cashier\\Billable;\n"],
+                    [" * @property string|null \$stripe_id\n"],
+                    ["    use Billable;\n"],
+                    ["    /**\n     * The address Stripe sends receipts to", "        return \$this->name;\n    }\n\n"],
+                ],
+                'app/Providers/AppServiceProvider.php' => [
+                    ["use App\\Billing\\BillingGateway;\n"],
+                    ["use App\\Billing\\CashierBillingGateway;\n"],
+                    ["use App\\Models\\Subscription;\n"],
+                    ["use App\\Models\\SubscriptionItem;\n"],
+                    ["use Laravel\\Cashier\\Cashier;\n"],
+                    ["        Cashier::ignoreRoutes();\n", "CashierBillingGateway::class);\n\n"],
+                ],
+                'bootstrap/app.php' => [
+                    ["use App\\Http\\Middleware\\EnsureStripeWebhookConfigured;\n"],
+                    ['        // Stripe cannot send a CSRF token', "['stripe/webhook']);\n\n"],
+                    ["            'billing-webhook' => EnsureStripeWebhookConfigured::class,\n"],
+                ],
+                'routes/web.php' => [
+                    ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
+                    ["// Stripe's events. Outside auth", "    ->name('billing.webhook');\n\n"],
+                ],
+                'app/Actions/ArchiveOrganization.php' => [
+                    ["use App\\Jobs\\SyncOrganizationSubscription;\n"],
+                    ["\n        if (\$organization->billsThroughStripe()) {\n", "CANCEL_AT_PERIOD_END));\n        }\n"],
+                ],
+                'app/Actions/RestoreOrganization.php' => [
+                    ["use App\\Jobs\\SyncOrganizationSubscription;\n"],
+                    ["\n        if (\$organization->billsThroughStripe()) {\n", "RESUME));\n        }\n"],
+                ],
+                'app/Console/Commands/PurgeArchivedOrganizationsCommand.php' => [
+                    ["use App\\Billing\\BillingGateway;\n"],
+                    ["use App\\Support\\OrganizationContext;\n"],
+                    ["\n                    // Before the cascade", "cancelNow(\$organization));\n                    }\n"],
+                ],
+                'config/conventions.php' => [
+                    ["use App\\Models\\Subscription;\n"],
+                    ["use App\\Models\\SubscriptionItem;\n"],
+                    ['        Subscription::class =>', "through its subscription.',\n"],
+                ],
+            ],
+        ],
         'self' => [
             'delete' => [
                 'app/Console/Commands/StarterInstallCommand.php',
