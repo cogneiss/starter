@@ -205,7 +205,8 @@
             "cooldown": {
                 "period": "1 day",
                 "ignore": {
-                    "roave/security-advisories": "Security advisories must land the day they publish"
+                    "roave/security-advisories": "Security advisories must land the day they publish",
+                    "phpseclib/phpseclib": "4.0.5 fixes GHSA-mh3j-5pvc-v99p and GHSA-h45f-634f-m67v; owner approved skipping the cooldown on 2026-12-21"
                 }
             }
         }
