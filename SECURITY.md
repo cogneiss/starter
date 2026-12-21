@@ -91,6 +91,20 @@ is a 403. An event id is remembered for 24 hours, so a replayed event is
 acknowledged and not processed twice. The CSRF exemption covers that single
 path. Event payloads, keys and card data are never logged or audited.
 
+## Custom domains
+
+With `ORGANIZATIONS_RESOLVER=domain`, a request host can pick the organization,
+so the host is treated as attacker input. Only a verified `host` claim resolves
+(see Domain verification), and a user still needs a membership in the
+organization behind the host, so a spoofed `Host` header gets nothing beyond what
+that user could already see. Losing verification stops resolution within the next
+request, because the cached answer is dropped, and at worst within 60 seconds if
+the cache entry could not be forgotten. A custom host never serves sign-in: every
+path redirects to the main host. The TLS check
+(`/.well-known/starter-domain-check`) is rate limited and confirms only what DNS
+and the TXT record already show. Set `TRUSTED_PROXIES` correctly, or the host the
+application sees is the proxy's, not the visitor's.
+
 ## Reporting a vulnerability
 
 Email the maintainers privately rather than opening a public issue. Do not

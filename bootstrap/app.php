@@ -17,6 +17,7 @@ use App\Http\Middleware\HandleInertiaRequests;
 use App\Http\Middleware\HonorDoNotTrack;
 use App\Http\Middleware\ProtectPublicForm;
 use App\Http\Middleware\ReadOnlyWhileImpersonating;
+use App\Http\Middleware\RedirectCustomDomainToApex;
 use App\Http\Middleware\RedirectIfNotOnboarded;
 use App\Http\Middleware\RequireOrganization;
 use App\Http\Middleware\ResolveOrganization;
@@ -71,7 +72,10 @@ return Application::configure(basePath: dirname(__DIR__))
             HandleBrand::class,
             HandleInertiaRequests::class,
             AddLinkHeadersForPreloadedAssets::class,
-        ]);
+        ],
+            prepend: [
+                RedirectCustomDomainToApex::class,
+            ]);
 
         // Route model binding queries organization-scoped models, so the
         // organization has to be resolved before the bindings are substituted.

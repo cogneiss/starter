@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Auth\Resolvers\DomainOrganizationResolver;
 use App\Domains\DomainVerifier;
 use App\Domains\TxtLookupFailed;
 use App\Models\OrganizationDomain;
@@ -75,6 +76,8 @@ final class RecheckDomainsCommand extends Command
 
                             Notification::send($this->managers($domain), new OrganizationDomainVerificationLost($domain->domain));
                         });
+
+                        DomainOrganizationResolver::forget($domain->domain);
 
                         $lost++;
                     }

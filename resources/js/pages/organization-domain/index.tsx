@@ -185,6 +185,22 @@ export default function Domains({
                                         </div>
                                     )}
 
+                                    {item.cnameTarget !== null && (
+                                        <div className="space-y-1">
+                                            <p className="text-muted-foreground">
+                                                {t(
+                                                    'organization_domains.host.cname',
+                                                )}
+                                            </p>
+                                            <p className="font-mono text-xs break-all">
+                                                {t(
+                                                    'organization_domains.host.cname_target',
+                                                )}
+                                                : {item.cnameTarget}
+                                            </p>
+                                        </div>
+                                    )}
+
                                     <div className="flex gap-2">
                                         {!item.verified && (
                                             <Button

@@ -26,6 +26,7 @@ final class OrganizationDomainData extends Data
         public ?string $lastCheckedAt,
         public string $recordName,
         public string $recordValue,
+        public ?string $cnameTarget,
         public string $createdAt,
     ) {}
 
@@ -40,6 +41,7 @@ final class OrganizationDomainData extends Data
             lastCheckedAt: $domain->last_checked_at?->toIso8601String(),
             recordName: $domain->recordName(),
             recordValue: $domain->recordValue(),
+            cnameTarget: $domain->purpose === DomainPurpose::Host ? (parse_url(config()->string('app.url'), PHP_URL_HOST) ?: null) : null,
             createdAt: $domain->created_at->toIso8601String(),
         );
     }

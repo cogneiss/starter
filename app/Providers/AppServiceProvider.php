@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Providers;
 
 use App\Auth\Contracts\OrganizationResolver;
+use App\Auth\Resolvers\DomainOrganizationResolver;
 use App\Auth\Resolvers\SessionOrganizationResolver;
 use App\Auth\Resolvers\SingleOrganizationResolver;
 use App\Auth\Resolvers\SubdomainOrganizationResolver;
@@ -76,6 +77,7 @@ final class AppServiceProvider extends ServiceProvider
         'session' => SessionOrganizationResolver::class,
         'subdomain' => SubdomainOrganizationResolver::class,
         'single' => SingleOrganizationResolver::class,
+        'domain' => DomainOrganizationResolver::class,
     ];
 
     public function register(): void

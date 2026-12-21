@@ -149,6 +149,7 @@ export type HelpTopic = {
 section: string,
 page: string,
 };
+export type HostKind = 'apex' | 'organization_subdomain' | 'custom_domain' | 'unknown';
 export type Impersonator = {
 id: string,
 name: string | null,
@@ -183,6 +184,7 @@ verifiedAt: string | null,
 lastCheckedAt: string | null,
 recordName: string,
 recordValue: string,
+cnameTarget: string | null,
 createdAt: string,
 };
 export type OrganizationExport = {

@@ -381,5 +381,9 @@ return [
         'duplicate' => 'This domain is already on your list for that purpose.',
         'verify_failed' => 'We could not verify this domain. Check that the TXT record is published and try again.',
         'lost_notification' => 'The domain :domain lost its verification because its TXT record is gone.',
+        'host' => [
+            'cname' => 'Point this host name at the application with a CNAME record, and it serves your organization entry page.',
+            'cname_target' => 'Target',
+        ],
     ],
 ];
