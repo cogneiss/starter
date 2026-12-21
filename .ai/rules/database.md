@@ -32,6 +32,14 @@ The fail-closed scope puts `organization_id` in every query on the table
 (`wiki/architecture/fail-closed-scoping.md`). Put the columns a list filters or
 sorts by after it: `$table->index(['organization_id', 'created_at'])`.
 
+## A create migration for an `organization_id` table calls `RowSecurity::protectTable`
+
+The row-level security migration covers only the tables that existed when it
+ran. End the `up()` of a create migration with
+`RowSecurity::protectTable('<table>')` and start its `down()` with
+`RowSecurity::unprotectTable('<table>')`; both are no-ops off PostgreSQL
+(`wiki/operations/ops-row-level-security.md`).
+
 ## A unique index on organization-owned data includes `organization_id`
 
 `unique('slug')` lets one organization's value block another's, and the error

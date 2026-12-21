@@ -12,7 +12,7 @@ code_refs:
     - tests/Unit/PHPStan/CognitiveComplexityRulesTest.php
     - phpstan-strict.neon
     - composer.json
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Decision log, in-house cognitive complexity rule

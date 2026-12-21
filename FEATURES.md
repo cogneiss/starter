@@ -506,7 +506,9 @@ A null `organization_id` is a platform row on `activity_log`, `announcements`,
 them be read and written with nothing bound), a write-only row on
 `notifications` and `agent_conversations`, and refused on `roles`. A rolled-back
 transaction and a finished queue job put the session settings back in step with
-the bound organization.
+the bound organization. A table created by a later migration gets its policy from
+`RowSecurity::protectTable('<table>')` (undone by `unprotectTable`), which
+the create migration calls; it is idempotent and a no-op off PostgreSQL.
 
 ### Authorization
 
