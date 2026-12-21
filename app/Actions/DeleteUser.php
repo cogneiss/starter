@@ -4,9 +4,12 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Jobs\RecountOrganizationSeats;
 use App\Models\AiMemory;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\RowSecurity;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Support\Facades\DB;
 
 final readonly class DeleteUser
@@ -21,9 +24,15 @@ final readonly class DeleteUser
     {
         RowSecurity::bypass(function () use ($user): void {
             DB::transaction(function () use ($user): void {
+                $organizationIds = $user->memberships()->get()
+                    ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
+                    ->unique();
+
                 AiMemory::query()->where('user_id', $user->id)->delete();
 
                 $user->forceDelete();
+
+                $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
             });
         });
     }

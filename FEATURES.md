@@ -141,6 +141,18 @@ and revoked on `organization-invitation.destroy`
 `organization-invitation-acceptance.update`, which runs
 `AcceptOrganizationInvitation`.
 
+A person joins an organization through one action, `AddOrganizationMember`.
+Accepting an invitation, including the one carried by a registration, goes
+through it, and it only ever adds an account that already exists: a new account
+is made by `CreateUser` behind `AssertRegistrationAllowed`, so the signup mode
+decides who may register before any membership is tried. Two seams sit beside
+it with defaults that change nothing: `SeatGuard` (bound to `UnlimitedSeatGuard`)
+is asked before a member joins, is reactivated or is invited, and may refuse
+with a validation error; `RecountOrganizationSeats` is a unique queued job,
+dispatched after commit whenever the set of active members changes (join,
+removal, leave, suspension, reactivation, account deletion, archive), and hands
+the organization to `SeatSync` (bound to `NullSeatSync`).
+
 A slug cannot be a name the application already uses. The `reserved_slugs` key
 of `config/organizations.php` holds the host labels, and the first path segment
 of every registered route is reserved on top of that, so a new route reserves

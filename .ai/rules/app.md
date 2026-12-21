@@ -14,6 +14,9 @@ Tests that need a bound organization use `OrganizationContext::runAs()`. With no
 
 The user-facing word is always "organization", never "tenant".
 
+## A member joins only through `AddOrganizationMember`
+Never create an `OrganizationMembership` for a joining person by hand: `App\Actions\AddOrganizationMember` assigns the role and asks the seat guard. It adds existing accounts only; new accounts come from `CreateUser`. A change to who is active (join, removal, suspension, reactivation, account deletion, archive) dispatches `RecountOrganizationSeats` for the organization.
+
 ## An email address is lower-cased before it is compared
 Stored addresses are lower case (`.ai/rules/database.md`). An address that comes from outside, such as a sign-in form, an OAuth identity, a console argument or an environment variable, goes through `Str::lower()` once, before the first query that compares it. PostgreSQL and SQLite compare by case, so `Ada@Example.com` finds no row there.
 

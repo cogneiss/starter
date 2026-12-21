@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Enums\MembershipStatus;
+use App\Jobs\RecountOrganizationSeats;
 use App\Models\OrganizationMembership;
 use Illuminate\Support\Facades\DB;
 
@@ -21,6 +22,8 @@ final readonly class SuspendOrganizationMembership
             $this->owners->handle($membership);
 
             $membership->forceFill(['status' => MembershipStatus::Suspended])->save();
+
+            dispatch(new RecountOrganizationSeats($membership->organization_id));
         });
 
         return $membership;

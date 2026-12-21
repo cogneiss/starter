@@ -114,6 +114,13 @@ organization and a member in another — teams are on, see `config/permission.ph
 `Role` has no factory on purpose and is exempted in `config/conventions.php` with
 that reason.
 
+## Membership
+
+A person joins an organization only through `AddOrganizationMember` (it
+assigns the role and asks `SeatGuard`); never create the membership row
+yourself. After any change to who is an active member, dispatch
+`RecountOrganizationSeats` for that organization.
+
 ## Vocabulary
 
 User-facing text says **organization**, never "tenant". Code and comments too.
