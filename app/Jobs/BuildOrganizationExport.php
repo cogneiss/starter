@@ -12,6 +12,7 @@ use App\Models\OrganizationExport;
 use App\Models\TempUpload;
 use App\Notifications\OrganizationExportReady;
 use App\Queue\Middleware\WithOrganizationContext;
+use App\Support\OrganizationAccessExport;
 use App\Support\OrganizationExportManifest;
 use App\Support\RowSecurity;
 use Illuminate\Contracts\Queue\ShouldQueue;
@@ -23,7 +24,7 @@ use ZipArchive;
 
 /**
  * Builds the zip of everything one organization owns: a JSON-lines file per
- * organization-owned table, its promoted uploads and its logo, with a manifest
+ * organization-owned table, the memberships and roles, its promoted uploads and its logo, with a manifest
  * of row counts and checksums. Runs inside the organization's context, so the
  * fail-closed scope decides which rows exist; nothing is filtered by hand.
  */
@@ -58,7 +59,7 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
         File::ensureDirectoryExists($work);
 
         try {
-            $this->build($export, $manifest, $work);
+            $this->build($export, $manifest, resolve(OrganizationAccessExport::class), $work);
         } catch (Throwable $throwable) {
             report($throwable);
 
@@ -92,7 +93,7 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
             ->update(['status' => OrganizationExportStatus::Failed, 'failure_reason' => 'organization_export.failed']));
     }
 
-    private function build(OrganizationExport $export, OrganizationExportManifest $manifest, string $work): void
+    private function build(OrganizationExport $export, OrganizationExportManifest $manifest, OrganizationAccessExport $access, string $work): void
     {
         $organization = Organization::query()->findOrFail($this->organizationId);
 
@@ -104,23 +105,17 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
 
         foreach ($manifest->models() as $class) {
             $model = new $class;
-            $table = $model->getTable();
-            $path = "{$work}/{$table}.jsonl";
-            $handle = fopen($path, 'w');
-            throw_if($handle === false, 'Cannot open a work file.');
+            $rows = (function () use ($class, $manifest, $model): iterable {
+                foreach ($class::query()->toBase()->cursor() as $row) {
+                    yield $manifest->visible($model, get_object_vars($row));
+                }
+            })();
 
-            $rows = 0;
-
-            foreach ($class::query()->toBase()->cursor() as $row) {
-                fwrite($handle, json_encode($manifest->visible($model, get_object_vars($row)), JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
-                $rows++;
-            }
-
-            fclose($handle);
-
-            $zip->addFile($path, "{$table}.jsonl");
-            $files[] = ['file' => "{$table}.jsonl", 'table' => $table, 'rows' => $rows, 'sha256' => $this->digest($path)];
+            $files[] = $this->addLines($zip, $work, $model->getTable(), $model->getTable(), $rows);
         }
+
+        $files[] = $this->addLines($zip, $work, 'memberships', 'organization_memberships', $access->memberships($organization->id));
+        $files[] = $this->addLines($zip, $work, 'roles', 'roles', $access->roles($organization->id));
 
         foreach (TempUpload::query()->whereNotNull('promoted_at')->cursor() as $upload) {
             $local = $this->copyToWork($upload->disk, $upload->path, "{$work}/upload-{$upload->id}");
@@ -163,6 +158,32 @@ final class BuildOrganizationExport implements OrganizationAware, ShouldQueue
             'completed_at' => now(),
             'expires_at' => now()->addDays(config()->integer('organizations.export_retention_days')),
         ])->save();
+    }
+
+    /**
+     * Writes one JSON-lines file into the archive and returns its manifest entry.
+     *
+     * @param  iterable<int, array<array-key, mixed>>  $rows
+     * @return array{file: string, table: string, rows: int, sha256: string}
+     */
+    private function addLines(ZipArchive $zip, string $work, string $name, string $table, iterable $rows): array
+    {
+        $path = "{$work}/{$name}.jsonl";
+        $handle = fopen($path, 'w');
+        throw_if($handle === false, 'Cannot open a work file.');
+
+        $count = 0;
+
+        foreach ($rows as $row) {
+            fwrite($handle, json_encode($row, JSON_UNESCAPED_SLASHES | JSON_THROW_ON_ERROR)."\n");
+            $count++;
+        }
+
+        fclose($handle);
+
+        $zip->addFile($path, "{$name}.jsonl");
+
+        return ['file' => "{$name}.jsonl", 'table' => $table, 'rows' => $count, 'sha256' => $this->digest($path)];
     }
 
     private function announce(OrganizationExport $export): void

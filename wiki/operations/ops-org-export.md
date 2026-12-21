@@ -6,6 +6,7 @@ code_refs:
     - app/Actions/RequestOrganizationExport.php
     - app/Jobs/BuildOrganizationExport.php
     - app/Support/OrganizationExportManifest.php
+    - app/Support/OrganizationAccessExport.php
     - app/Models/OrganizationExport.php
     - app/Enums/OrganizationExportStatus.php
     - app/Http/Controllers/OrganizationExportController.php
@@ -54,12 +55,20 @@ fail-closed scope decides which rows exist and nothing is filtered by hand
   `OrganizationExportManifest::models()` finds them by scanning `app/Models`, so
   a new model is exported without anyone editing a list. The export's own model
   is excluded.
+- `memberships.jsonl`: one row per membership (the table's columns), plus the
+  member's `user_name` and `user_email` and the `roles` they hold here.
+  Memberships sit outside row-level security, so
+  `OrganizationAccessExport` narrows by `organization_id` itself.
+- `roles.jsonl`: the organization's roles with their `permissions` names. Roles
+  are team-scoped and covered by row-level security; the query still names the
+  organization.
 - promoted uploads and the logo
 - `manifest.json` with row counts and a sha256 per file
 
 A column is dropped when it is in the model's `$hidden` or matches the sensitive
 pattern (`secret`, `password`, `signature`, `hash`, `token`, `remember_token`;
-`OrganizationExportManifest::SENSITIVE_COLUMN`). The zip's size and checksum are
+`OrganizationExportManifest::SENSITIVE_COLUMN`). The user columns are never selected as a row: only name and email are named, so
+no password hash, 2FA secret or remember token can reach the file. The zip's size and checksum are
 stored on the row.
 
 ## Download, expiry and failure

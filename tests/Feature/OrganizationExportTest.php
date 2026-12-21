@@ -156,7 +156,7 @@ it('writes a file for every organization-owned model', function (): void {
     for ($i = 0; $i < $zip->numFiles; $i++) {
         $name = (string) $zip->getNameIndex($i);
 
-        if (str_ends_with($name, '.jsonl')) {
+        if (str_ends_with($name, '.jsonl') && ! in_array($name, ['memberships.jsonl', 'roles.jsonl'], true)) {
             $actual[] = $name;
         }
     }
@@ -333,4 +333,56 @@ it('deletes the export files when an archived organization is purged', function 
 
     expect(Storage::disk($export->disk)->exists($export->path))->toBeFalse()
         ->and(Storage::disk($keep->disk)->exists($keep->path))->toBeTrue();
+});
+
+it("exports this organization's memberships and roles, and nothing from another", function (): void {
+    $admin = User::factory()->forOrganization($this->organization, 'Admin')->create(['name' => 'Ada Admin', 'email' => 'ada@example.test']);
+    $foreign = User::factory()->forOrganization($this->other, 'Admin')->create(['name' => 'Fay Foreign', 'email' => 'fay@example.test']);
+
+    $export = buildExport($this->organization, $this->owner);
+    $zip = exportZip($export);
+
+    $memberships = collect(explode("\n", mb_trim((string) $zip->getFromName('memberships.jsonl'))))
+        ->map(fn (string $line): array => json_decode($line, true, flags: JSON_THROW_ON_ERROR));
+    $roles = collect(explode("\n", mb_trim((string) $zip->getFromName('roles.jsonl'))))
+        ->map(fn (string $line): array => json_decode($line, true, flags: JSON_THROW_ON_ERROR));
+
+    expect($memberships->pluck('user_id')->sort()->values()->all())->toBe(collect([$this->owner->id, $admin->id])->sort()->values()->all())
+        ->and($memberships->firstWhere('user_id', $admin->id))->toMatchArray([
+            'organization_id' => $this->organization->id,
+            'user_name' => 'Ada Admin',
+            'user_email' => 'ada@example.test',
+            'roles' => ['Admin'],
+        ])
+        ->and($memberships->firstWhere('user_id', $this->owner->id)['roles'])->not->toBeEmpty()
+        ->and($roles->pluck('organization_id')->unique()->all())->toBe([$this->organization->id])
+        ->and($roles->firstWhere('name', 'Owner')['permissions'])->toContain('organization.export');
+
+    $all = '';
+
+    for ($i = 0; $i < $zip->numFiles; $i++) {
+        $all .= (string) $zip->getFromIndex($i);
+    }
+
+    expect($all)->not->toContain($foreign->id)
+        ->and($all)->not->toContain('fay@example.test')
+        ->and($all)->not->toContain($this->other->id);
+
+    $manifest = json_decode((string) $zip->getFromName('manifest.json'), true, flags: JSON_THROW_ON_ERROR);
+    $entry = collect($manifest['files'])->firstWhere('file', 'memberships.jsonl');
+
+    expect($entry['rows'])->toBe(2)
+        ->and($entry['sha256'])->toBe(hash('sha256', (string) $zip->getFromName('memberships.jsonl')));
+});
+
+it('writes no credential column into the memberships file', function (): void {
+    $this->owner->forceFill(['remember_token' => 'remember-canary'])->save();
+    $passwordHash = (string) $this->owner->password;
+
+    $zip = exportZip(buildExport($this->organization, $this->owner));
+    $line = json_decode(explode("\n", mb_trim((string) $zip->getFromName('memberships.jsonl')))[0], true, flags: JSON_THROW_ON_ERROR);
+
+    expect(array_keys($line))->toEqualCanonicalizing(['id', 'organization_id', 'user_id', 'status', 'joined_at', 'created_at', 'updated_at', 'user_name', 'user_email', 'roles'])
+        ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain('remember-canary')
+        ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain($passwordHash);
 });

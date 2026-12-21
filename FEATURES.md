@@ -214,7 +214,7 @@ An owner can download the organization's data. Requesting an export on
 `organization-export.store` runs `RequestOrganizationExport`, which refuses a
 second request while one is pending or building; a queued job writes one
 JSON-lines file per table of every model that uses `BelongsToOrganization`, the
-promoted uploads and the logo (memberships and roles are not included), plus a manifest of row counts and checksums, and zips them. Credentials
+promoted uploads and the logo, plus a manifest of row counts and checksums, and zips them. Two more files cover access: `memberships.jsonl` (one row per membership with the member's name, email and role names) and `roles.jsonl` (the organization's roles with their permission names), built by `OrganizationAccessExport` with named user columns only. Credentials
 (webhook secrets, token hashes, signatures, passwords) are never written. The
 list is `organization-export.index`, the signed 30-minute download is
 `organization-export.download`, and the file expires after seven days
