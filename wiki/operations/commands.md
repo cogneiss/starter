@@ -11,6 +11,7 @@ code_refs:
     - phpunit.xml
     - tests/PHPStan/CognitiveComplexity/bin/report.php
     - app/Console/Commands/RecheckDomainsCommand.php
+    - app/Console/Commands/SyncSeatsCommand.php
 updated: 2026-12-21
 ---
 
@@ -108,6 +109,11 @@ Details per command sit with the thing it operates on:
 `domains:recheck` ([[domains/organization-domains]]) is scheduled daily in
 `routes/console.php` and rechecks the TXT record of every verified organization
 domain.
+
+`billing:sync-seats` ([[operations/ops-billing]]) is scheduled daily in
+`routes/console.php` and brings the billed quantity of every subscribed
+organization in line with its active members. It does nothing while billing is
+disabled and exits non-zero when any organization failed.
 
 Four commands arrived with the platform features, all scheduled in
 `routes/console.php`: `audit:verify` ([[operations/ops-audit-log]]),

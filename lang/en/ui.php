@@ -49,6 +49,11 @@ return [
         'create_account' => 'Create an account to accept it.',
     ],
 
+    'seats' => [
+        'usage' => 'Seats used',
+        'full' => 'No free seats. Remove a member or move to a bigger plan to invite more people.',
+    ],
+
     'waitlist' => [
         'title' => 'Join the waitlist',
         'description' => 'Registration is by admission for now. Leave your address and we will write when your spot is ready.',

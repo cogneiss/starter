@@ -255,6 +255,7 @@ return [
         'billing' => [
             'delete' => [
                 'app/Billing',
+                'app/Console/Commands/SyncSeatsCommand.php',
                 'app/Http/Controllers/StripeWebhookController.php',
                 'app/Http/Middleware/EnsureStripeWebhookConfigured.php',
                 'app/Listeners/RecordBillingEvent.php',
@@ -269,6 +270,7 @@ return [
                 'database/migrations/2026_12_26_000110_create_subscriptions_table.php',
                 'database/migrations/2026_12_26_000120_create_subscription_items_table.php',
                 'tests/Feature/Billing',
+                'tests/Feature/Console/SyncSeatsCommandTest.php',
                 'tests/Support/FakeBillingGateway.php',
             ],
             'composer' => ['laravel/cashier'],
@@ -285,10 +287,16 @@ return [
                 'app/Providers/AppServiceProvider.php' => [
                     ["use App\\Billing\\BillingGateway;\n"],
                     ["use App\\Billing\\CashierBillingGateway;\n"],
+                    ["use App\\Billing\\PlanSeatGuard;\n"],
+                    ["use App\\Billing\\StripeSeatSync;\n"],
+                    ['        $this->app->extend(SeatGuard::class', "StripeSeatSync::class) : \$sync);\n"],
                     ["use App\\Models\\Subscription;\n"],
                     ["use App\\Models\\SubscriptionItem;\n"],
                     ["use Laravel\\Cashier\\Cashier;\n"],
                     ["        Cashier::ignoreRoutes();\n", "CashierBillingGateway::class);\n\n"],
+                ],
+                'routes/console.php' => [
+                    ["Schedule::command('billing:sync-seats')->daily();\n"],
                 ],
                 'bootstrap/app.php' => [
                     ["use App\\Http\\Middleware\\EnsureStripeWebhookConfigured;\n"],

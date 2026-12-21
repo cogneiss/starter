@@ -40,13 +40,13 @@ final readonly class AcceptOrganizationInvitation
         return DB::transaction(function () use ($invitation, $user): OrganizationMembership {
             $organization = $invitation->organization;
 
-            $membership = $this->members->handle($organization, $user, $invitation->role);
-
+            // Marked accepted first: a pending invitation holds a seat, so the seat
+            // guard would otherwise count this one twice, as the invitation and as the new member.
             $this->context->runAs($organization, function () use ($invitation): void {
                 $invitation->forceFill(['accepted_at' => now()])->save();
             });
 
-            return $membership;
+            return $this->members->handle($organization, $user, $invitation->role);
         });
     }
 }

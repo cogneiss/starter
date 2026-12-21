@@ -25,5 +25,6 @@ Schedule::command('gdpr:purge')->daily();
 Schedule::command('organizations:purge-archived')->daily();
 Schedule::command('organizations:prune-exports')->daily();
 Schedule::command('domains:recheck')->daily();
+Schedule::command('billing:sync-seats')->daily();
 Schedule::command('impersonation:end-stale')->hourly();
 Schedule::command('ai:release-stale-reservations')->everyFiveMinutes();

@@ -16,6 +16,10 @@ code_refs:
     - tests/Support/FakeBillingGateway.php
     - tests/Support/FakeStripeHttpClient.php
     - config/cashier.php
+    - app/Billing/PlanSeatGuard.php
+    - app/Billing/StripeSeatSync.php
+    - app/Console/Commands/SyncSeatsCommand.php
+    - config/billing.php
 updated: 2026-12-21
 ---
 
@@ -84,3 +88,32 @@ through `ApiRequestor::setHttpClient()` (present in the installed version). No
 test needs a network or a Stripe key.
 
 Not documented here: a live contract test against Stripe's test mode.
+
+## Seats
+
+A seat is an active membership of an active, non-deleted user, plus a pending
+invitation. A suspended member is free.
+`app/Billing/PlanSeatGuard.php` is the only place seats are counted; the guard
+and the Stripe sync both ask it.
+
+- **Limit.** `PlanSeatGuard::assertCanAdd()` reads `max_seats` from the
+  organization's plan (`config/billing.php`) and refuses with
+  `SeatLimitReached` (a `seats` validation error) when `used + adding` exceeds
+  it. A plan with `max_seats` null has no limit. It counts under a row lock on
+  the organization, inside the caller's transaction, so two invitations sent
+  together cannot both take the last seat. It is bound over the unlimited
+  default only while `billing.enabled` is true.
+- **Invitations.** Accepting an invitation marks it accepted before the member is
+  added, so it is not counted once as an invitation and again as a member.
+  `billing.seat_counts.pending_invitations` turns the pending count off.
+- **Sync.** `app/Billing/StripeSeatSync.php` runs from `RecountOrganizationSeats`.
+  It sends the active-member count, never below `billing.seat_sync_minimum`, to
+  `BillingGateway::updateQuantity()` only when it differs from
+  `subscriptions.quantity`, and does nothing without a live subscription.
+  `billing.prorate` false switches proration off.
+- **Reconcile.** `billing:sync-seats` runs daily over every subscribed
+  organization, so a recount job that never ran heals within a day. One failing
+  organization is reported and the rest still run.
+- **Downgrades.** Members are never removed automatically; a plan below the
+  current seat count only blocks new members and invitations.
+

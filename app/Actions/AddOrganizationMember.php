@@ -12,6 +12,7 @@ use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
@@ -49,21 +50,24 @@ final readonly class AddOrganizationMember
             ]);
         }
 
-        $existing = OrganizationMembership::query()
-            ->where('organization_id', $organization->id)
-            ->where('user_id', $user->id)
-            ->first();
+        // One transaction, so the organization lock the seat guard takes is held until the row exists.
+        [$existing, $membership] = DB::transaction(function () use ($organization, $user): array {
+            $existing = OrganizationMembership::query()
+                ->where('organization_id', $organization->id)
+                ->where('user_id', $user->id)
+                ->first();
 
-        if (! $existing instanceof OrganizationMembership) {
-            $this->seats->assertCanAdd($organization);
-        }
+            if (! $existing instanceof OrganizationMembership) {
+                $this->seats->assertCanAdd($organization);
+            }
 
-        $membership = $existing ?? OrganizationMembership::query()->create([
-            'organization_id' => $organization->id,
-            'user_id' => $user->id,
-            'status' => MembershipStatus::Active,
-            'joined_at' => now(),
-        ]);
+            return [$existing, $existing ?? OrganizationMembership::query()->create([
+                'organization_id' => $organization->id,
+                'user_id' => $user->id,
+                'status' => MembershipStatus::Active,
+                'joined_at' => now(),
+            ])];
+        });
 
         $this->context->runAs($organization, fn (): User => $user->assignRole($role));
 

@@ -32,7 +32,15 @@ final class CashierBillingGateway implements BillingGateway
 
     public function updateQuantity(Organization $organization, int $quantity): void
     {
-        $this->subscription($organization)?->updateQuantity($quantity);
+        $subscription = $this->subscription($organization);
+
+        if (config()->boolean('billing.prorate')) {
+            $subscription?->updateQuantity($quantity);
+
+            return;
+        }
+
+        $subscription?->noProrate()->updateQuantity($quantity);
     }
 
     public function cancelNow(Organization $organization): void
