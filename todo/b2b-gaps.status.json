@@ -26,7 +26,7 @@
             "name": "item 8 host classifier (apex vs organization host)",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Support/HostClassifierTest.php tests/Feature/SubdomainResolverTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

@@ -7,8 +7,10 @@ code_refs:
     - app/Auth/Resolvers/SessionOrganizationResolver.php
     - app/Auth/Resolvers/SingleOrganizationResolver.php
     - app/Auth/Resolvers/SubdomainOrganizationResolver.php
+    - app/Enums/HostKind.php
     - app/Http/Middleware/ResolveOrganization.php
     - app/Providers/AppServiceProvider.php
+    - app/Support/HostClassifier.php
     - config/organizations.php
 updated: 2026-12-21
 ---
@@ -38,10 +40,7 @@ hands over another organization's data with the scope working exactly as designe
 keeps the scoping machinery in place, so growing into real multi-tenancy later is
 a config change rather than a migration of every query.
 
-`subdomain` is off by default. Turning it on means deciding what the apex domain
-does — a host classifier for "apex vs organization root" was considered and left
-out precisely because it only makes sense once subdomains are on
-([[decisions/not-included]]).
+`subdomain` is off by default: it needs wildcard DNS and a wildcard certificate.
 
 Ordering matters: the middleware runs before route model binding, for the reason
 in [[architecture/resolve-before-routing]]. Sign-in is a separate mechanism, in
@@ -66,8 +65,27 @@ site:
   database, cache, queue, schedule, disk and debug mode. `HealthReport` reads that
   registry rather than being bound here ([[operations/ops-health]]).
 
+## Host classifier
+
+`app/Support/HostClassifier.php` is the one place that decides what a request
+host is, returning an `app/Enums/HostKind.php`. The host is lower-cased and
+stripped of its port and trailing dot, then:
+
+- `Apex`: the host of `app.url`, or a host listed in `organizations.apex_hosts`
+  (`config/organizations.php`), so a `www.` or marketing host can be apex too.
+- `OrganizationSubdomain`: exactly one label left of an apex host, and that label
+  is not reserved.
+- `Unknown`: an IP literal, an empty host, a reserved label, or more than one
+  label left of an apex host (`a.b.example.test` is never a slug).
+- `CustomDomain`: any other name.
+
+`SubdomainOrganizationResolver` binds only for `OrganizationSubdomain`; host
+checks elsewhere call the classifier rather than string-matching `app.url`
+(`.ai/rules/bootstrap.md`). It is bound as a singleton in
+`app/Providers/AppServiceProvider.php`.
+
 ## Reserved labels
 
-`SubdomainOrganizationResolver` returns no organization when the host's first
-label is a reserved slug, so a database row that predates the reserved list
+The classifier returns `Unknown` when the host's label is a reserved slug, so
+`SubdomainOrganizationResolver` returns no organization, so a database row that predates the reserved list
 cannot capture `admin.` or `www.` ([[domains/reserved-slugs]]).
