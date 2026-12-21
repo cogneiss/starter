@@ -25,6 +25,7 @@ final class AiCreditLedgerEntryFactory extends Factory
             'reference_type' => null,
             'reference_id' => null,
             'balance_micros_after' => 1_000_000,
+            'external_reference' => null,
             'created_at' => now(),
         ];
     }

@@ -12,6 +12,7 @@ use App\Models\AiCreditReservation;
 use App\Models\User;
 use Carbon\CarbonInterface;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\Lang;
 
 /**
  * The three limits an agent request is measured against: how much one member
@@ -27,7 +28,8 @@ final class AiQuota
     /**
      * The reason the next request has to be refused, or null to let it run.
      * The month's spend, what other runs still hold and this run's estimate
-     * together must fit the budget.
+     * together must fit the budget, and, when the balance is enforced, the
+     * credit balance must cover the holds and the estimate.
      */
     public function exceededReason(User $user, int $estimateMicros = 0): ?string
     {
@@ -45,13 +47,29 @@ final class AiQuota
 
         $budget = config()->integer('ai.quotas.org_budget_micros_per_month');
 
-        $committed = $this->spentThisMonthMicros() + $this->heldMicros();
+        $held = $this->heldMicros();
+        $committed = $this->spentThisMonthMicros() + $held;
 
         if ($committed >= $budget || $committed + $estimateMicros > $budget) {
             return 'This organization has spent its AI budget for the month.';
         }
 
+        if ($this->enforcesBalance() && AiCreditLedgerEntry::balanceMicros() - $held - $estimateMicros < 0) {
+            return Lang::string('ui.ai_budget.credits_exhausted');
+        }
+
         return null;
+    }
+
+    /**
+     * The zero-balance stop follows billing unless `ai.credits.enforce_balance`
+     * says otherwise, so a kit without Stripe never blocks on an empty ledger.
+     */
+    private function enforcesBalance(): bool
+    {
+        $configured = config('ai.credits.enforce_balance');
+
+        return is_bool($configured) ? $configured : config()->boolean('billing.enabled');
     }
 
     /**

@@ -10,6 +10,9 @@ use App\Models\Organization;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\QueryExecuted;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 
 it('carries the running balance forward on every entry', function (): void {
     $organization = Organization::factory()->create();
@@ -120,4 +123,65 @@ it('links a debit to the audit row it paid for', function (): void {
 
     expect($entry->reference_type)->toBe($log->getMorphClass())
         ->and($entry->reference_id)->toBe($log->id);
+});
+
+it('returns the existing entry when a grant repeats its external reference', function (): void {
+    $organization = Organization::factory()->create();
+
+    $first = resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Plan credit', null, 'in_1');
+    $second = resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Plan credit', null, 'in_1');
+
+    expect($second->id)->toBe($first->id)
+        ->and($first->external_reference)->toBe('in_1');
+
+    $this->assertDatabaseCount('ai_credit_ledger', 1);
+});
+
+it('lets two organizations share one external reference', function (): void {
+    $organization = Organization::factory()->create();
+    $other = Organization::factory()->create();
+
+    resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Plan credit', null, 'in_1');
+    resolve(GrantAiCredits::class)->handle($other, 5_000, 'Plan credit', null, 'in_1');
+
+    $this->assertDatabaseCount('ai_credit_ledger', 2);
+});
+
+it('lets grants without a reference repeat', function (): void {
+    $organization = Organization::factory()->create();
+
+    resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Support credit');
+    resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Support credit');
+
+    $this->assertDatabaseCount('ai_credit_ledger', 2);
+});
+
+it('returns the winner when a concurrent grant takes the reference first', function (): void {
+    $organization = Organization::factory()->create();
+
+    $raced = false;
+
+    DB::listen(function (QueryExecuted $query) use ($organization, &$raced): void {
+        if ($raced || ! str_starts_with($query->sql, 'select') || ! str_contains($query->sql, 'external_reference')) {
+            return;
+        }
+
+        $raced = true;
+
+        DB::table('ai_credit_ledger')->insert([
+            'id' => (string) Str::uuid(),
+            'organization_id' => $organization->id,
+            'delta_micros' => 5_000,
+            'reason' => 'Plan credit',
+            'balance_micros_after' => 5_000,
+            'external_reference' => 'in_race',
+            'created_at' => now(),
+        ]);
+    });
+
+    $entry = resolve(GrantAiCredits::class)->handle($organization, 5_000, 'Plan credit', null, 'in_race');
+
+    expect($entry->external_reference)->toBe('in_race');
+
+    $this->assertDatabaseCount('ai_credit_ledger', 1);
 });

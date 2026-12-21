@@ -86,6 +86,7 @@ return [
 
     'ai_budget' => [
         'platform_disabled' => 'AI is turned off for the platform.',
+        'credits_exhausted' => 'This organization has no AI credit left. Add credit to keep using AI.',
     ],
 
     'platform_settings' => [

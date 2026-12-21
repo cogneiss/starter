@@ -1,0 +1,59 @@
+{
+    "plan": "AI credits in Cashier billing: plan grants, credit packs, zero-balance stop (todo/specs/ai-credits-billing.md)",
+    "created": "2026-12-22",
+    "order_note": "Tasks A to D run in order; they share files.",
+    "phases": [
+        {
+            "id": "A",
+            "name": "Zero-balance stop",
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Ai --no-coverage"
+        },
+        {
+            "id": "B",
+            "name": "Ledger reference and idempotent grant",
+            "depends_on": [
+                "A"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Ai/AiCreditTest.php tests/Unit/Conventions --no-coverage"
+        },
+        {
+            "id": "C",
+            "name": "Plan grant on a paid invoice",
+            "depends_on": [
+                "B"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing --no-coverage"
+        },
+        {
+            "id": "D",
+            "name": "Credit packs",
+            "depends_on": [
+                "C"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing tests/Feature/Controllers --no-coverage && bun run test:types"
+        },
+        {
+            "id": "docs",
+            "name": "FEATURES, wiki, rules for AI credits billing",
+            "depends_on": [
+                "D"
+            ],
+            "status": "failing",
+            "command": "php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "gate",
+            "name": "Full gate",
+            "depends_on": [
+                "docs"
+            ],
+            "status": "failing",
+            "command": "composer verify"
+        }
+    ]
+}

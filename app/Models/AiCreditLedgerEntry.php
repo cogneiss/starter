@@ -27,6 +27,7 @@ use LogicException;
  * @property-read string|null $reference_type
  * @property-read string|null $reference_id
  * @property-read int $balance_micros_after
+ * @property-read string|null $external_reference
  * @property-read CarbonInterface $created_at
  * @property-read Organization $organization
  */
@@ -47,7 +48,7 @@ final class AiCreditLedgerEntry extends Model
      * transaction so that two writers cannot both read the same balance.
      * Go through App\Actions\GrantAiCredits or App\Actions\DebitAiCredits.
      */
-    public static function post(Organization $organization, int $deltaMicros, string $reason, ?Model $reference = null): self
+    public static function post(Organization $organization, int $deltaMicros, string $reason, ?Model $reference = null, ?string $externalReference = null): self
     {
         return DB::transaction(fn (): self => resolve(OrganizationContext::class)->runAs(
             $organization,
@@ -57,6 +58,7 @@ final class AiCreditLedgerEntry extends Model
                 'reference_type' => $reference?->getMorphClass(),
                 'reference_id' => $reference?->getKey(),
                 'balance_micros_after' => self::balanceMicros() + $deltaMicros,
+                'external_reference' => $externalReference,
             ]),
         ));
     }
@@ -97,6 +99,7 @@ final class AiCreditLedgerEntry extends Model
             'organization_id' => 'string',
             'delta_micros' => 'integer',
             'reference_id' => 'string',
+            'external_reference' => 'string',
             'balance_micros_after' => 'integer',
             'created_at' => 'datetime',
         ];

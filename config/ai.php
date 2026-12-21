@@ -123,13 +123,15 @@ return [
     |--------------------------------------------------------------------------
     |
     | Integer micros posted to the ledger of every new organization, so 5_000_000
-    | is five dollars. Blank or zero grants nothing. Nothing blocks on a zero
-    | balance yet; the ledger only records it.
+    | is five dollars. Blank or zero grants nothing. `enforce_balance` refuses a run
+    | that the balance, less held reservations and the estimate, cannot cover;
+    | null follows `billing.enabled`, true or false forces it.
     |
     */
 
     'credits' => [
         'starter_micros' => max(0, (int) env('AI_STARTER_CREDIT_MICROS')),
+        'enforce_balance' => null,
     ],
 
     /*

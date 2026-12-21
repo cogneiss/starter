@@ -24,9 +24,11 @@ return new class extends Migration
             $table->string('reference_type')->nullable();
             $table->uuid('reference_id')->nullable();
             $table->bigInteger('balance_micros_after');
+            $table->string('external_reference', 255)->nullable();
             $table->timestamp('created_at');
 
             $table->index(['organization_id', 'created_at']);
+            $table->unique(['organization_id', 'external_reference']);
         });
     }
 

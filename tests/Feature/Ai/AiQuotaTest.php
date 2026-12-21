@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\ReserveAiCredits;
 use App\Exceptions\AiQuotaExceededException;
 use App\Models\AiAuditLog;
 use App\Models\AiCreditLedgerEntry;
@@ -205,3 +206,55 @@ it('counts a multi-step run as one request toward the hourly limit', function ()
 
     expect(new KernelFixtureAgent($user, $organization)->prompt('Say hello.')->text)->toBe('Still allowed.');
 });
+
+it('refuses a run on an empty balance when the balance is enforced', function (): void {
+    [$user, $organization] = quotaMember();
+
+    config()->set('ai.credits.enforce_balance', true);
+
+    KernelFixtureAgent::fake(['Never sent.'])->preventStrayPrompts();
+
+    expect(fn (): mixed => new KernelFixtureAgent($user, $organization)->prompt('Say hello.'))
+        ->toThrow(AiQuotaExceededException::class, 'This organization has no AI credit left. Add credit to keep using AI.');
+});
+
+it('lets a run through when the balance covers its estimate', function (): void {
+    [$user, $organization] = quotaMember();
+
+    config()->set('ai.credits.enforce_balance', true);
+
+    AiCreditLedgerEntry::factory()->create([
+        'organization_id' => $organization->id,
+        'delta_micros' => config()->integer('ai.quotas.reservation_micros'),
+    ]);
+
+    KernelFixtureAgent::fake(['Paid for.'])->preventStrayPrompts();
+
+    expect(new KernelFixtureAgent($user, $organization)->prompt('Say hello.')->text)->toBe('Paid for.');
+});
+
+it('counts reservations still held against the balance', function (): void {
+    [$user, $organization] = quotaMember();
+
+    config()->set('ai.credits.enforce_balance', true);
+
+    AiCreditLedgerEntry::factory()->create([
+        'organization_id' => $organization->id,
+        'delta_micros' => config()->integer('ai.quotas.reservation_micros'),
+    ]);
+
+    expect(resolve(ReserveAiCredits::class)->handle($organization, $user, 'run-a'))->toBeNull()
+        ->and(resolve(ReserveAiCredits::class)->handle($organization, $user, 'run-b'))
+        ->toBe('This organization has no AI credit left. Add credit to keep using AI.');
+});
+
+it('follows billing when the balance setting is left unset', function (bool $billingEnabled): void {
+    [$user, $organization] = quotaMember();
+
+    config()->set('ai.credits.enforce_balance');
+    config()->set('billing.enabled', $billingEnabled);
+
+    $reason = resolve(ReserveAiCredits::class)->handle($organization, $user, 'run-a');
+
+    expect($reason === null)->toBe(! $billingEnabled);
+})->with([true, false]);
