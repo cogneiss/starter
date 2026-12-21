@@ -22,13 +22,16 @@ code_refs:
     - app/Actions/DebitAiCredits.php
     - app/Actions/GrantAiCredits.php
     - app/Listeners/GrantStarterCredit.php
+    - app/Actions/GrantPlanCredits.php
+    - app/Http/Controllers/StripeWebhookController.php
+    - tests/Feature/Billing/CreditPackTest.php
     - tests/Feature/Ai/StarterCreditTest.php
     - app/Data/AiUsageData.php
     - app/Data/AiUsageRowData.php
     - app/Enums/AiAuditStatus.php
     - app/Exceptions/AiQuotaExceededException.php
     - app/Http/Controllers/OrganizationAiUsageController.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # AI metering and quotas
@@ -179,9 +182,16 @@ actor. Both throw `InvalidArgumentException` for an amount of zero or less.
 calls `GrantAiCredits` with no actor and the `ui.credits.starter` string as the
 reason, when `ai.credits.starter_micros` is above zero. That key reads
 `AI_STARTER_CREDIT_MICROS`, blank by default, so a fresh clone grants nothing.
-`tests/Feature/Ai/StarterCreditTest.php` covers zero and a positive value. There
-is still no billing and `AiQuota` never reads the balance: the ledger records
-credit, and nothing blocks on a zero balance yet.
+`tests/Feature/Ai/StarterCreditTest.php` covers zero and a positive value. Credit also
+arrives from Stripe: `app/Actions/GrantPlanCredits.php` on a paid plan invoice and
+`app/Http/Controllers/StripeWebhookController.php` on a paid credit-pack session. Both pass
+the Stripe id as `external_reference`, which `GrantAiCredits` makes idempotent per
+organization (`tests/Feature/Billing/CreditPackTest.php`).
+
+`app/Support/AiQuota.php` stops a run when the balance minus held reservations minus the
+estimate would go below zero. It applies when `ai.credits.enforce_balance` is true, or
+when it is null and billing is on (`config/ai.php`), so a kit without Stripe never blocks
+on an empty ledger. The monthly budget cap stays separate and a pack does not lift it.
 
 ## Statuses and the quota error
 

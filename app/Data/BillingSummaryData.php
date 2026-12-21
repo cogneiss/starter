@@ -7,6 +7,7 @@ namespace App\Data;
 use App\Billing\CashierBillingGateway;
 use App\Billing\CurrentPlan;
 use App\Billing\PlanSeatGuard;
+use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
 use App\Models\Subscription;
 use Spatie\LaravelData\Data;
@@ -14,7 +15,7 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
 /**
  * What the billing page shows: the plan, the subscription's state, the seats
- * and the card brand with its last four digits. The Stripe customer id, the
+ * the AI credit balance and the card brand with its last four digits. The Stripe customer id, the
  * subscription id and the price id never leave the server.
  *
  * Known limit: the approved schema stores no period end, so a running
@@ -39,6 +40,7 @@ final class BillingSummaryData extends Data
         public bool $pastDue,
         public bool $subscribed,
         public bool $hasOpenSubscription,
+        public int $creditBalanceMicros,
     ) {}
 
     public static function fromOrganization(Organization $organization): self
@@ -63,6 +65,7 @@ final class BillingSummaryData extends Data
             pastDue: $subscription?->pastDue() ?? false,
             subscribed: $subscription?->valid() ?? false,
             hasOpenSubscription: $organization->hasOpenSubscription(),
+            creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),
         );
     }
 }

@@ -555,5 +555,12 @@ return [
         'no_price' => 'This plan has no price for that interval.',
         'too_many_seats' => 'This plan allows :max seats and :used are in use. Remove members first.',
         'no_customer' => 'There is no billing account yet. Start a subscription first.',
+        'credits' => [
+            'title' => 'AI credit',
+            'description' => 'AI runs draw on this balance. Credit never expires.',
+            'balance' => 'Balance',
+            'buy' => 'Buy :name',
+            'buy_hint' => 'A one-off payment in Stripe Checkout. The credit arrives once the payment clears.',
+        ],
     ],
 ];

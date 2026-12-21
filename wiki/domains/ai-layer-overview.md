@@ -11,7 +11,7 @@ code_refs:
     - app/Console/Commands/AiInstallCommand.php
     - app/Ai/Contracts/OrganizationScoped.php
     - app/Providers/AiServiceProvider.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # AI layer overview

@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Billing\PlanCatalog;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
@@ -85,3 +86,10 @@ it('grants nothing for a proration, an unknown price or the free plan', function
     'unknown price' => ['subscription_cycle', 'price_unknown'],
     'free plan' => ['subscription_cycle', 'price_free'],
 ]);
+
+it('names the interval of a plan price and none for a foreign price', function (): void {
+    $plan = resolve(PlanCatalog::class)->find('pro');
+
+    expect($plan->intervalForPrice('price_pro_y'))->toBe('yearly')
+        ->and($plan->intervalForPrice('price_other'))->toBeNull();
+});

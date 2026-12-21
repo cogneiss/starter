@@ -8,7 +8,7 @@ code_refs:
     - phpunit.xml
     - .env.example
     - tests/Feature/BreachedPasswordTest.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Breached-password check

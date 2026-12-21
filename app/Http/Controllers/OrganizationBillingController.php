@@ -4,8 +4,11 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Billing\CreditPack;
+use App\Billing\CreditPackCatalog;
 use App\Billing\Plan;
 use App\Billing\PlanCatalog;
+use App\Data\BillingCreditPackData;
 use App\Data\BillingPlanData;
 use App\Data\BillingSummaryData;
 use App\Http\Controllers\Concerns\ResolvesBillableOrganization;
@@ -30,6 +33,10 @@ final readonly class OrganizationBillingController
             'plans' => collect(resolve(PlanCatalog::class)->all())
                 ->filter(fn (Plan $plan): bool => $plan->purchasable())
                 ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan))
+                ->values()
+                ->all(),
+            'creditPacks' => collect(resolve(CreditPackCatalog::class)->all())
+                ->map(fn (CreditPack $pack): BillingCreditPackData => BillingCreditPackData::fromPack($pack))
                 ->values()
                 ->all(),
         ]);

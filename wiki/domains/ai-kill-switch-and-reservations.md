@@ -27,7 +27,7 @@ code_refs:
     - tests/Feature/Ai/AiBudgetReservationTest.php
     - tests/Feature/Console/ReleaseStaleAiReservationsCommandTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # AI kill switch and credit reservations
@@ -65,7 +65,9 @@ first.
 1. `EnforceQuota` calls `ReserveAiCredits` for the run id (the SDK invocation id).
 2. Inside one transaction `ReserveAiCredits` locks the organization row with
    `lockForUpdate`, then `AiQuota::exceededReason()` checks the request limits and
-   `spent this month + held reservations + estimate <= budget`. If it fits, it
+   `spent this month + held reservations + estimate <= budget`; with the balance
+   stop on (`ai.credits.enforce_balance`, `config/ai.php`), it also needs
+   `balance - held - estimate >= 0`. If it fits, it
    inserts a `held` row in `ai_credit_reservations` with an expiry.
 3. `RecordAudit` writes the real charge and, in the same transaction, calls
    `SettleAiReservation` to mark the hold `settled` on the run's last step.

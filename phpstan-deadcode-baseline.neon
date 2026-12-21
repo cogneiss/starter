@@ -54,3 +54,11 @@ parameters:
             message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleInvoicePaymentFailed$#'
             identifier: shipmonk.deadMethod
             reportUnmatched: false
+        -
+            message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleCheckoutSessionCompleted$#'
+            identifier: shipmonk.deadMethod
+            reportUnmatched: false
+        -
+            message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleCheckoutSessionAsyncPaymentSucceeded$#'
+            identifier: shipmonk.deadMethod
+            reportUnmatched: false

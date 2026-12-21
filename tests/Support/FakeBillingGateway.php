@@ -36,6 +36,14 @@ final class FakeBillingGateway implements BillingGateway
         return 'https://checkout.test/session';
     }
 
+    public function paymentCheckoutUrl(Organization $organization, string $price, array $metadata, string $successUrl, string $cancelUrl): string
+    {
+        $this->calls[] = ['paymentCheckoutUrl', $organization->id, [$price, $metadata]];
+        $this->returnUrls = [$successUrl, $cancelUrl];
+
+        return 'https://checkout.test/pack';
+    }
+
     public function portalUrl(Organization $organization, string $returnUrl): string
     {
         $this->calls[] = ['portalUrl', $organization->id, $returnUrl];

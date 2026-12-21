@@ -8,8 +8,18 @@ import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslate } from '@/lib/i18n';
-import { checkout, portal, show } from '@/routes/organization-billing';
-import type { BillingPlan, BillingSummary, BreadcrumbItem } from '@/types';
+import {
+    checkout,
+    creditPack,
+    portal,
+    show,
+} from '@/routes/organization-billing';
+import type {
+    BillingCreditPack,
+    BillingPlan,
+    BillingSummary,
+    BreadcrumbItem,
+} from '@/types';
 
 const intervals = ['monthly', 'yearly'] as const;
 
@@ -102,12 +112,82 @@ function CheckoutForm({ plans }: { plans: BillingPlan[] }) {
     );
 }
 
+const money = (micros: number) =>
+    `$${(micros / 1_000_000).toLocaleString(undefined, {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+    })}`;
+
+function CreditsCard({
+    balanceMicros,
+    packs,
+}: {
+    balanceMicros: number;
+    packs: BillingCreditPack[];
+}) {
+    const t = useTranslate();
+
+    return (
+        <div className="space-y-4" data-test="billing-credits">
+            <Heading
+                variant="small"
+                title={t('billing.credits.title')}
+                description={t('billing.credits.description')}
+            />
+
+            <dl className="rounded-md border p-4 text-sm">
+                <div className="flex items-center justify-between gap-3">
+                    <dt className="text-muted-foreground">
+                        {t('billing.credits.balance')}
+                    </dt>
+                    <dd
+                        className="font-medium"
+                        data-test="billing-credit-balance"
+                    >
+                        {money(balanceMicros)}
+                    </dd>
+                </div>
+            </dl>
+
+            {packs.length > 0 && (
+                <div className="space-y-2">
+                    <p className="text-sm text-muted-foreground">
+                        {t('billing.credits.buy_hint')}
+                    </p>
+
+                    <div className="flex flex-wrap gap-2">
+                        {packs.map((pack) => (
+                            <Button
+                                key={pack.key}
+                                variant="outline"
+                                onClick={() =>
+                                    router.post(creditPack().url, {
+                                        pack: pack.key,
+                                    })
+                                }
+                                data-test={`billing-pack-${pack.key}`}
+                            >
+                                {t('billing.credits.buy').replace(
+                                    ':name',
+                                    pack.name,
+                                )}
+                            </Button>
+                        ))}
+                    </div>
+                </div>
+            )}
+        </div>
+    );
+}
+
 export default function OrganizationBillingShow({
     summary,
     plans,
+    creditPacks,
 }: {
     summary: BillingSummary;
     plans: BillingPlan[];
+    creditPacks: BillingCreditPack[];
 }) {
     const t = useTranslate();
     const { errors } = usePage().props;
@@ -210,6 +290,11 @@ export default function OrganizationBillingShow({
                     ) : (
                         plans.length > 0 && <CheckoutForm plans={plans} />
                     )}
+
+                    <CreditsCard
+                        balanceMicros={summary.creditBalanceMicros}
+                        packs={creditPacks}
+                    />
                 </div>
             </SettingsLayout>
         </AppLayout>

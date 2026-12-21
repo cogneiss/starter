@@ -42,6 +42,7 @@ use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
 use App\Http\Controllers\OrganizationBillingCheckoutController;
 use App\Http\Controllers\OrganizationBillingController;
+use App\Http\Controllers\OrganizationBillingCreditPackController;
 use App\Http\Controllers\OrganizationBillingPortalController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDomainController;
@@ -271,6 +272,9 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::post('settings/billing/checkout', [OrganizationBillingCheckoutController::class, 'store'])
             ->middleware('not-impersonating')
             ->name('organization-billing.checkout');
+        Route::post('settings/billing/credit-packs', [OrganizationBillingCreditPackController::class, 'store'])
+            ->middleware('not-impersonating')
+            ->name('organization-billing.credit-pack');
         Route::post('settings/billing/portal', [OrganizationBillingPortalController::class, 'store'])
             ->middleware('not-impersonating')
             ->name('organization-billing.portal');

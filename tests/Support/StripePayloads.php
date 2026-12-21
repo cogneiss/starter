@@ -64,6 +64,22 @@ final class StripePayloads
     }
 
     /**
+     * @return array<string, mixed>
+     */
+    public static function checkoutSession(string $customer, string $id = 'cs_test_1', ?string $pack = 'small', string $mode = 'payment', string $paymentStatus = 'paid'): array
+    {
+        return [
+            'id' => $id,
+            'object' => 'checkout.session',
+            'customer' => $customer,
+            'mode' => $mode,
+            'payment_status' => $paymentStatus,
+            'status' => 'complete',
+            'metadata' => $pack === null ? [] : ['credit_pack' => $pack],
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $event
      * @return array<string, string>
      */

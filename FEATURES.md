@@ -587,6 +587,27 @@ seats than are in use is refused. `organization-billing.portal` runs
 and opens Stripe's customer portal. Both write an audit
 entry, and both return to the page through a named route, never a request value.
 
+**AI credit in billing** — a paid plan grants AI credit each billing period: on
+`invoice.payment_succeeded` for a `subscription_create` or `subscription_cycle`
+invoice, `app/Actions/GrantPlanCredits.php` reads the plan from the invoice
+line's price and grants that plan's `ai_credit_micros` for the interval
+(`config/billing.php`); a proration, an unknown price or the free plan grants
+nothing. One-off packs (`credit_packs` in `config/billing.php`,
+`app/Billing/CreditPackCatalog.php`) are bought through
+`organization-billing.credit-pack`
+(`app/Http/Controllers/OrganizationBillingCreditPackController.php`), which runs
+`StartCreditPackCheckout` and opens a Stripe payment Checkout; a pack without a
+price is hidden. The webhook grants the pack on `checkout.session.completed` or
+`checkout.session.async_payment_succeeded` only when the session is a paid
+`payment` (`app/Http/Controllers/StripeWebhookController.php`). Every grant from
+Stripe carries its Stripe id (invoice or session) as the ledger's
+`external_reference`, unique per organization, so a replay under a new event id
+grants nothing twice (`app/Actions/GrantAiCredits.php`). With billing on, a run
+is refused when the balance minus held reservations and the estimate would go
+below zero (`app/Support/AiQuota.php`, `ai.credits.enforce_balance`); the
+monthly budget cap stays separate and a pack does not lift it. Credit rolls over
+and does not expire. The billing page shows the balance and the buy buttons.
+
 **Seat limits and quantity sync** — with billing on, the plan's `max_seats`
 (`config/billing.php`) is enforced by `app/Billing/PlanSeatGuard.php`, the one
 place seats are counted: active members of active users plus pending
@@ -1071,7 +1092,7 @@ audit and credit pipeline as every other agent. The field must be registered in
 flag must be on; otherwise the answer is a 404 and the button does not render.
 The admin announcement message is the first field wired.
 
-**Kill switch and budget holds.** The `ai_kill_switch` platform setting turns the AI layer off for every organization: `EnforceQuota` refuses each run with a blocked audit row before any provider call, `AiAvailability::killed()` hides the assistant and the AI fields, and the MCP tools refuse too. A run that passes first holds an estimate of its cost, `ReserveAiCredits`, behind a lock on the organization row, so concurrent runs cannot jointly overshoot the month's budget (the check is spend plus held plus the new estimate). `RecordAudit` settles the hold with the real charge through `SettleAiReservation`, and a run that throws releases it. The `ai:release-stale-reservations` command, scheduled every five minutes, releases holds past their expiry. The estimate and its lifetime are the `quotas.reservation_micros` and `quotas.reservation_ttl_minutes` keys in `config/ai.php`. The holds live in the `ai_credit_reservations` table, and the credit ledger still records real charges only.
+**Kill switch and budget holds.** The `ai_kill_switch` platform setting turns the AI layer off for every organization: `EnforceQuota` refuses each run with a blocked audit row before any provider call, `AiAvailability::killed()` hides the assistant and the AI fields, and the MCP tools refuse too. A run that passes first holds an estimate of its cost, `ReserveAiCredits`, behind a lock on the organization row, so concurrent runs cannot jointly overshoot the month's budget (the check is spend plus held plus the new estimate). `RecordAudit` settles the hold with the real charge through `SettleAiReservation`, and a run that throws releases it. The `ai:release-stale-reservations` command, scheduled every five minutes, releases holds past their expiry. The estimate and its lifetime are the `quotas.reservation_micros` and `quotas.reservation_ttl_minutes` keys in `config/ai.php`. The holds live in the `ai_credit_reservations` table, and the credit ledger still records real charges only. With billing on, `AiQuota` also refuses a run whose estimate the balance cannot cover.
 
 **MCP.** `app/Mcp` exposes four tools (`AppInfo`, `ListRecords`, `ShowRecord`, `ProposeChange`),
 two prompts (`InspectRecord`, `SummarizeResource`) and one resource
@@ -1256,7 +1277,6 @@ The AI layer left these out:
 | Skipped                                              | Why                                                                                                                                                      |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | A full chat product                                  | The assistant ships with saved per-member conversations, but not sharing, moderation or a team inbox. Those are a product, not a layer. |
-| Billing for AI spend                                 | Billing ships, but AI credits are not charged through it. The credit ledger and `ai:usage` are the meter to wire into Cashier. |
 | Images, speech, transcription, provider file storage | The SDK supports all four. None of them has a place in this kit yet, and each drags in storage, moderation and a second provider account.                |
 | Reranking                                            | Useful once retrieval is tuned against a real corpus. There is no corpus here to tune against.                                                           |
 | Provider-hosted vector stores                        | pgvector in the application's own database keeps the corpus inside the tenancy boundary the rest of the kit enforces. A hosted store moves it outside.   |

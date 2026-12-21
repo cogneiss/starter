@@ -36,6 +36,10 @@ controller would check (`wiki/architecture/two-gate-authorization.md`). The agen
 organization scope is not authorization: it decides which rows exist, not who may
 read them.
 
+## A zero balance stops a run
+
+`AiQuota` refuses a run when the credit balance minus held reservations minus the estimate would go below zero, while `ai.credits.enforce_balance` is true or (null) billing is on. Never read the balance in a tool or agent to decide this yourself, and never lift the monthly budget cap because credit exists.
+
 ## Fence untrusted content
 
 Anything a person or a stored record supplied goes through

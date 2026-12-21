@@ -84,6 +84,7 @@ return [
 
     'ai_budget' => [
         'platform_disabled' => 'AI is voor het platform uitgeschakeld.',
+        'credits_exhausted' => 'Deze organisatie heeft geen AI-tegoed meer. Voeg tegoed toe om AI te blijven gebruiken.',
     ],
 
     'platform_settings' => [
@@ -552,5 +553,12 @@ return [
         'no_price' => 'Dit abonnement heeft geen prijs voor die periode.',
         'too_many_seats' => 'Dit abonnement staat :max plekken toe en er zijn er :used in gebruik. Verwijder eerst leden.',
         'no_customer' => 'Er is nog geen factuuraccount. Start eerst een abonnement.',
+        'credits' => [
+            'title' => 'AI-tegoed',
+            'description' => 'AI-opdrachten gebruiken dit saldo. Tegoed verloopt nooit.',
+            'balance' => 'Saldo',
+            'buy' => ':name kopen',
+            'buy_hint' => 'Een eenmalige betaling in Stripe Checkout. Het tegoed komt binnen zodra de betaling is verwerkt.',
+        ],
     ],
 ];

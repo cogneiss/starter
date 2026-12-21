@@ -1,0 +1,94 @@
+{
+  "plan": "Not-included follow-ups: generated API docs (Scramble), trials, Stripe Tax, billing prune and pruned-tree gate, Not-included split (todo/specs/not-included-followups.md)",
+  "created": "2026-12-22",
+  "order_note": "Wave 0: owner approves dedoc/scramble (1b), defaults (section 10; D-P4 and D-T6 need an explicit yes) and worker count; commits plan files. A1 and A2 may build at once in worktrees but merge only on a clean main: the AI-credits session has uncommitted edits to FEATURES.md and .env.example. T1, X1, P1, P2 and D1 wait for G1: todo/ai-credits-billing.status.json all passing. The other branch, that session idle and off config/billing.php, app/Billing/BillingGateway.php, StripeWebhookController, RecordBillingEvent, config/install.php and FEATURES.md, is the owner's call, recorded here by hand. Merge order is phase order. Every build command includes the docs gate. Stripe items in V1 need the owner's sk_test_ key. Written against e8613a7; AI-credits interplay re-verified at c513068.",
+  "phases": [
+    {
+      "id": "A1",
+      "name": "Scramble install, viewApiDocs gate, Elements renderer under the CSP",
+      "wave": 1,
+      "depends_on": [],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Api/ApiDocsAccessTest.php tests/Feature/ZeroKeyBootTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && vendor/bin/pest tests/Browser/ApiDocsTest.php --compact && composer test:deps && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "A2",
+      "name": "Registry-walking OpenAPI document transformer and coverage test",
+      "wave": 1,
+      "depends_on": [
+        "A1"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Api/ApiDocsCoverageTest.php tests/Unit/Support/ApiDocs tests/Feature/Api/ApiDocsAccessTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "G1",
+      "name": "Start gate for billing work: AI-credits merged and green",
+      "wave": 2,
+      "depends_on": [],
+      "status": "failing",
+      "command": "[ -f todo/ai-credits-billing.status.json ] && jq -e '[.phases[].status] | all(. == \"passing\")' todo/ai-credits-billing.status.json"
+    },
+    {
+      "id": "T1",
+      "name": "Trials: Checkout trial with card, one per organization, trial_will_end notification, billing page",
+      "wave": 3,
+      "depends_on": [
+        "G1"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Billing tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "X1",
+      "name": "Stripe Tax behind BILLING_TAX_ENABLED, off by default",
+      "wave": 4,
+      "depends_on": [
+        "T1"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Billing tests/Feature/ZeroKeyBootTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "P1",
+      "name": "Billing prune manifest current, --no-billing, layer order, manifest completeness test",
+      "wave": 5,
+      "depends_on": [
+        "X1"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Unit/Support/InstallWizardManifestTest.php tests/Unit/Support/InstallWizardPrunerTest.php tests/Feature/Console/InstallWizardCommandTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "P2",
+      "name": "Pruned-tree gate on billing and ai+billing copies, detached pre-push run, failure warning",
+      "wave": 5,
+      "depends_on": [
+        "P1"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Console/InstallWizardPruneTest.php --compact --no-coverage && vendor/bin/pest tests/Feature/Console/InstallWizardPruneTest.php --group=prune --compact --no-coverage && sh -n .githooks/pre-push && sh -n bin/prune-check && vendor/bin/pest tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage"
+    },
+    {
+      "id": "D1",
+      "name": "Not included split into Non-goals, Recipes, Optional layers; drift fixed; recipes; parity test",
+      "wave": 6,
+      "depends_on": [
+        "P2"
+      ],
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Docs tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+    },
+    {
+      "id": "V1",
+      "name": "Final verification and docs completeness",
+      "wave": 7,
+      "depends_on": [
+        "A2",
+        "D1"
+      ],
+      "status": "failing",
+      "command": "COMPOSER_PROCESS_TIMEOUT=0 composer verify && composer test:prune && php artisan scramble:export --path=/tmp/openapi.json && jq -e '.openapi == \"3.1.0\" and (.paths | length) > 6' /tmp/openapi.json"
+    }
+  ]
+}

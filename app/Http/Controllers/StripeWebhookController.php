@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers;
 
+use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
+use App\Billing\CreditPackCatalog;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
@@ -78,7 +80,7 @@ final class StripeWebhookController extends WebhookController
      * Cashier's handling runs first; then the plan's AI credit is granted, once
      * per invoice id.
      *
-     * @param  array<string, mixed>  $payload
+     * @param  array<mixed>  $payload
      */
     protected function handleInvoicePaymentSucceeded(array $payload): Response
     {
@@ -95,9 +97,58 @@ final class StripeWebhookController extends WebhookController
         return $response;
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleCheckoutSessionCompleted(array $payload): Response
+    {
+        $this->grantCreditPack($payload);
+
+        return $this->successMethod();
+    }
+
+    /**
+     * A delayed payment method settles later; the same grant, still once per
+     * session id.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleCheckoutSessionAsyncPaymentSucceeded(array $payload): Response
+    {
+        $this->grantCreditPack($payload);
+
+        return $this->successMethod();
+    }
+
     protected function getUserByStripeId($stripeId): ?Organization
     {
         return is_string($stripeId) ? $this->findOrganization($stripeId) : null;
+    }
+
+    /**
+     * Grant a paid pack's credit. Only a paid `payment` session counts; the pack
+     * comes from the session metadata, the amount from config and the session
+     * id is the idempotency reference.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    private function grantCreditPack(array $payload): void
+    {
+        $session = data_get($payload, 'data.object');
+        $customer = data_get($session, 'customer');
+        $sessionId = data_get($session, 'id');
+        $key = data_get($session, 'metadata.credit_pack');
+
+        if (data_get($session, 'mode') !== 'payment' || data_get($session, 'payment_status') !== 'paid' || ! is_string($customer) || ! is_string($sessionId) || ! is_string($key)) {
+            return;
+        }
+
+        $organization = $this->findOrganization($customer);
+        $pack = resolve(CreditPackCatalog::class)->find($key);
+
+        if ($organization instanceof Organization && $pack !== null) {
+            resolve(GrantAiCredits::class)->handle($organization, $pack->creditMicros, "pack:{$pack->key}", null, $sessionId);
+        }
     }
 
     /**

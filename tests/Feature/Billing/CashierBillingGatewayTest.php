@@ -44,6 +44,19 @@ it('creates the customer and a checkout session, and returns its url', function 
         ->and($this->stripe->paths())->toContain('post /v1/customers', 'post /v1/checkout/sessions');
 });
 
+it('creates a payment checkout session carrying the metadata', function (): void {
+    $organization = Organization::factory()->create(['stripe_id' => 'cus_fake']);
+
+    $url = new CashierBillingGateway()->paymentCheckoutUrl($organization, 'price_pack', ['credit_pack' => 'small'], 'https://app.test/ok', 'https://app.test/no');
+
+    $session = collect($this->stripe->requests)->first(fn (array $request): bool => $request[1] === '/v1/checkout/sessions');
+
+    expect($url)->toBe('https://checkout.stripe.test/c/pay')
+        ->and($session[2]['mode'])->toBe('payment')
+        ->and($session[2]['metadata'])->toBe(['credit_pack' => 'small'])
+        ->and($session[2]['line_items'][0]['price'])->toBe('price_pack');
+});
+
 it('returns the customer portal url', function (): void {
     $organization = Organization::factory()->create(['stripe_id' => 'cus_fake']);
 

@@ -25,6 +25,17 @@ final class CashierBillingGateway implements BillingGateway
         return (string) $checkout->asStripeCheckoutSession()->url;
     }
 
+    public function paymentCheckoutUrl(Organization $organization, string $price, array $metadata, string $successUrl, string $cancelUrl): string
+    {
+        $checkout = $organization->checkout([$price => 1], [
+            'success_url' => $successUrl,
+            'cancel_url' => $cancelUrl,
+            'metadata' => $metadata,
+        ]);
+
+        return (string) $checkout->asStripeCheckoutSession()->url;
+    }
+
     public function portalUrl(Organization $organization, string $returnUrl): string
     {
         return $organization->billingPortalUrl($returnUrl);

@@ -18,6 +18,14 @@ interface BillingGateway
     public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl): string;
 
     /**
+     * A hosted Checkout URL for a one-off payment of one unit of the price. The
+     * metadata comes back on the completed session.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    public function paymentCheckoutUrl(Organization $organization, string $price, array $metadata, string $successUrl, string $cancelUrl): string;
+
+    /**
      * The customer portal URL, where the owner changes the card or cancels.
      */
     public function portalUrl(Organization $organization, string $returnUrl): string;

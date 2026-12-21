@@ -91,6 +91,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Credit Packs
+    |--------------------------------------------------------------------------
+    |
+    | One-off AI credit top-ups, keyed by pack. `credit_micros` is what a paid
+    | checkout grants. A pack without a `stripe_price` is hidden and cannot be
+    | bought.
+    |
+    */
+
+    'credit_packs' => [
+        'small' => [
+            'name' => 'AI credit 10',
+            'credit_micros' => 10_000_000,
+            'stripe_price' => env('STRIPE_PRICE_AI_PACK_SMALL'),
+        ],
+        'large' => [
+            'name' => 'AI credit 50',
+            'credit_micros' => 50_000_000,
+            'stripe_price' => env('STRIPE_PRICE_AI_PACK_LARGE'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Seats
     |--------------------------------------------------------------------------
     |

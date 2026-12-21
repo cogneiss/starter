@@ -28,6 +28,11 @@ code_refs:
     - app/Actions/StartBillingCheckout.php
     - app/Actions/OpenBillingPortal.php
     - app/Policies/OrganizationPolicy.php
+    - app/Billing/CreditPackCatalog.php
+    - app/Actions/StartCreditPackCheckout.php
+    - app/Actions/GrantPlanCredits.php
+    - app/Http/Controllers/OrganizationBillingCreditPackController.php
+    - tests/Feature/Billing/CreditPackTest.php
     - resources/js/pages/organization-billing/show.tsx
     - app/Billing/PlanSeatGuard.php
     - app/Billing/StripeSeatSync.php
@@ -42,7 +47,7 @@ code_refs:
     - app/Http/Requests/StartBillingCheckoutRequest.php
     - app/Billing/AGENTS.md
     - config/billing.php
-updated: 2026-12-26
+updated: 2026-12-22
 ---
 
 # Billing core
@@ -82,11 +87,35 @@ and nothing calls Stripe.
 `invoice.payment_failed` has no Cashier handler, so the controller adds one that
 changes nothing and counts as handled, which lets the audit listener see it.
 
+## Events to subscribe
+
+In the Stripe dashboard the webhook endpoint needs these events, all handled in
+`app/Http/Controllers/StripeWebhookController.php`: `customer.subscription.created`,
+`customer.subscription.updated`, `customer.subscription.deleted`,
+`customer.updated`, `customer.deleted`, `invoice.payment_succeeded` (also grants the
+plan's AI credit), `invoice.payment_failed`, `checkout.session.completed` and
+`checkout.session.async_payment_succeeded` (both grant a paid credit pack).
+
+Env keys in `.env.example`, read by `config/billing.php`: `STRIPE_PRICE_PRO_MONTHLY`,
+`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
+(a pack with a blank price is hidden and cannot be bought), plus the optional
+`BILLING_PRO_AI_CREDIT_MICROS_MONTHLY` and `_YEARLY`.
+
+## Credit packs
+
+`organization-billing.credit-pack` (`POST settings/billing/credit-packs`, declared in
+`routes/web.php`) runs `app/Actions/StartCreditPackCheckout.php`, which asks
+`BillingGateway::paymentCheckoutUrl` for a payment-mode Checkout carrying the pack key as
+session metadata and writes a `billing_pack_checkout_started` audit entry. The return
+URLs are the billing page's named route. The webhook grants the credit only for a session
+whose `mode` is `payment` and `payment_status` is `paid`, with the session id as the
+ledger reference; `tests/Feature/Billing/CreditPackTest.php` covers the paths.
+
 ## Audit entries
 
 `app/Listeners/RecordBillingEvent.php` listens to Cashier's `WebhookHandled`. For
-subscription created, updated and deleted and for invoice payment failed and
-succeeded it writes one `audit` entry (`billing_event`) on the organization with
+subscription created, updated and deleted, for invoice payment failed and
+succeeded and for a completed or async-paid checkout session it writes one `audit` entry (`billing_event`) on the organization with
 the event type, price id, status and quantity. It never stores the payload,
 customer id, email or card data. It also forgets `$organization->cacheKey('plan')`
 and `$organization->cacheKey('standing')`.

@@ -14,6 +14,10 @@ paths:
     - "app/Http/Controllers/Concerns/ResolvesBillableOrganization.php"
     - "app/Actions/StartBillingCheckout.php"
     - "app/Actions/OpenBillingPortal.php"
+    - "app/Actions/StartCreditPackCheckout.php"
+    - "app/Actions/GrantPlanCredits.php"
+    - "app/Billing/CreditPack*.php"
+    - "app/Http/Requests/StartCreditPackCheckoutRequest.php"
 ---
 
 # Billing
@@ -53,3 +57,7 @@ Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never re
 ## A plan-gated entry point checks `Feature::active`
 
 A plan-gated entry point checks `Feature::active`; pages 404, the API returns `plan_feature_unavailable` (`app/Http/Controllers/Api/ResourceWriteController.php`). Gate the creating action only: what exists before a downgrade keeps working. Turning a feature off for a plan goes in `config/billing.php`, never a branch on a plan key.
+
+## A credit grant from Stripe carries its Stripe id as `external_reference`
+
+A credit grant from Stripe carries its Stripe id as `external_reference` (`in_…` for a plan invoice, `cs_…` for a pack session); never grant without it. `GrantAiCredits` returns the existing row for a repeated reference, which is what makes a replayed event grant once. A pack grants only for a paid `payment` session.

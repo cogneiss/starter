@@ -25,6 +25,8 @@ final readonly class RecordBillingEvent
         'customer.subscription.deleted',
         'invoice.payment_failed',
         'invoice.payment_succeeded',
+        'checkout.session.completed',
+        'checkout.session.async_payment_succeeded',
     ];
 
     public function __construct(private OrganizationContext $context) {}

@@ -142,6 +142,11 @@ name: string,
 archived_at: string,
 restorable_until: string,
 };
+export type BillingCreditPack = {
+key: string,
+name: string,
+creditMicros: number,
+};
 export type BillingPlan = {
 key: string,
 name: string,
@@ -167,6 +172,7 @@ onGracePeriod: boolean,
 pastDue: boolean,
 subscribed: boolean,
 hasOpenSubscription: boolean,
+creditBalanceMicros: number,
 };
 export type BrowserSession = {
 id: string,

@@ -7,13 +7,15 @@ code_refs:
     - app/Billing/Plan.php
     - app/Billing/PlanCatalog.php
     - app/Billing/CurrentPlan.php
+    - app/Billing/CreditPackCatalog.php
+    - app/Actions/GrantPlanCredits.php
     - app/Enums/KnownFeatures.php
     - tests/Feature/Billing/PlanFeatureResolutionTest.php
     - tests/Feature/Billing/PlanGateTest.php
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Actions/UpdateOrganizationRole.php
     - app/Http/Controllers/Api/ResourceWriteController.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Billing plans
@@ -23,6 +25,13 @@ key; each entry has `name`, `stripe_prices` (monthly and yearly ids from env),
 `included_seats`, `max_seats` (null is unlimited), `features` and
 `api_rate_tier`. `app/Billing/PlanCatalog.php` reads it (`all`, `find`,
 `forPrice`, `default`) into `app/Billing/Plan.php` value objects.
+
+Each plan also has `ai_credit_micros`, the AI credit a paid period grants by
+interval; `app/Actions/GrantPlanCredits.php` grants it when a
+`subscription_create` or `subscription_cycle` invoice is paid, with the invoice id as
+the ledger reference. `credit_packs` lists one-off top-ups, read by
+`app/Billing/CreditPackCatalog.php`; a pack without a Stripe price is hidden. Credit
+never expires, and a pack does not lift the monthly AI budget cap.
 
 ## The free default plan
 
