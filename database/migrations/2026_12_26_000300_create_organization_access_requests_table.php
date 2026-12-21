@@ -37,7 +37,7 @@ return new class extends Migration
             $table->timestamp('decided_at')->nullable();
             $table->timestamps();
 
-            $table->index(['organization_id', 'status', 'created_at']);
+            $table->index(['organization_id', 'status', 'created_at'], 'organization_access_requests_status_index');
             $table->index('user_id');
             $table->index('organization_domain_id');
             $table->index('decided_by_id');
