@@ -33,6 +33,7 @@ use Laravel\Ai\Contracts\Agent;
 use Pest\Evals\Drivers\LaravelAiJudge;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Process as SymfonyProcess;
+use Tests\Support\RefreshDatabaseOneAtATime;
 use Tests\TestCase;
 
 pest()->tia()->locally();
@@ -47,7 +48,7 @@ pest()->tia()->locally();
 pest()->browser()->timeout(30_000);
 
 pest()->extend(TestCase::class)
-    ->use(RefreshDatabase::class)
+    ->use(RefreshDatabaseOneAtATime::class)
     ->beforeEach(function (): void {
         Str::createRandomStringsNormally();
         Str::createUuidsNormally();
