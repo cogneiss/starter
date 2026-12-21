@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import PlanUpgradeNotice from '@/components/plan-upgrade-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
@@ -137,9 +138,11 @@ function JoinSettings({
 export default function Domains({
     domains,
     roles,
+    planGates,
 }: {
     domains: OrganizationDomain[];
     roles: string[];
+    planGates: { customDomains: boolean; domainJoin: boolean };
 }) {
     const t = useTranslate();
 
@@ -174,6 +177,14 @@ export default function Domains({
                         title={t('organization_domains.title')}
                         description={t('organization_domains.description')}
                     />
+
+                    {planGates.customDomains && (
+                        <PlanUpgradeNotice feature="custom_domains" />
+                    )}
+
+                    {planGates.domainJoin && (
+                        <PlanUpgradeNotice feature="domain_join" />
+                    )}
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">

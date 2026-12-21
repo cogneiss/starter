@@ -31,3 +31,7 @@ The customer-to-organization lookup runs inside `RowSecurity::bypass` with `with
 ## A plan comes from `CurrentPlan`, never from the subscriptions table
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
+
+## A plan-gated entry point checks `Feature::active`
+
+A plan-gated entry point checks `Feature::active`; pages 404, the API returns `plan_feature_unavailable` (`app/Http/Controllers/Api/ResourceWriteController.php`). Gate the creating action only: what exists before a downgrade keeps working. Turning a feature off for a plan goes in `config/billing.php`, never a branch on a plan key.

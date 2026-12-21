@@ -9,6 +9,7 @@ use App\Actions\DeleteOrganizationRole;
 use App\Actions\UpdateOrganizationRole;
 use App\Data\OrganizationRoleData;
 use App\Data\PermissionGroupData;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\OrganizationRoleRequest;
 use App\Models\Organization;
 use App\Models\Role;
@@ -20,6 +21,7 @@ use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final readonly class OrganizationRoleController
 {
@@ -39,13 +41,15 @@ final readonly class OrganizationRoleController
                 ->map(fn (Role $role): OrganizationRoleData => OrganizationRoleData::fromModel($role, $user->can('update', $role), $role->users_count))
                 ->values()
                 ->all(),
-            'canCreate' => $user->can('create', Role::class),
+            'canCreate' => $user->can('create', Role::class) && Feature::active(KnownFeatures::CustomRoles->value),
+            'planGated' => ! Feature::active(KnownFeatures::CustomRoles->value),
         ]);
     }
 
     public function create(#[CurrentUser] User $user): Response
     {
         Gate::authorize('create', Role::class);
+        abort_unless(Feature::active(KnownFeatures::CustomRoles->value), 404);
 
         return Inertia::render('organization-role/edit', [
             'role' => null,
@@ -56,6 +60,7 @@ final readonly class OrganizationRoleController
     public function store(OrganizationRoleRequest $request, #[CurrentUser] User $user, CreateOrganizationRole $action): RedirectResponse
     {
         Gate::authorize('create', Role::class);
+        abort_unless(Feature::active(KnownFeatures::CustomRoles->value), 404);
 
         /** @var list<string> $permissions */
         $permissions = $request->array('permissions');

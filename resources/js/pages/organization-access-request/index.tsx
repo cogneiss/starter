@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import Heading from '@/components/heading';
+import PlanUpgradeNotice from '@/components/plan-upgrade-notice';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import AppLayout from '@/layouts/app-layout';
@@ -22,9 +23,11 @@ const statuses: AccessRequestStatus[] = [
 export default function AccessRequests({
     status,
     requests,
+    planGated,
 }: {
     status: AccessRequestStatus;
     requests: AccessRequest[];
+    planGated: boolean;
 }) {
     const t = useTranslate();
 
@@ -52,6 +55,8 @@ export default function AccessRequests({
                         title={t('access_requests.title')}
                         description={t('access_requests.description')}
                     />
+
+                    {planGated && <PlanUpgradeNotice feature="domain_join" />}
 
                     <nav className="flex gap-2" data-test="access-request-tabs">
                         {statuses.map((item) => (

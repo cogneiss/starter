@@ -7,6 +7,7 @@ namespace App\Auth\Resolvers;
 use App\Auth\Contracts\OrganizationResolver;
 use App\Enums\DomainPurpose;
 use App\Enums\HostKind;
+use App\Enums\KnownFeatures;
 use App\Models\Organization;
 use App\Models\OrganizationDomain;
 use App\Models\User;
@@ -15,6 +16,7 @@ use App\Support\RowSecurity;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
+use Laravel\Pennant\Feature;
 
 /**
  * A superset of the other host-based resolvers. An apex host defers to the
@@ -90,7 +92,12 @@ final readonly class DomainOrganizationResolver implements OrganizationResolver
 
         $organization = Organization::query()->find($organizationId);
 
-        return $organization instanceof Organization && $user->belongsToOrganization($organization) ? $organization : null;
+        if (! $organization instanceof Organization || ! $user->belongsToOrganization($organization)) {
+            return null;
+        }
+
+        // A plan without custom domains stops answering on its hosts; the claim stays on file.
+        return Feature::for($organization)->active(KnownFeatures::CustomDomains->value) ? $organization : null;
     }
 
     private static function cacheKey(string $host): string

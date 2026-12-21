@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\DecideAccessRequest;
 use App\Data\AccessRequestData;
 use App\Enums\AccessRequestStatus;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\DecideAccessRequestRequest;
 use App\Models\OrganizationAccessRequest;
 use App\Models\User;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final readonly class OrganizationAccessRequestController
 {
@@ -33,6 +35,7 @@ final readonly class OrganizationAccessRequestController
 
         return Inertia::render('organization-access-request/index', [
             'status' => $status,
+            'planGated' => ! Feature::active(KnownFeatures::DomainJoin->value),
             'requests' => OrganizationAccessRequest::query()
                 ->with('user')
                 ->where('status', $status)

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\AttachScannedMedia;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\StoreMemberAvatarRequest;
 use App\Jobs\ScanTempUpload;
 use App\Models\Organization;
@@ -16,6 +17,7 @@ use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\UploadedFile;
 use Inertia\Inertia;
+use Laravel\Pennant\Feature;
 
 /**
  * Both routes act on the signed-in person's own membership of the bound
@@ -29,6 +31,8 @@ final readonly class MemberAvatarController
         AttachScannedMedia $action,
         #[CurrentUser] User $user,
     ): RedirectResponse {
+        abort_unless(Feature::active(KnownFeatures::MediaLibrary->value), 404);
+
         $organization = $context->get();
         assert($organization instanceof Organization);
 

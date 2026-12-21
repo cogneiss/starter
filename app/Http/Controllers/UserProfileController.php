@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Actions\UpdateUser;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
 use Illuminate\Container\Attributes\CurrentUser;
@@ -12,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final readonly class UserProfileController
 {
@@ -19,6 +21,7 @@ final readonly class UserProfileController
     {
         return Inertia::render('user-profile/edit', [
             'status' => $request->session()->get('status'),
+            'avatarPlanGated' => ! Feature::active(KnownFeatures::MediaLibrary->value),
         ]);
     }
 

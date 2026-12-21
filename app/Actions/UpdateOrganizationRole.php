@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Activity;
 use App\Models\Organization;
+use App\Models\OrganizationDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Models\User;
@@ -28,10 +29,10 @@ final readonly class UpdateOrganizationRole
      * Rename a custom role and replace its permissions. Only the permissions the
      * role does not hold yet count as granted, so an editor can leave a
      * permission they lack in place but cannot add one. A rename rewrites the
-     * pending invitations, which carry the role by name, in the same transaction.
+     * pending invitations and the domain join roles, which carry the role by
+     * name, in the same transaction.
      *
-     * Known limit: organization_domains.join_role is rewritten by the domain-join
-     * work once that table exists; until then only invitations follow a rename.
+     * The domains that hand the role out by name follow the rename too.
      *
      * @param  list<string>  $permissions
      *
@@ -69,6 +70,10 @@ final readonly class UpdateOrganizationRole
                 $this->context->runAs($organization, fn (): int => OrganizationInvitation::query()
                     ->where('role', $oldName)
                     ->update(['role' => $name]));
+
+                $this->context->runAs($organization, fn (): int => OrganizationDomain::query()
+                    ->where('join_role', $oldName)
+                    ->update(['join_role' => $name]));
             }
 
             resolve(PermissionRegistrar::class)->forgetCachedPermissions();

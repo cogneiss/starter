@@ -4,6 +4,14 @@ status: current
 supersedes: []
 code_refs:
     - app/Enums/KnownFeatures.php
+    - app/Http/Controllers/OrganizationRoleController.php
+    - app/Http/Controllers/OrganizationDomainController.php
+    - app/Http/Controllers/JoinableOrganizationController.php
+    - app/Http/Controllers/Api/ResourceWriteController.php
+    - app/Http/Controllers/MemberAvatarController.php
+    - app/Auth/Resolvers/DomainOrganizationResolver.php
+    - resources/js/components/plan-upgrade-notice.tsx
+    - tests/Feature/Billing/PlanGateTest.php
     - app/Billing/CurrentPlan.php
     - app/Models/FeatureOverride.php
     - app/Console/Commands/ExpireFeatureOverridesCommand.php
@@ -44,7 +52,26 @@ string looks correct in review. With the enum, a typo does not compile, and
 | `impersonation-enabled` | `FEATURE_IMPERSONATION_ENABLED` | `false` |
 | `social-login-enabled`  | `FEATURE_SOCIAL_LOGIN_ENABLED`  | `false` |
 
-All four ship off. Impersonation is a support tool that reads another user's
+## Plan-gated features
+
+Five more cases decide what a plan includes, and each defaults to `true` in
+`config/features.php`, so an installation without billing is all-on:
+
+| Flag             | Gated entry point                                                                                              |
+| ---------------- | -------------------------------------------------------------------------------------------------------------- |
+| `custom-roles`   | creating a role (`app/Http/Controllers/OrganizationRoleController.php`)                                         |
+| `custom-domains` | adding a host claim and answering on one (`app/Http/Controllers/OrganizationDomainController.php`, `app/Auth/Resolvers/DomainOrganizationResolver.php`) |
+| `domain-join`    | adding an email domain, switching a join mode on, joining or asking (`app/Http/Controllers/JoinableOrganizationController.php`) |
+| `write-api`      | every write on `/api/v1` (`app/Http/Controllers/Api/ResourceWriteController.php`)                               |
+| `media-library`  | uploading a member avatar (`app/Http/Controllers/MemberAvatarController.php`)                                   |
+
+A page answers 404; the write API answers 403 with the error code
+`plan_feature_unavailable`. A live override still wins over the plan, so
+support can grant a feature to one organization. `plan-upgrade-notice`
+(`resources/js/components/plan-upgrade-notice.tsx`) tells the person why a
+screen is read-only. What a downgrade keeps is in [[domains/billing-plans]].
+
+All four of the first set ship off. Impersonation is a support tool that reads another user's
 data, and social login needs credentials that do not exist in a fresh clone —
 neither should be on because nobody chose.
 

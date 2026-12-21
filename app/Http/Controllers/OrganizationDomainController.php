@@ -10,6 +10,7 @@ use App\Actions\UpdateOrganizationDomainJoin;
 use App\Data\OrganizationDomainData;
 use App\Enums\DomainJoinMode;
 use App\Enums\DomainPurpose;
+use App\Enums\KnownFeatures;
 use App\Http\Requests\StoreOrganizationDomainRequest;
 use App\Http\Requests\UpdateOrganizationDomainRequest;
 use App\Models\Organization;
@@ -22,6 +23,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Laravel\Pennant\Feature;
 
 final readonly class OrganizationDomainController
 {
@@ -30,6 +32,10 @@ final readonly class OrganizationDomainController
         Gate::authorize('viewAny', OrganizationDomain::class);
 
         return Inertia::render('organization-domain/index', [
+            'planGates' => [
+                'customDomains' => ! Feature::active(KnownFeatures::CustomDomains->value),
+                'domainJoin' => ! Feature::active(KnownFeatures::DomainJoin->value),
+            ],
             'roles' => Role::query()
                 ->where('organization_id', resolve(OrganizationContext::class)->id())
                 ->where('protected', false)
@@ -52,7 +58,11 @@ final readonly class OrganizationDomainController
         $organization = $context->get();
         assert($organization instanceof Organization);
 
-        $action->handle($organization, $user, $request->string('domain')->value(), DomainPurpose::from($request->string('purpose')->value()));
+        $purpose = DomainPurpose::from($request->string('purpose')->value());
+
+        abort_unless(Feature::active(($purpose === DomainPurpose::Host ? KnownFeatures::CustomDomains : KnownFeatures::DomainJoin)->value), 404);
+
+        $action->handle($organization, $user, $request->string('domain')->value(), $purpose);
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -66,9 +76,14 @@ final readonly class OrganizationDomainController
     {
         Gate::authorize('update', $domain);
 
+        $mode = DomainJoinMode::tryFrom($request->string('join_mode')->value());
+
+        // Turning a join mode off stays possible after a downgrade; turning one on does not.
+        abort_unless($mode === null || Feature::active(KnownFeatures::DomainJoin->value), 404);
+
         $action->handle(
             $domain,
-            DomainJoinMode::tryFrom($request->string('join_mode')->value()),
+            $mode,
             $request->filled('join_role') ? $request->string('join_role')->value() : null,
         );
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Api;
 
+use App\Enums\KnownFeatures;
 use App\Exceptions\SeatLimitReached;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Models\Organization;
@@ -12,10 +13,12 @@ use App\Resources\ResourceRegistry;
 use App\Resources\WritableResource;
 use App\Support\OrganizationContext;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
 use Illuminate\Support\Facades\Gate;
+use Laravel\Pennant\Feature;
 
 /**
  * The write API: one controller for every registered resource that is also a
@@ -31,6 +34,8 @@ use Illuminate\Support\Facades\Gate;
 final readonly class ResourceWriteController
 {
     use ListsResources;
+
+    public const string PLAN_FEATURE_UNAVAILABLE = 'plan_feature_unavailable';
 
     public function store(Request $request, OrganizationContext $context, string $resource): JsonResponse
     {
@@ -95,6 +100,13 @@ final readonly class ResourceWriteController
         abort_unless($definition instanceof WritableResource, 405);
 
         abort_unless($request->user()?->tokenCan('write:'.$key) === true, 403);
+
+        if (! Feature::active(KnownFeatures::WriteApi->value)) {
+            throw new HttpResponseException(new JsonResponse([
+                'message' => __('ui.plan_gate.api_unavailable'),
+                'code' => self::PLAN_FEATURE_UNAVAILABLE,
+            ], 403));
+        }
 
         return $definition;
     }

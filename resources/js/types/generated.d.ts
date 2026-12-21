@@ -174,7 +174,7 @@ logoUrl: string | null,
 joinMode: DomainJoinMode,
 pendingRequestId: string | null,
 };
-export type KnownFeatures = 'ai-assist-enabled' | 'ai-briefing-enabled' | 'impersonation-enabled' | 'social-login-enabled';
+export type KnownFeatures = 'ai-assist-enabled' | 'ai-briefing-enabled' | 'custom-domains' | 'custom-roles' | 'domain-join' | 'impersonation-enabled' | 'media-library' | 'social-login-enabled' | 'write-api';
 export type LoginHistoryEntry = {
 id: string,
 device: string,
