@@ -45,3 +45,12 @@ parameters:
             message: '#^Unused App\\Concerns\\BelongsToOrganization::bootBelongsToOrganization$#'
             identifier: shipmonk.deadMethod
             reportUnmatched: false
+
+        # Cashier's WebhookController calls `handle<StudlyEventType>` when the
+        # method exists (`method_exists`, then `$this->{$method}`), and only then
+        # dispatches WebhookHandled, which RecordBillingEvent audits. No literal
+        # call exists.
+        -
+            message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleInvoicePaymentFailed$#'
+            identifier: shipmonk.deadMethod
+            reportUnmatched: false

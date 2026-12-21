@@ -27,13 +27,13 @@ final class PurgeArchivedOrganizationsCommand extends Command
 {
     private const int CHUNK = 50;
 
-    public function handle(): int
+    public function handle(BillingGateway $gateway): int
     {
         $purged = 0;
 
         Organization::onlyTrashed()
             ->where('deleted_at', '<=', now()->subDays(config()->integer('organizations.archive_retention_days')))
-            ->chunkById(self::CHUNK, function (Collection $organizations) use (&$purged): void {
+            ->chunkById(self::CHUNK, function (Collection $organizations) use (&$purged, $gateway): void {
                 foreach ($organizations as $organization) {
                     $this->purgeFiles($organization);
 
@@ -42,7 +42,7 @@ final class PurgeArchivedOrganizationsCommand extends Command
                     // and a Stripe failure stops the purge for a retry rather than leaving
                     // a customer billed for an organization that no longer exists.
                     if ($organization->billsThroughStripe()) {
-                        OrganizationContext::run($organization, fn () => resolve(BillingGateway::class)->cancelNow($organization));
+                        OrganizationContext::run($organization, fn () => $gateway->cancelNow($organization));
                     }
 
                     $organization->forceDelete();
