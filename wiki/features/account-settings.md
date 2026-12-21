@@ -9,6 +9,7 @@ code_refs:
     - app/Support/BrowserSession.php
     - app/Actions/DeleteOtherBrowserSessions.php
     - app/Actions/DeleteUser.php
+    - app/Support/RowSecurity.php
     - app/Models/LoginHistory.php
     - app/Http/Middleware/HandleAppearance.php
     - app/Models/AiMemory.php
@@ -21,7 +22,7 @@ code_refs:
     - app/Http/Requests/UpdateUserPasswordRequest.php
     - app/Http/Requests/UpdateUserRequest.php
     - app/Rules/ValidEmail.php
-updated: 2026-11-20
+updated: 2026-12-21
 ---
 
 # Account settings
@@ -64,7 +65,11 @@ rather than a cascade or a global scope: assistant memory is keyed by
 organization _and_ user ([[domains/ai-memory]]), so deleting through whichever
 organization happens to be bound to the request would leave the person's notes
 behind in the others. A row that outlives its subject is the kind of thing a
-privacy request finds later.
+privacy request finds later. With row-level security on, the same reasoning
+applies at the database: the delete runs inside `RowSecurity::bypass`
+(`app/Support/RowSecurity.php`), because the policy would otherwise hide every
+other organization's `ai_memories` rows from the purge
+([[operations/ops-row-level-security]]).
 
 Logging out the other browsers is `app/Actions/DeleteOtherBrowserSessions.php`,
 behind a password confirmation.
