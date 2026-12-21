@@ -9,6 +9,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use App\Support\PermissionCatalog;
+use Illuminate\Support\Facades\DB;
 use Inertia\Testing\AssertableInertia;
 
 beforeEach(function (): void {
@@ -243,4 +244,41 @@ it('shows a role it cannot edit with the view label and no delete', function ():
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('role.editable', false)
             ->where('groups.0.permissions.0.grantable', true));
+});
+
+it('tells the person why a delete was refused with an error toast', function (): void {
+    $role = roleIn($this->organization, 'Support');
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    resolve(OrganizationContext::class)->runAs($this->organization, fn () => $member->syncRoles([$role]));
+
+    $this->actingAs($this->owner)
+        ->delete(route('organization-role.destroy', $role->id))
+        ->assertSessionHasErrors('role');
+
+    expect(session('inertia.flash_data')['toast'])->toMatchArray(['type' => 'error', 'message' => __('ui.organization_roles.in_use')]);
+});
+
+it('lists roles in a number of queries that does not grow with the roles', function (): void {
+    $count = function (): int {
+        DB::enableQueryLog();
+        DB::flushQueryLog();
+        $this->actingAs($this->owner)->get(route('organization-role.index'))->assertOk();
+        $queries = count(DB::getQueryLog());
+        DB::disableQueryLog();
+
+        return $queries;
+    };
+
+    $count();
+    $few = $count();
+
+    foreach (range(1, 6) as $number) {
+        roleIn($this->organization, "Extra {$number}");
+    }
+
+    // The first request after a role is created reloads the permission cache.
+    $count();
+
+    expect($count())->toBe($few);
 });

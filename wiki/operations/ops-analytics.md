@@ -14,7 +14,7 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-11-19
+updated: 2026-12-21
 ---
 
 # The analytics seam
@@ -37,6 +37,12 @@ actions. An event is named `<snake_model>.<action>` and carries the model name,
 key and organization id; an `updated` event adds the changed attribute names,
 never a value (`AnalyticsReporter`'s docblock states the same rule:
 identifiers only, never an attribute value).
+
+Three models opt out with `#[NoTrack]`: `Activity`, `ApiIdempotencyKey` and
+`ApiRequestLog`, because telemetry and the API's own bookkeeping rows must
+never generate telemetry. `tests/Feature/AnalyticsTest.php` ("opts out exactly
+the declared models") fails when a model gains or loses the attribute without
+that list changing, so a new opted-out model is named in the test and here.
 
 `App\Contracts\AnalyticsReporter` is the provider contract: `identify`, `group`,
 `track` and `reset`. `PostHogReporter` turns each call into a queued

@@ -411,5 +411,11 @@ return [
         'name_taken' => 'Er bestaat al een rol met deze naam.',
         'cannot_grant' => 'Je kunt geen recht geven dat je zelf niet hebt: :permissions.',
         'in_use' => 'Deze rol wordt nog gebruikt door een lid of genoemd in een openstaande uitnodiging.',
+        'demotion_role' => 'In deze rol komt een voormalige eigenaar terecht na een overdracht van eigenaarschap, dus ze kan niet worden hernoemd of verwijderd.',
+        'delete_title' => 'Deze rol verwijderen?',
+        'delete_description' => 'Deze rol wordt verwijderd. Dit kan niet ongedaan worden gemaakt.',
+        'delete_cancel' => 'Annuleren',
+        'cannot_assign' => 'Je kunt deze rol niet toewijzen.',
+        'cannot_assign_missing' => 'Je kunt geen rol toewijzen met rechten die je zelf niet hebt: :permissions.',
     ],
 ];

@@ -49,6 +49,10 @@ final readonly class UpdateOrganizationRole
         return DB::transaction(function () use ($role, $editor, $organization, $name, $permissions, $guard): Role {
             $locked = Role::query()->whereKey($role->getKey())->lockForUpdate()->firstOrFail();
 
+            if ($locked->name !== $name && $locked->name === config()->string('organizations.transfer_demotion_role')) {
+                throw ValidationException::withMessages(['name' => __('ui.organization_roles.demotion_role')]);
+            }
+
             /** @var list<string> $before */
             $before = $locked->permissions()->pluck('name')->sort()->values()->all();
             $added = array_values(array_diff($permissions, $before));

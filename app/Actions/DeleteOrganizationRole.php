@@ -25,8 +25,9 @@ final readonly class DeleteOrganizationRole
      *
      * Known limit: an invitation created for the role at the very moment of the
      * delete is not locked against it; the invitation then names a missing role
-     * and fails on acceptance. Locking the role in CreateOrganizationInvitation
-     * is the upgrade path.
+     * and acceptance is refused with a validation error by AddOrganizationMember,
+     * nothing written. Locking the role in CreateOrganizationInvitation is the
+     * upgrade path.
      *
      * @throws ValidationException
      */
@@ -34,6 +35,10 @@ final readonly class DeleteOrganizationRole
     {
         DB::transaction(function () use ($role, $editor, $organization): void {
             $locked = Role::query()->whereKey($role->getKey())->lockForUpdate()->firstOrFail();
+
+            if ($locked->name === config()->string('organizations.transfer_demotion_role')) {
+                throw ValidationException::withMessages(['role' => __('ui.organization_roles.demotion_role')]);
+            }
 
             $held = DB::table('model_has_roles')
                 ->where('role_id', $locked->id)

@@ -413,5 +413,11 @@ return [
         'name_taken' => 'A role with this name already exists.',
         'cannot_grant' => 'You cannot grant a permission you do not hold: :permissions.',
         'in_use' => 'This role is still held by a member or named by a pending invitation.',
+        'demotion_role' => 'This role is where a former owner lands after an ownership transfer, so it cannot be renamed or deleted.',
+        'delete_title' => 'Delete this role?',
+        'delete_description' => 'This role will be removed. This cannot be undone.',
+        'delete_cancel' => 'Cancel',
+        'cannot_assign' => 'You cannot assign this role.',
+        'cannot_assign_missing' => 'You cannot assign a role with permissions you do not hold: :permissions.',
     ],
 ];

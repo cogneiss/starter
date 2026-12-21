@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Actions\AssertRegistrationAllowed;
+use App\Actions\SeedOrganizationRoles;
 use App\Enums\PlatformSettingKey;
 use App\Enums\SignupMode;
 use App\Models\OrganizationInvitation;
@@ -81,7 +82,12 @@ function inviteWithToken(string $email, string $token = 'raw-invitation-token', 
         $factory = $factory->{$state}();
     }
 
-    return $factory->create(['email' => $email, 'token' => hash('sha256', $token)]);
+    $invitation = $factory->create(['email' => $email, 'token' => hash('sha256', $token)]);
+
+    // Accepting names a role, and an organization without it refuses the invitation.
+    resolve(SeedOrganizationRoles::class)->handle($invitation->organization);
+
+    return $invitation;
 }
 
 function signUpWithGithub(string $email): void

@@ -1,4 +1,5 @@
 import { Head, Link, router } from '@inertiajs/react';
+import { useConfirm } from '@/components/confirm-dialog';
 import Heading from '@/components/heading';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
@@ -16,6 +17,23 @@ export default function Roles({
     canCreate: boolean;
 }) {
     const t = useTranslate();
+    const confirm = useConfirm();
+
+    async function deleteRole(role: OrganizationRole) {
+        const confirmed = await confirm({
+            title: t('organization_roles.delete_title'),
+            description: t('organization_roles.delete_description'),
+            confirmLabel: t('organization_roles.delete'),
+            cancelLabel: t('organization_roles.delete_cancel'),
+            intent: 'destructive',
+        });
+
+        if (confirmed) {
+            router.delete(destroy({ role: role.id }).url, {
+                preserveScroll: true,
+            });
+        }
+    }
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: t('organization_roles.title'), href: index() },
@@ -101,14 +119,7 @@ export default function Roles({
                                                 size="sm"
                                                 variant="destructive"
                                                 onClick={() =>
-                                                    router.delete(
-                                                        destroy({
-                                                            role: item.id,
-                                                        }).url,
-                                                        {
-                                                            preserveScroll: true,
-                                                        },
-                                                    )
+                                                    void deleteRole(item)
                                                 }
                                                 data-test="delete-role"
                                             >

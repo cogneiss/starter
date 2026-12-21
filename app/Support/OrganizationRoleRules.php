@@ -7,6 +7,7 @@ namespace App\Support;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -42,15 +43,86 @@ final readonly class OrganizationRoleRules
      */
     public function assertGrantable(Organization $organization, User $editor, array $granted): void
     {
-        $missing = array_values(array_filter(
-            $granted,
-            fn (string $permission): bool => ! $this->context->runAs($organization, fn (): bool => $editor->can($permission)),
-        ));
+        $missing = $this->missingPermissions($organization, $editor, $granted);
 
         if ($missing !== []) {
             throw ValidationException::withMessages([
                 'permissions' => __('ui.organization_roles.cannot_grant', ['permissions' => implode(', ', $missing)]),
             ]);
         }
+    }
+
+    /**
+     * Whether the actor may put somebody into the named role: the grant ability
+     * allows it and the actor holds every permission the role carries. The first
+     * alone lets a member who can invite hand out a role stronger than their own.
+     */
+    public function canAssign(Organization $organization, User $actor, string $roleName): bool
+    {
+        $role = $this->find($organization, $roleName);
+
+        if (! $role instanceof Role) {
+            return false;
+        }
+
+        return $this->context->runAs($organization, fn (): bool => Gate::forUser($actor)->allows('grant', $role))
+            && $this->missingPermissions($organization, $actor, $this->permissionNames($role)) === [];
+    }
+
+    /**
+     * The same rule as canAssign, as an error a form can show.
+     *
+     * @throws ValidationException
+     */
+    public function assertAssignable(Organization $organization, User $actor, string $roleName): void
+    {
+        $role = $this->find($organization, $roleName);
+
+        if (! $role instanceof Role) {
+            throw ValidationException::withMessages(['role' => __('That role does not exist in this organization.')]);
+        }
+
+        if (! $this->context->runAs($organization, fn (): bool => Gate::forUser($actor)->allows('grant', $role))) {
+            throw ValidationException::withMessages(['role' => __('ui.organization_roles.cannot_assign')]);
+        }
+
+        $missing = $this->missingPermissions($organization, $actor, $this->permissionNames($role));
+
+        if ($missing !== []) {
+            throw ValidationException::withMessages([
+                'role' => __('ui.organization_roles.cannot_assign_missing', ['permissions' => implode(', ', $missing)]),
+            ]);
+        }
+    }
+
+    /**
+     * @param  list<string>  $permissions
+     * @return list<string>
+     */
+    private function missingPermissions(Organization $organization, User $editor, array $permissions): array
+    {
+        return array_values(array_filter(
+            $permissions,
+            fn (string $permission): bool => ! $this->context->runAs($organization, fn (): bool => $editor->can($permission)),
+        ));
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function permissionNames(Role $role): array
+    {
+        /** @var list<string> $names */
+        $names = $role->permissions()->pluck('name')->all();
+
+        return $names;
+    }
+
+    private function find(Organization $organization, string $name): ?Role
+    {
+        return $this->context->runAs($organization, fn (): ?Role => Role::query()
+            ->where('organization_id', $organization->id)
+            ->where('name', $name)
+            ->first());
     }
 }

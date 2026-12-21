@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use App\Support\OrganizationRoleRules;
 
 /**
  * Invites people in bulk through the same Action the invite form calls.
@@ -23,6 +24,7 @@ final readonly class OrganizationInvitationImport implements ImportContract
     public function __construct(
         private CreateOrganizationInvitation $invitations,
         private OrganizationContext $context,
+        private OrganizationRoleRules $roles,
     ) {}
 
     public function key(): string
@@ -56,7 +58,9 @@ final readonly class OrganizationInvitationImport implements ImportContract
     {
         $role = $this->role($row);
 
-        return $role instanceof Role && $user->can('grant', $role);
+        return $role instanceof Role
+            && $user->can('grant', $role)
+            && $this->roles->canAssign($this->organization(), $user, $role->name);
     }
 
     /**

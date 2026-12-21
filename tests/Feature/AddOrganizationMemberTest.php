@@ -88,13 +88,15 @@ it('is idempotent and keeps the current organization it already has', function (
     Queue::assertPushed(RecountOrganizationSeats::class, 1);
 });
 
-it('ignores a role the organization does not have', function (): void {
+it('refuses a role the organization does not have and writes nothing', function (): void {
     Queue::fake();
     $user = User::factory()->create();
 
-    resolve(AddOrganizationMember::class)->handle($this->organization, $user, 'Nonexistent');
+    expect(fn () => resolve(AddOrganizationMember::class)->handle($this->organization, $user, 'Nonexistent'))
+        ->toThrow(ValidationException::class);
 
-    expect(OrganizationMembership::query()->where('user_id', $user->id)->exists())->toBeTrue();
+    expect(OrganizationMembership::query()->where('user_id', $user->id)->exists())->toBeFalse();
+    Queue::assertNotPushed(RecountOrganizationSeats::class);
 });
 
 it('refuses an account that was never saved', function (): void {

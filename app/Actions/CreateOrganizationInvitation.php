@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use App\Support\OrganizationRoleRules;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -18,16 +19,20 @@ final readonly class CreateOrganizationInvitation
     public function __construct(
         private ResendOrganizationInvitation $resend,
         private SeatGuard $seats,
+        private OrganizationRoleRules $roles,
     ) {}
 
     /**
      * Invite an email address to the organization. An email that already has a
      * pending invitation is re-sent rather than invited twice, and one that is
-     * already a member is refused.
+     * already a member is refused. The inviter may only name a role they could
+     * hand out themselves: one they hold every permission of.
      */
     public function handle(Organization $organization, User $invitedBy, string $email, string $role): OrganizationInvitation
     {
         $email = Str::lower($email);
+
+        $this->roles->assertAssignable($organization, $invitedBy, $role);
 
         if ($this->isMember($organization, $email)) {
             throw ValidationException::withMessages([

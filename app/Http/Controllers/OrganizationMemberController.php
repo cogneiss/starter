@@ -17,6 +17,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Support\OrganizationContext;
+use App\Support\OrganizationRoleRules;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -58,6 +59,7 @@ final readonly class OrganizationMemberController
         UpdateOrganizationMembershipRole $updateRole,
         SuspendOrganizationMembership $suspend,
         ReactivateOrganizationMembership $reactivate,
+        OrganizationRoleRules $roles,
     ): RedirectResponse {
         $member = $this->membership($membership);
 
@@ -65,6 +67,7 @@ final readonly class OrganizationMemberController
 
         if ($request->has('role')) {
             try {
+                $roles->assertAssignable($member->organization, $request->user() ?? abort(401), $request->string('role')->value());
                 $updateRole->handle($member, $request->string('role')->value());
             } catch (ValidationException $exception) {
                 // An inline edit puts the row back to what the server last said

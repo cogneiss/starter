@@ -12,6 +12,7 @@ use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use Illuminate\Validation\ValidationException;
 use InvalidArgumentException;
 
 /**
@@ -31,10 +32,22 @@ final readonly class AddOrganizationMember
      * leaves seats alone; the role is still assigned, as accepting twice always did.
      *
      * @throws InvalidArgumentException when the user is not a persisted account
+     * @throws ValidationException when the organization has no role of that name, before anything is written
      */
     public function handle(Organization $organization, User $user, string $roleName): OrganizationMembership
     {
         throw_unless($user->exists, InvalidArgumentException::class, 'A member must be an existing account; create it through CreateUser.');
+
+        $role = $this->context->runAs($organization, fn (): ?Role => Role::query()
+            ->where('organization_id', $organization->id)
+            ->where('name', $roleName)
+            ->first());
+
+        if (! $role instanceof Role) {
+            throw ValidationException::withMessages([
+                'role' => __('That role does not exist in this organization.'),
+            ]);
+        }
 
         $existing = OrganizationMembership::query()
             ->where('organization_id', $organization->id)
@@ -52,16 +65,7 @@ final readonly class AddOrganizationMember
             'joined_at' => now(),
         ]);
 
-        $this->context->runAs($organization, function () use ($user, $organization, $roleName): void {
-            $role = Role::query()
-                ->where('organization_id', $organization->id)
-                ->where('name', $roleName)
-                ->first();
-
-            if ($role instanceof Role) {
-                $user->assignRole($role);
-            }
-        });
+        $this->context->runAs($organization, fn (): User => $user->assignRole($role));
 
         if ($user->current_organization_id === null) {
             $user->forceFill(['current_organization_id' => $organization->id])->save();

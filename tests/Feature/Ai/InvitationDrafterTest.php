@@ -44,7 +44,7 @@ it('abandons the draft when nobody approves it', function (): void {
 
     [$user, $organization] = drafterMember();
 
-    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'member']])
+    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'Member']])
         ->preventStrayPrompts();
 
     $block = draftInvitation($user, $organization, 'invite taylor as a member');
@@ -64,7 +64,7 @@ it('creates the invitation once the person confirms it', function (): void {
 
     [$user, $organization] = drafterMember();
 
-    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'member']])
+    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'Member']])
         ->preventStrayPrompts();
 
     $block = draftInvitation($user, $organization, 'invite taylor as a member');
@@ -102,7 +102,7 @@ it('throws rather than dialling a provider when a test forgets its fake', functi
 it('proposes only the action key the allowlist knows', function (): void {
     [$user, $organization] = drafterMember();
 
-    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'member']])
+    InvitationDrafter::fake([['email' => 'taylor@example.com', 'role' => 'Member']])
         ->preventStrayPrompts();
 
     draftInvitation($user, $organization, 'invite taylor as a member');
@@ -110,6 +110,6 @@ it('proposes only the action key the allowlist knows', function (): void {
     $token = AiConfirmToken::withoutOrganizationScope()->sole();
 
     expect($token->action)->toBe(InvitationDrafter::ACTION)
-        ->and($token->payload)->toBe(['email' => 'taylor@example.com', 'role' => 'member'])
+        ->and($token->payload)->toBe(['email' => 'taylor@example.com', 'role' => 'Member'])
         ->and($token->consumed_at)->toBeNull();
 });

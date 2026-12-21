@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Actions\UpdateOrganizationMembershipRole;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
@@ -132,4 +133,101 @@ it('treats a deletion that races an assignment as in use once the assignment lan
         ->assertSessionHasErrors('role');
 
     expect(Role::query()->whereKey($role->id)->exists())->toBeTrue();
+});
+
+it('refuses a member who can edit members assigning themselves a stronger custom role', function (): void {
+    $editor = editorHolding($this->organization, ['roles.view', 'roles.manage', 'members.view', 'members.update']);
+    $deleter = Role::query()->create([
+        'organization_id' => $this->organization->id,
+        'name' => 'Deleter',
+        'guard_name' => config()->string('auth.defaults.guard'),
+        'protected' => false,
+    ]);
+    $deleter->syncPermissions(['organization.delete', 'members.view']);
+
+    $this->actingAs($editor)
+        ->patch(route('organization-member.update', $editor->memberships()->sole()->id), ['role' => 'Deleter'])
+        ->assertSessionHasErrors('role');
+
+    resolve(OrganizationContext::class)->runAs($this->organization, function () use ($editor): void {
+        expect($editor->fresh()->can('organization.delete'))->toBeFalse();
+    });
+});
+
+it('refuses an admin assigning themselves the owner role', function (): void {
+    $admin = User::factory()->forOrganization($this->organization, 'Admin')->create();
+
+    $this->actingAs($admin)
+        ->patch(route('organization-member.update', $admin->memberships()->sole()->id), ['role' => 'Owner'])
+        ->assertSessionHasErrors('role');
+
+    resolve(OrganizationContext::class)->runAs($this->organization, function () use ($admin): void {
+        expect($admin->fresh()->getRoleNames()->all())->toBe(['Admin']);
+    });
+});
+
+it('still lets an owner assign any role', function (): void {
+    $member = User::factory()->forOrganization($this->organization, 'Member')->create();
+
+    $this->actingAs($this->owner)
+        ->patch(route('organization-member.update', $member->memberships()->sole()->id), ['role' => 'Admin'])
+        ->assertSessionHasNoErrors();
+});
+
+it('refuses an invitation to a role stronger than the inviter holds', function (): void {
+    $inviter = editorHolding($this->organization, ['members.view', 'members.invite']);
+
+    $this->actingAs($inviter)
+        ->post(route('organization-invitation.store'), ['email' => 'alt@example.com', 'role' => 'Owner'])
+        ->assertSessionHasErrors('role');
+
+    expect(OrganizationInvitation::query()->where('email', 'alt@example.com')->exists())->toBeFalse();
+});
+
+it('refuses an invitation to a custom role carrying a permission the inviter lacks', function (): void {
+    $inviter = editorHolding($this->organization, ['members.view', 'members.invite']);
+    $strong = Role::query()->create([
+        'organization_id' => $this->organization->id,
+        'name' => 'Strong',
+        'guard_name' => config()->string('auth.defaults.guard'),
+        'protected' => false,
+    ]);
+    $strong->syncPermissions(['members.invite', 'organization.delete']);
+
+    $this->actingAs($inviter)
+        ->post(route('organization-invitation.store'), ['email' => 'alt@example.com', 'role' => 'Strong'])
+        ->assertSessionHasErrors('role');
+
+    expect(OrganizationInvitation::query()->where('email', 'alt@example.com')->exists())->toBeFalse();
+});
+
+it('allows an invitation to a role made of permissions the inviter holds', function (): void {
+    $inviter = editorHolding($this->organization, ['members.view', 'members.invite', 'audit.view']);
+    $weaker = Role::query()->create([
+        'organization_id' => $this->organization->id,
+        'name' => 'Weaker',
+        'guard_name' => config()->string('auth.defaults.guard'),
+        'protected' => false,
+    ]);
+    $weaker->syncPermissions(['audit.view']);
+
+    $this->actingAs($inviter)
+        ->post(route('organization-invitation.store'), ['email' => 'peer@example.com', 'role' => 'Weaker'])
+        ->assertSessionHasNoErrors();
+
+    expect(OrganizationInvitation::query()->where('email', 'peer@example.com')->exists())->toBeTrue();
+});
+
+it('refuses to rename or delete the role an ownership transfer demotes the former owner into', function (): void {
+    $admin = Role::query()->where('organization_id', $this->organization->id)->where('name', config()->string('organizations.transfer_demotion_role'))->sole();
+
+    $this->actingAs($this->owner)
+        ->patch(route('organization-role.update', $admin->id), ['name' => 'Manager', 'permissions' => $admin->permissions->pluck('name')->all()])
+        ->assertSessionHasErrors('name');
+
+    $this->actingAs($this->owner)
+        ->delete(route('organization-role.destroy', $admin->id))
+        ->assertSessionHasErrors('role');
+
+    expect($admin->fresh()->name)->toBe('Admin');
 });

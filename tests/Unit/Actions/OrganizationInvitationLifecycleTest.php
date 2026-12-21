@@ -116,7 +116,7 @@ it('leaves the current organization alone when the user already has one', functi
     expect($user->refresh()->current_organization_id)->toBe($existing->id);
 });
 
-it('accepts an invitation for a role the organization no longer has', function (): void {
+it('refuses an invitation for a role the organization no longer has and adds nobody', function (): void {
     Notification::fake();
 
     $organization = Organization::factory()->create();
@@ -127,9 +127,11 @@ it('accepts an invitation for a role the organization no longer has', function (
     ]);
     $user = User::factory()->create(['email' => 'ghost@example.com']);
 
-    $membership = resolve(AcceptOrganizationInvitation::class)->handle($invitation, $user);
+    expect(fn () => resolve(AcceptOrganizationInvitation::class)->handle($invitation, $user))
+        ->toThrow(ValidationException::class);
 
-    expect($membership->organization_id)->toBe($organization->id);
+    expect($user->belongsToOrganization($organization))->toBeFalse()
+        ->and($invitation->refresh()->accepted_at)->toBeNull();
 });
 
 it('refuses an expired invitation', function (): void {

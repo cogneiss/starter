@@ -17,6 +17,7 @@ use App\Support\OrganizationContext;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -28,15 +29,14 @@ final readonly class OrganizationRoleController
     {
         Gate::authorize('viewAny', Role::class);
 
-        $counts = $this->memberCounts();
-
         return Inertia::render('organization-role/index', [
             'roles' => Role::query()
                 ->where('organization_id', $this->context->id())
                 ->with('permissions')
+                ->withCount('users')
                 ->orderBy('name')
                 ->get()
-                ->map(fn (Role $role): OrganizationRoleData => OrganizationRoleData::fromModel($role, $user->can('update', $role), $counts[$role->id] ?? 0))
+                ->map(fn (Role $role): OrganizationRoleData => OrganizationRoleData::fromModel($role, $user->can('update', $role), $role->users_count))
                 ->values()
                 ->all(),
             'canCreate' => $user->can('create', Role::class),
@@ -77,7 +77,7 @@ final readonly class OrganizationRoleController
         Gate::authorize('view', $record);
 
         return Inertia::render('organization-role/edit', [
-            'role' => OrganizationRoleData::fromModel($record, $user->can('update', $record), $this->memberCounts()[$record->id] ?? 0),
+            'role' => OrganizationRoleData::fromModel($record, $user->can('update', $record), $record->users()->count()),
             'groups' => PermissionGroupData::fromCatalog(fn (string $permission): bool => $user->can($permission)),
         ]);
     }
@@ -107,7 +107,18 @@ final readonly class OrganizationRoleController
 
         Gate::authorize('delete', $record);
 
-        $action->handle($this->organization(), $record, $user);
+        try {
+            $action->handle($this->organization(), $record, $user);
+        } catch (ValidationException $validationException) {
+            // The list has no field to show the reason beside, so it arrives as
+            // a toast, the way a refused member change does.
+            Inertia::flash('toast', [
+                'type' => 'error',
+                'message' => $validationException->getMessage(),
+            ]);
+
+            throw $validationException;
+        }
 
         Inertia::flash('toast', [
             'type' => 'success',
@@ -135,19 +146,5 @@ final readonly class OrganizationRoleController
         assert($organization instanceof Organization);
 
         return $organization;
-    }
-
-    /**
-     * @return array<int, int> member count keyed by role id
-     */
-    private function memberCounts(): array
-    {
-        $counts = [];
-
-        foreach (Role::query()->where('organization_id', $this->context->id())->get() as $role) {
-            $counts[$role->id] = $role->users()->count();
-        }
-
-        return $counts;
     }
 }
