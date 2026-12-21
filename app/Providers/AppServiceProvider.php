@@ -14,6 +14,10 @@ use App\Billing\CashierBillingGateway;
 use App\Contracts\AnalyticsReporter;
 use App\Contracts\ErrorReporter;
 use App\Contracts\FileScanner;
+use App\Contracts\NullSeatSync;
+use App\Contracts\SeatGuard;
+use App\Contracts\SeatSync;
+use App\Contracts\UnlimitedSeatGuard;
 use App\Domains\LooksUpTxtRecords;
 use App\Domains\NativeTxtLookup;
 use App\Enums\KnownFeatures;
@@ -88,6 +92,9 @@ final class AppServiceProvider extends ServiceProvider
         Cashier::useSubscriptionItemModel(SubscriptionItem::class);
 
         $this->app->bind(BillingGateway::class, CashierBillingGateway::class);
+
+        $this->app->bind(SeatGuard::class, UnlimitedSeatGuard::class);
+        $this->app->bind(SeatSync::class, NullSeatSync::class);
 
         $this->app->singleton(OrganizationContext::class);
         $this->app->singleton(HostClassifier::class);

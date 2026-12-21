@@ -5,10 +5,12 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Enums\MembershipStatus;
+use App\Jobs\RecountOrganizationSeats;
 use App\Models\Activity;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\RowSecurity;
+use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
@@ -81,7 +83,11 @@ final readonly class DeleteAccount
                     ->where('causer_id', $user->id)
                     ->update(['causer_type' => null, 'causer_id' => null]);
 
-                $user->memberships()->pluck('organization_id')->unique()
+                $organizationIds = $user->memberships()->get()
+                    ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
+                    ->unique();
+
+                $organizationIds
                     ->each(fn (mixed $organizationId) => Activity::query()->create([
                         'organization_id' => $organizationId,
                         'log_name' => 'audit',
@@ -103,6 +109,8 @@ final readonly class DeleteAccount
                 ])->save();
 
                 $user->delete();
+
+                $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
             });
         });
     }

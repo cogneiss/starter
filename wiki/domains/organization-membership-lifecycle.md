@@ -10,6 +10,15 @@ code_refs:
     - app/Actions/SuspendOrganizationMembership.php
     - app/Actions/UpdateOrganizationMembershipRole.php
     - app/Actions/DeleteAccount.php
+    - app/Actions/AddOrganizationMember.php
+    - app/Actions/AcceptOrganizationInvitation.php
+    - app/Actions/ReactivateOrganizationMembership.php
+    - app/Actions/CreateOrganizationInvitation.php
+    - app/Actions/DeleteUser.php
+    - app/Actions/ArchiveOrganization.php
+    - app/Contracts/SeatGuard.php
+    - app/Contracts/SeatSync.php
+    - app/Jobs/RecountOrganizationSeats.php
     - app/Http/Controllers/OrganizationLeaveController.php
     - app/Http/Controllers/OrganizationOwnershipTransferController.php
     - app/Http/Requests/LeaveOrganizationRequest.php
@@ -43,6 +52,31 @@ owners and both succeed. The docblock says to call it inside the transaction of
 the change it guards; the follow-up fix `62bf561` moved `DeleteAccount`'s check
 inside its transaction for exactly this reason, and the second leaver now waits,
 then counts one.
+
+## Joining and seat seams
+
+A person becomes a member in one place, `AddOrganizationMember::handle()`
+(`app/Actions/AddOrganizationMember.php`). `AcceptOrganizationInvitation` calls
+it, and `CreateUser` reaches it through that action when a registration carries
+an invitation token, so the whole registration, account included, runs in one
+transaction. It refuses an unsaved `User`: accounts are created by `CreateUser`,
+which runs `AssertRegistrationAllowed` first, so `invite_only` and `waitlist`
+refuse a stranger before any membership is attempted. An existing account can
+still be added in every mode.
+
+Two contracts keep seat limits out of the join code. `SeatGuard::assertCanAdd()`
+(`app/Contracts/SeatGuard.php`) is asked before a new membership row, a
+reactivation (`ReactivateOrganizationMembership`) and a new invitation
+(`CreateOrganizationInvitation`, which the bulk import also calls). The default
+`UnlimitedSeatGuard` passes everything. `CreateOrganization`'s owner membership
+skips it: an organization always has its owner.
+
+`RecountOrganizationSeats` (`app/Jobs/RecountOrganizationSeats.php`) is queued
+after commit and unique per organization, so a bulk change collapses into one
+run. It calls `SeatSync::sync()` (`app/Contracts/SeatSync.php`; default
+`NullSeatSync`). It is dispatched on join, removal, leave (through removal),
+suspension, reactivation, `DeleteAccount`, `DeleteUser` and `ArchiveOrganization`.
+A job on a purged organization finds nothing and ends.
 
 ## Leaving
 

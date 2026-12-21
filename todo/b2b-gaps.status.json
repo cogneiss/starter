@@ -34,7 +34,7 @@
             "name": "member join chokepoint (existing accounts only; registration stays behind AssertRegistrationAllowed), seat guard and recount seams",
             "wave": 1,
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/SignupModeTest.php tests/Feature/Controllers/OrganizationInvitationAcceptanceControllerTest.php tests/Unit/Actions/OrganizationInvitationLifecycleTest.php tests/Feature/AddOrganizationMemberTest.php tests/Feature/SeatRecountDispatchTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

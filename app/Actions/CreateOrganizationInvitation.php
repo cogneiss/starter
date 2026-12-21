@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Contracts\SeatGuard;
 use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
@@ -14,7 +15,10 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class CreateOrganizationInvitation
 {
-    public function __construct(private ResendOrganizationInvitation $resend) {}
+    public function __construct(
+        private ResendOrganizationInvitation $resend,
+        private SeatGuard $seats,
+    ) {}
 
     /**
      * Invite an email address to the organization. An email that already has a
@@ -39,6 +43,8 @@ final readonly class CreateOrganizationInvitation
         if ($pending instanceof OrganizationInvitation) {
             return $this->resend->handle($pending);
         }
+
+        $this->seats->assertCanAdd($organization);
 
         $token = Str::random(40);
 

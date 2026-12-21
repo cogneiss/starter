@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Jobs\RecountOrganizationSeats;
 use App\Models\AiMemory;
 use App\Models\OrganizationMembership;
 use App\Support\OrganizationContext;
@@ -42,6 +43,8 @@ final readonly class RemoveOrganizationMembership
                 ->delete();
 
             $membership->delete();
+
+            dispatch(new RecountOrganizationSeats($membership->organization_id));
         });
     }
 }

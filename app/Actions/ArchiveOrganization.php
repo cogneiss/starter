@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Enums\MembershipStatus;
+use App\Jobs\RecountOrganizationSeats;
 use App\Jobs\SyncOrganizationSubscription;
 use App\Models\Organization;
 use App\Models\User;
@@ -42,6 +43,8 @@ final readonly class ArchiveOrganization
 
             $organization->delete();
         });
+
+        dispatch(new RecountOrganizationSeats($organization->id));
 
         if ($organization->billsThroughStripe()) {
             dispatch(new SyncOrganizationSubscription($organization->id, SyncOrganizationSubscription::CANCEL_AT_PERIOD_END));

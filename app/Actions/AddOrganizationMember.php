@@ -1,0 +1,76 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Actions;
+
+use App\Contracts\SeatGuard;
+use App\Enums\MembershipStatus;
+use App\Jobs\RecountOrganizationSeats;
+use App\Models\Organization;
+use App\Models\OrganizationMembership;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\OrganizationContext;
+use InvalidArgumentException;
+
+/**
+ * The one place a person becomes a member. It never creates an account: a new
+ * account is made by CreateUser, behind AssertRegistrationAllowed, so a signup
+ * mode that refuses a stranger refuses them before any membership is tried.
+ */
+final readonly class AddOrganizationMember
+{
+    public function __construct(
+        private OrganizationContext $context,
+        private SeatGuard $seats,
+    ) {}
+
+    /**
+     * Adding somebody who already has a membership row returns it untouched and
+     * leaves seats alone; the role is still assigned, as accepting twice always did.
+     *
+     * @throws InvalidArgumentException when the user is not a persisted account
+     */
+    public function handle(Organization $organization, User $user, string $roleName): OrganizationMembership
+    {
+        throw_unless($user->exists, InvalidArgumentException::class, 'A member must be an existing account; create it through CreateUser.');
+
+        $existing = OrganizationMembership::query()
+            ->where('organization_id', $organization->id)
+            ->where('user_id', $user->id)
+            ->first();
+
+        if (! $existing instanceof OrganizationMembership) {
+            $this->seats->assertCanAdd($organization);
+        }
+
+        $membership = $existing ?? OrganizationMembership::query()->create([
+            'organization_id' => $organization->id,
+            'user_id' => $user->id,
+            'status' => MembershipStatus::Active,
+            'joined_at' => now(),
+        ]);
+
+        $this->context->runAs($organization, function () use ($user, $organization, $roleName): void {
+            $role = Role::query()
+                ->where('organization_id', $organization->id)
+                ->where('name', $roleName)
+                ->first();
+
+            if ($role instanceof Role) {
+                $user->assignRole($role);
+            }
+        });
+
+        if ($user->current_organization_id === null) {
+            $user->forceFill(['current_organization_id' => $organization->id])->save();
+        }
+
+        if (! $existing instanceof OrganizationMembership) {
+            dispatch(new RecountOrganizationSeats($organization->id));
+        }
+
+        return $membership;
+    }
+}

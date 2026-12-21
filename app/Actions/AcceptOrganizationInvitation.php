@@ -4,10 +4,8 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
-use App\Enums\MembershipStatus;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
-use App\Models\Role;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use Illuminate\Support\Facades\DB;
@@ -16,7 +14,10 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class AcceptOrganizationInvitation
 {
-    public function __construct(private OrganizationContext $context) {}
+    public function __construct(
+        private OrganizationContext $context,
+        private AddOrganizationMember $members,
+    ) {}
 
     /**
      * Attach the user to the organization the invitation names. Accepting twice
@@ -39,27 +40,11 @@ final readonly class AcceptOrganizationInvitation
         return DB::transaction(function () use ($invitation, $user): OrganizationMembership {
             $organization = $invitation->organization;
 
-            $membership = OrganizationMembership::query()->firstOrCreate(
-                ['organization_id' => $organization->id, 'user_id' => $user->id],
-                ['status' => MembershipStatus::Active, 'joined_at' => now()],
-            );
+            $membership = $this->members->handle($organization, $user, $invitation->role);
 
-            $this->context->runAs($organization, function () use ($invitation, $user, $organization): void {
-                $role = Role::query()
-                    ->where('organization_id', $organization->id)
-                    ->where('name', $invitation->role)
-                    ->first();
-
-                if ($role instanceof Role) {
-                    $user->assignRole($role);
-                }
-
+            $this->context->runAs($organization, function () use ($invitation): void {
                 $invitation->forceFill(['accepted_at' => now()])->save();
             });
-
-            if ($user->current_organization_id === null) {
-                $user->forceFill(['current_organization_id' => $organization->id])->save();
-            }
 
             return $membership;
         });
