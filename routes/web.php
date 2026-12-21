@@ -22,6 +22,7 @@ use App\Http\Controllers\BrowserSessionController;
 use App\Http\Controllers\ChangelogController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\DocController;
+use App\Http\Controllers\DomainCheckController;
 use App\Http\Controllers\FeatureController;
 use App\Http\Controllers\GdprController;
 use App\Http\Controllers\HelpController;
@@ -112,6 +113,12 @@ Route::get('.well-known/passkey-endpoints', fn () => response()->json([
     'enroll' => route('passkey.show'),
     'manage' => route('passkey.show'),
 ]))->name('well-known.passkeys');
+
+// Custom-domain check... a reverse proxy asks this before it requests a
+// certificate for a host: 200 for a verified custom domain, 404 otherwise.
+Route::get('.well-known/starter-domain-check', DomainCheckController::class)
+    ->middleware('throttle:60,1')
+    ->name('well-known.domain-check');
 
 Route::middleware(['auth', 'verified', 'organization', 'two-factor', 'onboarded', HandlePrecognitiveRequests::class])->group(function (): void {
     Route::get('dashboard', DashboardController::class)->name('dashboard');

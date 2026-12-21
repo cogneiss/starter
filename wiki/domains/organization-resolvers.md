@@ -4,10 +4,13 @@ status: current
 supersedes: []
 code_refs:
     - app/Auth/Contracts/OrganizationResolver.php
+    - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Auth/Resolvers/SessionOrganizationResolver.php
     - app/Auth/Resolvers/SingleOrganizationResolver.php
     - app/Auth/Resolvers/SubdomainOrganizationResolver.php
     - app/Enums/HostKind.php
+    - app/Http/Controllers/DomainCheckController.php
+    - app/Http/Middleware/RedirectCustomDomainToApex.php
     - app/Http/Middleware/ResolveOrganization.php
     - app/Providers/AppServiceProvider.php
     - app/Support/HostClassifier.php
@@ -89,3 +92,31 @@ checks elsewhere call the classifier rather than string-matching `app.url`
 The classifier returns `Unknown` when the host's label is a reserved slug, so
 `SubdomainOrganizationResolver` returns no organization, so a database row that predates the reserved list
 cannot capture `admin.` or `www.` ([[domains/reserved-slugs]]).
+
+## Domain resolver
+
+`DomainOrganizationResolver` (`organizations.resolver = domain`) is a superset of
+the other host-based resolvers. It asks `HostClassifier` what the host is:
+
+- `Apex` defers to `SessionOrganizationResolver`.
+- `OrganizationSubdomain` defers to `SubdomainOrganizationResolver`.
+- `CustomDomain` looks up a verified `purpose = host` row in
+  `organization_domains` ([[domains/organization-domains]]), then runs the same
+  membership check as the others.
+- `Unknown` resolves to nothing.
+
+The lookup crosses organizations on purpose (a host names its organization
+before anyone is signed in), so it runs inside `RowSecurity::bypass` and
+`withoutOrganizationScope()`. A hit is cached for 60 seconds under
+`org-host:<sha1(host)>`; a miss is not cached, so a host verified a moment ago
+resolves at once. `RemoveOrganizationDomain` and `RecheckDomainsCommand` call
+`DomainOrganizationResolver::forget()` so a removed or lost claim stops
+resolving immediately. A host whose organization the user does not belong to
+resolves to nothing, never to another organization of theirs.
+
+A custom host never serves sign-in. `RedirectCustomDomainToApex`, active only in
+`domain` mode, answers every path on a custom host with a 302 to the same path
+and query on the host of `app.url`, except the TLS check. Returning the person to
+the custom host after sign-in is not implemented. Reverse proxies ask
+`DomainCheckController` (`GET /.well-known/starter-domain-check?domain=`) before
+requesting a certificate; see [[operations/custom-domains]].

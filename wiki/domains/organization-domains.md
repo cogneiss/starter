@@ -15,6 +15,7 @@ code_refs:
     - app/Support/HostClassifier.php
     - app/Actions/VerifyOrganizationDomain.php
     - app/Actions/RemoveOrganizationDomain.php
+    - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Console/Commands/RecheckDomainsCommand.php
     - app/Notifications/OrganizationDomainVerificationLost.php
     - app/Policies/OrganizationDomainPolicy.php

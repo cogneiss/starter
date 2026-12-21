@@ -379,5 +379,9 @@ return [
         'duplicate' => 'Dit domein staat al op je lijst voor dat doel.',
         'verify_failed' => 'We konden dit domein niet verifiëren. Controleer of het TXT-record is gepubliceerd en probeer het opnieuw.',
         'lost_notification' => 'Het domein :domain is niet meer geverifieerd omdat het TXT-record is verdwenen.',
+        'host' => [
+            'cname' => 'Wijs deze hostnaam met een CNAME-record naar de applicatie, dan toont hij de startpagina van je organisatie.',
+            'cname_target' => 'Doel',
+        ],
     ],
 ];

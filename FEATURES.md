@@ -515,6 +515,19 @@ The causer is not hashed, so the GDPR anonymisation of an author stays legal.
   (exactly one non-reserved label left of an apex host), `CustomDomain` (any other
   name) or `Unknown` (an IP literal, an empty host, a reserved or nested label).
   The `subdomain` resolver asks it instead of matching strings on `app.url`.
+- **Custom domains.** A fourth resolver, `domain` (`DomainOrganizationResolver`),
+  is a superset of the others: an apex host defers to the session, an
+  organization subdomain to the slug, and a custom host to a verified
+  `purpose = host` claim from the Domains settings page, cached 60 seconds per
+  host and forgotten when the claim is removed or loses verification. An
+  unverified host resolves to nothing, and a host whose organization the user
+  does not belong to never falls back to another of theirs. In `domain` mode the
+  `RedirectCustomDomainToApex` middleware sends every path on a custom host to
+  the same path on the main host, because sign-in never happens there. For
+  on-demand TLS, `GET /.well-known/starter-domain-check?domain=` (route
+  `well-known.domain-check`, 60 requests a minute) answers 200 for a verified
+  host and 404 otherwise. Domains settings shows the CNAME target for host
+  claims.
 
 PostgreSQL row-level security is an optional second wall behind that scope, off
 by default. `config/database.php` gains `rls.enabled` (env `DB_RLS`, default

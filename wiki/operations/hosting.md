@@ -10,6 +10,7 @@ code_refs:
     - config/health.php
     - routes/console.php
     - bootstrap/app.php
+    - config/session.php
     - composer.json
     - package.json
     - app/Console/Commands/DoctorCommand.php
@@ -136,3 +137,7 @@ TLS, backups, scaling, zero-downtime deploys and the deploy command order.
 - **Remote MCP.** `AI_MCP_REMOTE` registers `POST /mcp` ([[domains/ai-mcp-server]]).
 - **Middleware.** `bootstrap/app.php` appends the grant check, IP allowlist and idle
   timeout to the `web` group ([[operations/ops-support-access]]).
+- **Custom domains.** Serving organizations on their own hostnames is covered in
+  [[operations/custom-domains]]. Leave `SESSION_DOMAIN` unset (`config/session.php`):
+  the session cookie then stays on the host that set it, and a custom host never
+  shares the main host's session.

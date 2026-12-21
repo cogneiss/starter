@@ -28,7 +28,7 @@ return [
     |
     | How the current organization is resolved for a request.
     |
-    | Supported: "session", "subdomain", "single"
+    | Supported: "session", "subdomain", "single", "domain"
     |
     */
 
