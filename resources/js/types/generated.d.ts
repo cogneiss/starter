@@ -142,6 +142,27 @@ name: string,
 archived_at: string,
 restorable_until: string,
 };
+export type BillingPlan = {
+key: string,
+name: string,
+includedSeats: number,
+maxSeats: number | null,
+intervals: string[],
+};
+export type BillingSummary = {
+plan: string,
+planName: string,
+status: string | null,
+seatsUsed: number,
+seatsIncluded: number,
+seatsMax: number | null,
+endsAt: string | null,
+cardBrand: string | null,
+cardLastFour: string | null,
+onGracePeriod: boolean,
+pastDue: boolean,
+subscribed: boolean,
+};
 export type BrowserSession = {
 id: string,
 device: string,
@@ -190,6 +211,7 @@ slug: string,
 personal: boolean,
 require_two_factor: boolean,
 logo_url: string | null,
+billing_enabled: boolean,
 };
 export type OrganizationDomain = {
 id: string,

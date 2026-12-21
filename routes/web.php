@@ -40,6 +40,7 @@ use App\Http\Controllers\OrganizationAccessRequestController;
 use App\Http\Controllers\OrganizationAiUsageController;
 use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
+use App\Http\Controllers\OrganizationBillingController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDomainController;
 use App\Http\Controllers\OrganizationDomainVerifyController;
@@ -260,6 +261,17 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-domain.update');
         Route::delete('settings/domains/{domain}', [OrganizationDomainController::class, 'destroy'])
             ->name('organization-domain.destroy');
+
+        // Billing... the page, then one hop to Stripe's hosted Checkout or the
+        // customer portal; the return URL is this page, never request input.
+        Route::get('settings/billing', [OrganizationBillingController::class, 'show'])
+            ->name('organization-billing.show');
+        Route::post('settings/billing/checkout', [OrganizationBillingController::class, 'checkout'])
+            ->middleware('not-impersonating')
+            ->name('organization-billing.checkout');
+        Route::post('settings/billing/portal', [OrganizationBillingController::class, 'portal'])
+            ->middleware('not-impersonating')
+            ->name('organization-billing.portal');
 
         // Access requests... approvers decide asks to join by email domain; a
         // foreign id is a 404 because the lookup runs inside the organization scope.

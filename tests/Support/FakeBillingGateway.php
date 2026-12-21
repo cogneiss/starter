@@ -16,6 +16,9 @@ final class FakeBillingGateway implements BillingGateway
     /** @var list<array{0: string, 1: string, 2: mixed}> */
     public array $calls = [];
 
+    /** @var list<string> */
+    public array $returnUrls = [];
+
     public static function bind(): self
     {
         $fake = new self();
@@ -28,6 +31,7 @@ final class FakeBillingGateway implements BillingGateway
     public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl): string
     {
         $this->calls[] = ['checkoutUrl', $organization->id, [$price, $quantity]];
+        $this->returnUrls = [$successUrl, $cancelUrl];
 
         return 'https://checkout.test/session';
     }
@@ -35,6 +39,7 @@ final class FakeBillingGateway implements BillingGateway
     public function portalUrl(Organization $organization, string $returnUrl): string
     {
         $this->calls[] = ['portalUrl', $organization->id, $returnUrl];
+        $this->returnUrls = [$returnUrl];
 
         return 'https://portal.test/session';
     }

@@ -33,6 +33,11 @@ final readonly class OrganizationPolicy
         return $this->context->id() === $organization->id && $user->can('organization.update');
     }
 
+    public function manageBilling(User $user, Organization $organization): bool
+    {
+        return $this->context->id() === $organization->id && $user->can('billing.manage');
+    }
+
     public function delete(User $user, Organization $organization): bool
     {
         return $this->context->id() === $organization->id && $user->can('organization.delete');

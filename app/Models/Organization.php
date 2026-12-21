@@ -75,6 +75,18 @@ final class Organization extends Model
         return filled(config('cashier.secret')) && $this->hasStripeId();
     }
 
+    /**
+     * Seats taken: active memberships of users who still exist. Suspended
+     * members are free.
+     */
+    public function seatsInUse(): int
+    {
+        return $this->memberships()
+            ->where('status', MembershipStatus::Active)
+            ->whereHas('user')
+            ->count();
+    }
+
     public function stripeName(): string
     {
         return $this->name;

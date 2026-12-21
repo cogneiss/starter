@@ -35,7 +35,11 @@ final readonly class CurrentPlan
         return $this->catalog->find($key) ?? $this->catalog->default();
     }
 
-    private function billable(Organization $organization): bool
+    /**
+     * Whether billing applies to the organization at all: switched on, and not
+     * a personal organization while those are exempt.
+     */
+    public function billable(Organization $organization): bool
     {
         return config()->boolean('billing.enabled')
             && (! $organization->personal || ! config()->boolean('billing.exempt_personal'));

@@ -234,6 +234,7 @@ return [
         'setup_title' => 'Setup',
         'section_titles' => [
             'not-included' => 'Left out on purpose',
+            'billing' => 'Billing',
         ],
     ],
 
@@ -489,5 +490,44 @@ return [
 
     'media' => [
         'refused' => 'The file could not be accepted. Try another file.',
+    ],
+
+    'billing' => [
+        'title' => 'Billing',
+        'description' => 'Your plan, your seats and your payment method. Payments and invoices are handled by Stripe.',
+        'plan' => 'Plan',
+        'status' => 'Status',
+        'seats' => 'Seats',
+        'seats_value' => ':used in use, :included included',
+        'seats_value_max' => ':used in use, :included included, :max at most',
+        'ends_at' => 'Ends on',
+        'card' => 'Payment method',
+        'card_value' => ':brand ending in :last_four',
+        'no_card' => 'None on file',
+        'grace' => 'Your subscription is cancelled and stays active until the date above.',
+        'past_due' => 'The last payment failed. Update your payment method in the portal.',
+        'choose' => 'Choose a plan',
+        'plan_label' => 'Plan',
+        'interval_label' => 'Billing interval',
+        'monthly' => 'Monthly',
+        'yearly' => 'Yearly',
+        'checkout' => 'Continue to checkout',
+        'portal' => 'Manage billing',
+        'portal_hint' => "Change the plan, update the card or download invoices in Stripe's customer portal.",
+        'statuses' => [
+            'none' => 'Free plan',
+            'active' => 'Active',
+            'trialing' => 'Trial',
+            'past_due' => 'Past due',
+            'unpaid' => 'Unpaid',
+            'canceled' => 'Cancelled',
+            'incomplete' => 'Incomplete',
+            'incomplete_expired' => 'Expired',
+            'paused' => 'Paused',
+        ],
+        'already_subscribed' => 'This organization already has a subscription. Use the customer portal to change it.',
+        'no_price' => 'This plan has no price for that interval.',
+        'too_many_seats' => 'This plan allows :max seats and :used are in use. Remove members first.',
+        'no_customer' => 'There is no billing account yet. Start a subscription first.',
     ],
 ];

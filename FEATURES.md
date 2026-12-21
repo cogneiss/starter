@@ -487,22 +487,6 @@ credential resolves, never to a header or a route parameter.
     per token. `config/api.php` holds `idempotency_hours` (24) and
     `idempotency_required` (a POST without the header is a 400);
     `api:prune-idempotency-keys` deletes expired keys hourly.
-11. **Billing core** — the organization is the Stripe customer
-    (`app/Models/Organization.php` uses Cashier's `Billable`). Every outgoing call
-    goes through `app/Billing/BillingGateway.php`, with the Cashier adapter in
-    `app/Billing/CashierBillingGateway.php`. Stripe's events arrive on
-    `billing.webhook` (`POST /stripe/webhook`,
-    `app/Http/Controllers/StripeWebhookController.php`): the route answers 404
-    until `STRIPE_WEBHOOK_SECRET` and `STRIPE_SECRET` are set, the signature is
-    always checked, a replayed event id is ignored for 24 hours, and the handler
-    runs as the organization that owns the customer. Each handled event writes
-    one audit entry (`app/Listeners/RecordBillingEvent.php`: type, price,
-    status, quantity, never the payload or card data). Archiving an organization
-    cancels its subscription at the period end, restoring resumes it, and
-    `organizations:purge-archived` cancels it at once
-    (`app/Jobs/SyncOrganizationSubscription.php`). `config/install.php` carries a
-    `billing` layer that lists the files to drop; with blank keys nothing calls Stripe.
-
 Where to find these: the API answers on `api.catalogue` (the list of
 resources), `api.resources.index` and `api.resources.show`, and writes on
 `api.resources.store`, `api.resources.update` and `api.resources.destroy`. Tokens are created
@@ -539,6 +523,37 @@ walks each chain daily and exits 1, naming the chain and the first bad row, when
 a row was edited, removed, re-ordered or cut off the tail; `audit:prune` moves
 the chain's anchor to the last row it deletes, so a pruned log still verifies.
 The causer is not hashed, so the GDPR anonymisation of an author stays legal.
+
+### Billing
+
+**Billing core** — the organization is the Stripe customer
+(`app/Models/Organization.php` uses Cashier's `Billable`). Every outgoing call
+goes through `app/Billing/BillingGateway.php`, with the Cashier adapter in
+`app/Billing/CashierBillingGateway.php`. Stripe's events arrive on
+`billing.webhook` (`POST /stripe/webhook`,
+`app/Http/Controllers/StripeWebhookController.php`): the route answers 404
+until `STRIPE_WEBHOOK_SECRET` and `STRIPE_SECRET` are set, the signature is
+always checked, a replayed event id is ignored for 24 hours, and the handler
+runs as the organization that owns the customer. Each handled event writes
+one audit entry (`app/Listeners/RecordBillingEvent.php`: type, price,
+status, quantity, never the payload or card data). Archiving an organization
+cancels its subscription at the period end, restoring resumes it, and
+`organizations:purge-archived` cancels it at once
+(`app/Jobs/SyncOrganizationSubscription.php`). `config/install.php` carries a
+`billing` layer that lists the files to drop; with blank keys nothing calls Stripe.
+
+The billing page is `organization-billing.show` (`GET /settings/billing`,
+`app/Http/Controllers/OrganizationBillingController.php`), behind
+`billing.manage` and the organization policy's `manageBilling` check; billing
+switched off or a personal organization answers 404. It shows the plan, the
+status, seats in use against the plan's seats, the card brand with its last
+four digits and, for a cancelled subscription, the end date
+(`app/Data/BillingSummaryData.php`). `organization-billing.checkout` runs
+`StartBillingCheckout` and sends the owner to Stripe's hosted Checkout for a
+plan and interval from the catalog, with one seat per member; a plan with fewer
+seats than are in use is refused. `organization-billing.portal` runs
+`OpenBillingPortal` and opens Stripe's customer portal. Both write an audit
+entry, and both return to the page through a named route, never a request value.
 
 ## Developer experience
 
