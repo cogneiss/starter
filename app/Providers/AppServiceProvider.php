@@ -27,6 +27,7 @@ use App\Listeners\RecordAnalyticsEvent;
 use App\Listeners\RecordModelActivity;
 use App\Models\ApiToken;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\User;
@@ -177,6 +178,10 @@ final class AppServiceProvider extends ServiceProvider
 
         // A rollback reverts the session settings made inside the transaction.
         Event::listen(TransactionRolledBack::class, static fn () => RowSecurity::resync());
+
+        // The media package clears a model's media through the scoped relation,
+        // which needs a bound organization the deleting caller may not have.
+        OrganizationMembership::deleting(static fn (OrganizationMembership $membership) => $membership->purgeMedia());
 
         $this->configurePasswordDefaults();
 

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Support\PurgeOrganizationExportFiles;
 use App\Support\PurgeOrganizationLogo;
+use App\Support\PurgeOrganizationMedia;
 use App\Support\PurgeTempUploadFiles;
 
 return [
@@ -105,6 +106,7 @@ return [
         PurgeTempUploadFiles::class,
         PurgeOrganizationLogo::class,
         PurgeOrganizationExportFiles::class,
+        PurgeOrganizationMedia::class,
     ],
 
     /*

@@ -136,14 +136,15 @@ final class OrganizationMemberResource implements ResourceContract
      *
      * The row reads each member's role through getRoleNames(), which calls
      * loadMissing('roles') one user at a time; automatic eager loading does
-     * not batch that, so the roles load here, once per page.
+     * not batch that, so the roles load here, once per page. The avatars load
+     * here too, for the same reason.
      *
      * @return Builder<OrganizationMembership>
      */
     public function scopedQuery(): Builder
     {
         return $this->scopedToOrganization(
-            fn (Organization $organization): Builder => $organization->memberships()->getQuery()->with('user.roles'),
+            fn (Organization $organization): Builder => $organization->memberships()->getQuery()->with('user.roles', 'media'),
         );
     }
 }

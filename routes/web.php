@@ -31,6 +31,7 @@ use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
+use App\Http\Controllers\MemberAvatarController;
 use App\Http\Controllers\NotificationBulkController;
 use App\Http\Controllers\NotificationController;
 use App\Http\Controllers\OnboardingController;
@@ -203,6 +204,12 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::delete('settings/organization', [OrganizationController::class, 'destroy'])
             ->middleware('password.confirm')
             ->name('organization.destroy');
+        Route::post('settings/profile/avatar', [MemberAvatarController::class, 'store'])
+            ->middleware('not-impersonating')
+            ->name('member-avatar.store');
+        Route::delete('settings/profile/avatar', [MemberAvatarController::class, 'destroy'])
+            ->middleware('not-impersonating')
+            ->name('member-avatar.destroy');
         Route::post('settings/organization/logo', [OrganizationLogoController::class, 'store'])
             ->name('organization-logo.store');
         Route::delete('settings/organization/logo', [OrganizationLogoController::class, 'destroy'])

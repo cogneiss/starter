@@ -412,4 +412,17 @@ return [
         'cannot_grant' => 'Je kunt geen recht geven dat je zelf niet hebt: :permissions.',
         'in_use' => 'Deze rol wordt nog gebruikt door een lid of genoemd in een openstaande uitnodiging.',
     ],
+
+    'member_avatar' => [
+        'heading' => 'Profielfoto',
+        'help' => 'Zichtbaar voor de andere leden van deze organisatie. PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',
+        'upload' => 'Foto uploaden',
+        'remove' => 'Foto verwijderen',
+        'saved' => 'Foto bijgewerkt.',
+        'removed' => 'Foto verwijderd.',
+    ],
+
+    'media' => [
+        'refused' => 'Het bestand kon niet worden geaccepteerd. Probeer een ander bestand.',
+    ],
 ];

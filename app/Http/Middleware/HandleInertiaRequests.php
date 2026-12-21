@@ -86,6 +86,9 @@ final class HandleInertiaRequests extends Middleware
                 'user' => $user instanceof User ? UserData::fromModel($user) : null,
             ],
             'organization' => $organization instanceof Organization ? OrganizationData::fromModel($organization) : null,
+            'memberAvatarUrl' => $user instanceof User && $organization instanceof Organization
+                ? $this->avatarFor($user, $organization)
+                : null,
             'organizations' => $user instanceof User ? $this->organizationsFor($user) : [],
             'impersonating' => $this->impersonating(),
             'announcements' => $user instanceof User && $organization instanceof Organization
@@ -137,6 +140,18 @@ final class HandleInertiaRequests extends Middleware
             ->get()
             ->map(fn (Announcement $announcement): AnnouncementData => AnnouncementData::fromModel($announcement))
             ->all();
+    }
+
+    /**
+     * The avatar the user set for their membership of this organization.
+     */
+    private function avatarFor(User $user, Organization $organization): ?string
+    {
+        return $organization->memberships()
+            ->where('user_id', $user->id)
+            ->with('media')
+            ->first()
+            ?->avatarUrl();
     }
 
     /**

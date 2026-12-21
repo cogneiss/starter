@@ -104,7 +104,7 @@ it("returns the resource's own Data object rather than an ad hoc array", functio
     ));
 
     expect(array_keys($result['records'][0]))
-        ->toBe(['id', 'name', 'email', 'status', 'role'])
+        ->toBe(['id', 'name', 'email', 'status', 'role', 'avatar_url'])
         ->and($result['records'][0]['email'])->toBe($owner->email)
         ->and($result['records'][0]['id'])->toBe($membership->id);
 });

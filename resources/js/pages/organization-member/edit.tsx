@@ -11,8 +11,10 @@ import { DetailDrawer } from '@/components/detail-drawer';
 import Heading from '@/components/heading';
 import LeaveOrganization from '@/components/leave-organization';
 import TransferOwnership from '@/components/transfer-ownership';
+import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Spinner } from '@/components/ui/spinner';
+import { useInitials } from '@/hooks/use-initials';
 import { type PatchPayload, usePendingPatch } from '@/hooks/use-pending-patch';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
@@ -40,6 +42,24 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const helper = dataTableColumns<OrganizationMember>();
 
+function MemberName({ member }: { member: OrganizationMember }) {
+    const getInitials = useInitials();
+
+    return (
+        <span className="flex items-center gap-2">
+            <Avatar className="size-6 rounded-full">
+                {member.avatar_url !== null && (
+                    <AvatarImage src={member.avatar_url} alt={member.name} />
+                )}
+                <AvatarFallback className="text-xs">
+                    {getInitials(member.name)}
+                </AvatarFallback>
+            </Avatar>
+            {member.name}
+        </span>
+    );
+}
+
 /**
  * Removing people is the one bulk action that cannot be walked back, so it is
  * the one marked destructive and the one the table asks about first.
@@ -64,6 +84,7 @@ function memberColumns(
         helper.accessor('name', {
             header: 'Name',
             meta: { sort: 'user.name' },
+            cell: ({ row }) => <MemberName member={row.original} />,
         }),
         helper.accessor('email', {
             header: 'Email',

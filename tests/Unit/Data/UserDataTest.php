@@ -16,6 +16,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\OrganizationMembership;
 use App\Models\User;
+use App\Support\OrganizationContext;
 use Laravel\Passkeys\Passkey;
 
 it('builds the shared user payload without leaking credentials', function (): void {
@@ -60,12 +61,13 @@ it('builds the member payload from the membership and its user', function (): vo
         ->for(User::factory()->create(['name' => 'Alan', 'email' => 'alan@example.com']))
         ->create(['status' => MembershipStatus::Active]);
 
-    expect(OrganizationMemberData::fromModel($membership)->toArray())->toBe([
+    expect(OrganizationContext::run($membership->organization, fn (): array => OrganizationMemberData::fromModel($membership)->toArray()))->toBe([
         'id' => $membership->id,
         'name' => 'Alan',
         'email' => 'alan@example.com',
         'status' => 'active',
         'role' => null,
+        'avatar_url' => null,
     ]);
 });
 

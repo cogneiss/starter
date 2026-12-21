@@ -11,6 +11,8 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Spatie\MediaLibrary\HasMedia;
+use Spatie\MediaLibrary\InteractsWithMedia;
 
 /**
  * @property-read string $id
@@ -23,12 +25,13 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property-read Organization $organization
  * @property-read User $user
  */
-final class OrganizationMembership extends Model
+final class OrganizationMembership extends Model implements HasMedia
 {
     /** @use HasFactory<OrganizationMembershipFactory> */
     use HasFactory;
 
     use HasUuids;
+    use InteractsWithMedia;
 
     /**
      * @return BelongsTo<Organization, $this>
@@ -44,6 +47,28 @@ final class OrganizationMembership extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /**
+     * The package would clear media through the organization-scoped relation,
+     * which needs a bound organization the deleting caller may not have.
+     * Media is deleted by purgeMedia() instead, by this membership's own key.
+     */
+    public function shouldDeletePreservingMedia(): bool
+    {
+        return true;
+    }
+
+    public function registerMediaCollections(): void
+    {
+        $this->addMediaCollection('avatar')->singleFile();
+    }
+
+    public function avatarUrl(): ?string
+    {
+        $avatar = $this->getFirstMedia('avatar');
+
+        return $avatar instanceof Media ? $avatar->displayUrl() : null;
     }
 
     public function isActive(): bool
@@ -65,5 +90,18 @@ final class OrganizationMembership extends Model
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];
+    }
+
+    /**
+     * Run when the membership is deleting (AppServiceProvider).
+     */
+    public function purgeMedia(): void
+    {
+        // Cross-organization on purpose: the rows are named by this
+        // membership's own key, so no other organization's media is reached.
+        Media::withoutOrganizationScope()
+            ->where('model_type', $this->getMorphClass())
+            ->where('model_id', $this->getKey())
+            ->each(fn (Media $media): ?bool => $media->delete());
     }
 }
