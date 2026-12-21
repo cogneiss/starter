@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Enums;
 
+use App\Billing\CurrentPlan;
 use App\Models\FeatureOverride;
 use App\Models\Organization;
 use Illuminate\Contracts\Database\Query\Builder;
@@ -29,7 +30,22 @@ enum KnownFeatures: string
     public const string API_RATE_TIER = 'api-rate-tier';
 
     /**
-     * A live override wins; otherwise the configured default applies.
+     * The API rate tier: the plan's tier, else the default tier in config/api.php.
+     */
+    public static function rateTierFor(?Organization $organization): string
+    {
+        $tier = config()->string('api.rate_tiers.default');
+
+        $planTier = resolve(CurrentPlan::class)->for($organization)->apiRateTier;
+        if ($planTier !== null) {
+            $tier = $planTier;
+        }
+
+        return $tier;
+    }
+
+    /**
+     * A live override wins, then the organization's plan, then the configured default.
      */
     public function enabledFor(?Organization $organization): bool
     {
@@ -45,7 +61,18 @@ enum KnownFeatures: string
                 ->orWhere('expires_at', '>', now()))
             ->first();
 
-        return $override instanceof FeatureOverride ? $override->value : $this->default();
+        if ($override instanceof FeatureOverride) {
+            return $override->value;
+        }
+
+        $enabled = $this->default();
+
+        $planValue = resolve(CurrentPlan::class)->for($organization)->features[$this->value] ?? null;
+        if ($planValue !== null) {
+            $enabled = $planValue;
+        }
+
+        return $enabled;
     }
 
     public function default(): bool

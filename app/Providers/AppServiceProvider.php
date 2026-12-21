@@ -225,7 +225,7 @@ final class AppServiceProvider extends ServiceProvider
         // move an organization between tiers without a deploy.
         Feature::define(
             KnownFeatures::API_RATE_TIER,
-            fn (): string => config()->string('api.rate_tiers.default'),
+            fn (?Organization $organization): string => KnownFeatures::rateTierFor($organization),
         );
     }
 

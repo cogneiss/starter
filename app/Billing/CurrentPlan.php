@@ -1,0 +1,66 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Billing;
+
+use App\Models\Organization;
+use App\Models\Subscription;
+use App\Support\OrganizationContext;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
+
+/**
+ * The plan an organization is on, derived from its live subscription's price.
+ * Never read the subscriptions table for a plan anywhere else.
+ */
+final readonly class CurrentPlan
+{
+    public const int TTL_SECONDS = 60;
+
+    public function __construct(private PlanCatalog $catalog, private OrganizationContext $context) {}
+
+    public function for(?Organization $organization): Plan
+    {
+        if (! $organization instanceof Organization || ! $this->billable($organization)) {
+            return $this->catalog->default();
+        }
+
+        $key = Cache::remember(
+            $organization->cacheKey('plan'),
+            self::TTL_SECONDS,
+            fn (): string => $this->resolve($organization)->key,
+        );
+
+        return $this->catalog->find($key) ?? $this->catalog->default();
+    }
+
+    private function billable(Organization $organization): bool
+    {
+        return config()->boolean('billing.enabled')
+            && (! $organization->personal || ! config()->boolean('billing.exempt_personal'));
+    }
+
+    private function resolve(Organization $organization): Plan
+    {
+        $subscription = $this->context->runAs(
+            $organization,
+            fn (): ?Subscription => Subscription::query()->latest()->get()
+                ->first(fn (Subscription $subscription): bool => $subscription->valid() || $subscription->stripe_status === 'past_due'),
+        );
+
+        $price = $subscription?->stripe_price;
+
+        if (! is_string($price)) {
+            return $this->catalog->default();
+        }
+
+        $plan = $this->catalog->forPrice($price);
+
+        if (! $plan instanceof Plan) {
+            Log::warning('Subscription price maps to no plan', ['price' => $price]);
+        }
+
+        return $plan ?? $this->catalog->default();
+    }
+}

@@ -261,6 +261,7 @@ return [
                 'app/Jobs/SyncOrganizationSubscription.php',
                 'app/Models/Subscription.php',
                 'app/Models/SubscriptionItem.php',
+                'config/billing.php',
                 'config/cashier.php',
                 'database/factories/SubscriptionFactory.php',
                 'database/factories/SubscriptionItemFactory.php',
@@ -271,7 +272,7 @@ return [
                 'tests/Support/FakeBillingGateway.php',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'CASHIER_CURRENCY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'CASHIER_CURRENCY'],
             'edit' => [
                 'app/Models/Organization.php' => [
                     ["use App\\Enums\\MembershipStatus;\n"],
@@ -310,6 +311,11 @@ return [
                     ["use App\\Billing\\BillingGateway;\n"],
                     ["use App\\Support\\OrganizationContext;\n"],
                     ["\n                    // Before the cascade", "cancelNow(\$organization));\n                    }\n"],
+                ],
+                'app/Enums/KnownFeatures.php' => [
+                    ["use App\\Billing\\CurrentPlan;\n"],
+                    ["\n        \$planValue = resolve(CurrentPlan::class)", "            \$enabled = \$planValue;\n        }\n"],
+                    ["\n        \$planTier = resolve(CurrentPlan::class)", "            \$tier = \$planTier;\n        }\n"],
                 ],
                 'config/conventions.php' => [
                     ["use App\\Models\\Subscription;\n"],

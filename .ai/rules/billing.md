@@ -6,6 +6,8 @@ paths:
     - "app/Listeners/RecordBillingEvent.php"
     - "app/Jobs/SyncOrganizationSubscription.php"
     - "config/cashier.php"
+    - "config/billing.php"
+    - "app/Models/Subscription*.php"
 ---
 
 # Billing
@@ -25,3 +27,7 @@ No other class calls Cashier's Stripe methods for an outgoing request. A test bi
 ## A webhook runs as the organization that owns the customer
 
 The customer-to-organization lookup runs inside `RowSecurity::bypass` with `withTrashed()`, then the handler runs inside `OrganizationContext::runAs`. Never widen the bypass around the handler.
+
+## A plan comes from `CurrentPlan`, never from the subscriptions table
+
+Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.

@@ -4,6 +4,7 @@ status: current
 supersedes: []
 code_refs:
     - app/Enums/KnownFeatures.php
+    - app/Billing/CurrentPlan.php
     - app/Models/FeatureOverride.php
     - app/Console/Commands/ExpireFeatureOverridesCommand.php
     - config/features.php
@@ -55,6 +56,15 @@ nothing when it is off, so the dashboard renders without it rather than failing.
 A flag on the per-organization override is how one organization tries the
 briefing while the rest of the tenancy does not pay for it
 ([[domains/ai-metering-and-quotas]]).
+
+## Resolution order
+
+`KnownFeatures::enabledFor` (`app/Enums/KnownFeatures.php`) checks a live
+override first, then the organization's plan, then the `config/features.php`
+default. The plan comes from `app/Billing/CurrentPlan.php`; a feature the plan
+does not list falls through to the default, so the free plan changes nothing.
+`KnownFeatures::rateTierFor` does the same for the `api-rate-tier` string:
+the plan's `api_rate_tier`, else `rate_tiers.default`. See [[domains/billing-plans]].
 
 ## Per-organization overrides
 
