@@ -11,10 +11,11 @@ namespace App\Domains;
 interface LooksUpTxtRecords
 {
     /**
-     * Every TXT string published at the name; an empty list when there is none
-     * or the lookup fails.
+     * Every TXT string published at the name; an empty list when there is none.
      *
      * @return list<string>
+     *
+     * @throws TxtLookupFailed when the resolver could not answer
      */
     public function lookup(string $name): array;
 }

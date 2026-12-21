@@ -15,6 +15,9 @@ final readonly class DomainVerifier
 {
     public function __construct(private LooksUpTxtRecords $lookup) {}
 
+    /**
+     * @throws TxtLookupFailed when the resolver could not answer, which is not a missing record
+     */
     public function isPublished(OrganizationDomain $domain): bool
     {
         $expected = $domain->recordValue();

@@ -19,6 +19,12 @@ return [
     'idempotency_hours' => ($idempotencyHours = (int) env('API_IDEMPOTENCY_HOURS')) > 0 ? $idempotencyHours : 24,
 
     /**
+     * Minutes an Idempotency-Key may stay unanswered before it is treated as
+     * abandoned (the worker died) and can be claimed again.
+     */
+    'idempotency_lease_minutes' => ($idempotencyLease = (int) env('API_IDEMPOTENCY_LEASE_MINUTES')) > 0 ? $idempotencyLease : 5,
+
+    /**
      * Whether a POST without an Idempotency-Key header is refused with a 400.
      * PATCH and DELETE are only keyed when the client sends the header.
      */

@@ -75,7 +75,11 @@ organization. `domains:recheck` runs daily across every organization and looks t
 record up again for each verified row. A miss adds one to `failed_checks`; a hit
 resets it. After `domains.recheck_max_failures` misses in a row the row loses
 `verified_at` and every member holding `domains.manage` gets an in-app
-notification (`OrganizationDomainVerificationLost`).
+notification (`OrganizationDomainVerificationLost`). A resolver that cannot answer
+(timeout, SERVFAIL) makes `NativeTxtLookup` throw `TxtLookupFailed`; the recheck then
+only stamps `last_checked_at` and counts no miss, so a DNS outage cannot strip
+verification. The recheck loads organizations with trashed rows, so an archived
+organization's domain is checked like any other.
 
 ## Audit and access
 

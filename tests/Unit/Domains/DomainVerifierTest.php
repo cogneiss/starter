@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Domains\DomainVerifier;
 use App\Domains\NativeTxtLookup;
 use App\Domains\NormalizeDomain;
+use App\Domains\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 
 it('accepts the published record and ignores surrounding whitespace', function (): void {
@@ -57,6 +58,10 @@ it('reads TXT strings from the resolver and skips anything that is not one', fun
     expect($lookup->lookup('x.example.com'))->toBe(['one', 'two']);
 });
 
-it('answers with nothing when the resolver fails', function (): void {
-    expect(new NativeTxtLookup(fn (): false => false)->lookup('x.example.com'))->toBe([]);
+it('throws when the resolver fails, so a failure is not read as a missing record', function (): void {
+    new NativeTxtLookup(fn (): false => false)->lookup('x.example.com');
+})->throws(TxtLookupFailed::class);
+
+it('answers with nothing when the resolver finds no record', function (): void {
+    expect(new NativeTxtLookup(fn (): array => [])->lookup('x.example.com'))->toBe([]);
 });

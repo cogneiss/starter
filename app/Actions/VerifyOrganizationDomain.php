@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Domains\DomainVerifier;
+use App\Domains\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 use App\Support\RowSecurity;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -38,7 +39,7 @@ final readonly class VerifyOrganizationDomain
             return $domain;
         }
 
-        $verified = $this->verifier->isPublished($domain) && $this->claim($domain);
+        $verified = $this->isPublished($domain) && $this->claim($domain);
 
         $domain->forceFill(['last_checked_at' => now()])->save();
 
@@ -47,6 +48,16 @@ final readonly class VerifyOrganizationDomain
         }
 
         return $domain;
+    }
+
+    private function isPublished(OrganizationDomain $domain): bool
+    {
+        try {
+            return $this->verifier->isPublished($domain);
+        } catch (TxtLookupFailed) {
+            // A resolver outage reads as "not verified yet"; the person can try again.
+            return false;
+        }
     }
 
     /**

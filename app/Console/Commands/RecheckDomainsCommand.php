@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Console\Commands;
 
 use App\Domains\DomainVerifier;
+use App\Domains\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 use App\Models\User;
 use App\Notifications\OrganizationDomainVerificationLost;
@@ -36,12 +37,22 @@ final class RecheckDomainsCommand extends Command
 
         RowSecurity::bypass(function () use ($verifier, $context, &$checked, &$lost, $max): void {
             OrganizationDomain::withoutOrganizationScope()
+                ->with(['organization' => fn ($query) => $query->withTrashed()])
                 ->whereNotNull('verified_at')
                 ->chunkById(self::CHUNK, function (Collection $domains) use ($verifier, $context, &$checked, &$lost, $max): void {
                     foreach ($domains as $domain) {
                         $checked++;
 
-                        if ($verifier->isPublished($domain)) {
+                        try {
+                            $published = $verifier->isPublished($domain);
+                        } catch (TxtLookupFailed) {
+                            // The resolver failed, which says nothing about the record: no miss is counted.
+                            $domain->forceFill(['last_checked_at' => now()])->save();
+
+                            continue;
+                        }
+
+                        if ($published) {
                             $domain->forceFill(['failed_checks' => 0, 'last_checked_at' => now()])->save();
 
                             continue;

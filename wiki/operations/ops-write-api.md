@@ -46,7 +46,10 @@ requests runs. The table is organization-owned and protected by the
 ## Retention
 
 `config/api.php` sets `idempotency_hours` (default 24, env
-`API_IDEMPOTENCY_HOURS`). `api:prune-idempotency-keys`
+`API_IDEMPOTENCY_HOURS`) and `idempotency_lease_minutes` (default 5, env
+`API_IDEMPOTENCY_LEASE_MINUTES`): a key still unanswered after the lease belongs to a
+request whose worker died, so the middleware clears it and the next retry claims it
+instead of getting a 409 until expiry. `api:prune-idempotency-keys`
 (`app/Console/Commands/PruneIdempotencyKeysCommand.php`) deletes expired rows
 hourly. The model is excluded from organization exports because it is
 transport bookkeeping, not the organization's data.

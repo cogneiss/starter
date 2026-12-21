@@ -99,6 +99,19 @@ it('answers 409 while the first request is in flight', function (): void {
     idem($this->bearer, 'k1')->assertStatus(409);
 });
 
+it('lets a key be claimed again once its unanswered row is older than the lease', function (): void {
+    idem($this->bearer, 'k1')->assertCreated();
+    ApiIdempotencyKey::query()->update([
+        'response_status' => null,
+        'response_body' => null,
+        'created_at' => now()->subMinutes(config()->integer('api.idempotency_lease_minutes') + 1),
+    ]);
+
+    idem($this->bearer, 'k1')->assertCreated();
+
+    expect($this->runs)->toBe(2);
+});
+
 it('does not store a 5xx and lets the client retry', function (): void {
     idem($this->bearer, 'k1', uri: '/api/v1/_idem-fail')->assertStatus(500);
 

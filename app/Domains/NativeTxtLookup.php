@@ -27,13 +27,14 @@ final readonly class NativeTxtLookup implements LooksUpTxtRecords
         $this->resolver = $resolver ?? static fn (string $name): array|false => @dns_get_record($name, DNS_TXT);
     }
 
+    /**
+     * @throws TxtLookupFailed
+     */
     public function lookup(string $name): array
     {
         $records = ($this->resolver)($name);
 
-        if ($records === false) {
-            return [];
-        }
+        throw_if($records === false, TxtLookupFailed::class, 'The resolver could not answer for '.$name);
 
         $values = [];
 

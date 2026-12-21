@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Domains\LooksUpTxtRecords;
+use App\Domains\NativeTxtLookup;
 use App\Enums\DomainPurpose;
 use App\Models\Activity;
 use App\Models\Organization;
@@ -127,6 +129,17 @@ it('answers a missing record with the generic message and stamps the check', fun
 
     expect($domain->fresh()->isVerified())->toBeFalse()
         ->and($domain->fresh()->last_checked_at)->not->toBeNull();
+});
+
+it('answers a resolver failure with the generic message instead of an error page', function (): void {
+    $domain = domainOf($this->organization, ['domain' => 'acme.com']);
+    app()->instance(LooksUpTxtRecords::class, new NativeTxtLookup(fn (): false => false));
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-domain.verify', $domain))
+        ->assertSessionHasErrors(['domain' => __('ui.organization_domains.verify_failed')]);
+
+    expect($domain->fresh()->isVerified())->toBeFalse();
 });
 
 it('answers a name another organization holds with the same message', function (): void {

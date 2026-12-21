@@ -21,6 +21,9 @@ use Symfony\Component\HttpFoundation\Response;
  * `Idempotency-Replayed: true`. The unique index on (organization, token, key)
  * is the lock, so two simultaneous identical requests cannot both run.
  *
+ * A row with no response after `api.idempotency_lease_minutes` belongs to a
+ * request that died, so the key is released instead of locked until it expires.
+ *
  * Keys belong to a token. The header value is never logged.
  */
 final readonly class EnforceIdempotencyKey
@@ -54,7 +57,12 @@ final readonly class EnforceIdempotencyKey
         $hash = $this->requestHash($request);
         $scope = ['organization_id' => $token->organization_id, 'token_id' => $token->id, 'key' => $key];
 
-        ApiIdempotencyKey::query()->where($scope)->where('expires_at', '<=', now())->toBase()->delete();
+        // An expired row, or one still unanswered after the lease (its worker died), is cleared so the key can be claimed again.
+        ApiIdempotencyKey::query()->where($scope)
+            ->where(fn ($query) => $query->where('expires_at', '<=', now())
+                ->orWhere(fn ($inFlight) => $inFlight->whereNull('response_status')
+                    ->where('created_at', '<=', now()->subMinutes(config()->integer('api.idempotency_lease_minutes')))))
+            ->toBase()->delete();
 
         $claimed = ApiIdempotencyKey::query()->toBase()->insertOrIgnore([
             'id' => (string) Str::uuid(),
