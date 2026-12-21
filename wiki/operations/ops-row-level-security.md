@@ -8,6 +8,7 @@ code_refs:
     - config/database.php
     - database/migrations/2026_12_24_000100_enable_row_level_security.php
     - tests/Feature/RowSecurityTest.php
+    - tests/Unit/Support/RowSecurityProtectTableTest.php
     - tests/Feature/RowSecurityEnforcedTest.php
     - app/Console/Commands/DoctorCommand.php
     - app/Providers/AppServiceProvider.php
@@ -95,10 +96,20 @@ migration gets no policy from it. The convention test
 table that lacks `organization_isolation` with RLS enabled, so the omission is
 caught. It also fails a nullable table nobody has decided a null for, and a
 policed table whose model has no organization scope unless the test names it with
-a reason. The spec planned a `RowSecurity::policyFor($table)` helper for new
-migrations; it does not exist in `app/Support/RowSecurity.php`. How a new table's
-migration should add its policy is therefore not documented beyond copying the
-statements above.
+a reason.
+
+A create migration for a table with an `organization_id` column ends with
+`RowSecurity::protectTable('<table>')` and its `down()` calls
+`RowSecurity::unprotectTable('<table>')` before the table is dropped
+(`app/Support/RowSecurity.php`). `protectTable` runs the same three statements as
+the migration, for one table: `ENABLE ROW LEVEL SECURITY`, `DROP POLICY IF EXISTS`
+and `CREATE POLICY organization_isolation`. It is idempotent, PostgreSQL only
+(a no-op elsewhere) and independent of `DB_RLS`. The name is checked against
+`information_schema.tables` in the current schema before it is quoted into a
+statement, and an unknown name throws `InvalidArgumentException`
+(`tests/Unit/Support/RowSecurityProtectTableTest.php`). It covers the
+`organization_isolation` policy only: a nullable table that needs the
+`platform_rows` policy still adds it by hand.
 
 ## Operator setup
 

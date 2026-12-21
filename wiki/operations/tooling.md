@@ -11,7 +11,7 @@ code_refs:
     - boost.json
     - phpstan-strict.neon
     - tests/PHPStan/CognitiveComplexity/extension.neon
-updated: 2026-12-20
+updated: 2026-12-21
 ---
 
 # Tooling
@@ -63,7 +63,7 @@ sorting and import sorting. The React Compiler runs through Babel, so manual
   `platform-ops`, `resource-spine`, `testing-gates` and `ux-kit`, as do the workflow skills `contract`, `deepen`,
   `outcome` and `triage-errors`. The list tracks the installed packages: `pest-testing`
   is gone, `testing-best-practices` replaced the Pest pack, and
-  `echo-development` and `echo-react-development` are published because `laravel-echo` and `@laravel/echo-react` are dependencies, and `mcp-development` because `laravel/mcp` is. `php artisan boost:install --guidelines --skills`
+  `echo-development` and `echo-react-development` are published because `laravel-echo` and `@laravel/echo-react` are dependencies, `mcp-development` because `laravel/mcp` is, and `cashier-stripe-development` because `laravel/cashier` is. `php artisan boost:install --guidelines --skills`
   regenerates all of them ([[operations/documentation]]).
 - `.ai/rules/` holds the committed, path-scoped project rules, mapped by
   `.ai/rules/index.md`. Boost's `record-rule` tool adds to it, so a decision

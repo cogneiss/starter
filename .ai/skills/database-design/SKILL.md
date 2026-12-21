@@ -86,6 +86,10 @@ feeds the next one.
 - `foreignUuid('organization_id')->constrained()` creates no index on
   PostgreSQL. Add the index in the same migration.
 - Write `down()` so that it reverses `up()`.
+- A table with an `organization_id` column ends `up()` with
+  `RowSecurity::protectTable('<table>')` and starts `down()` with
+  `RowSecurity::unprotectTable('<table>')`, because the row-level security
+  migration only covers tables that existed when it ran.
 - Then the model: `HasUuids`, casts, the scope trait, a factory. Load
   `resource-spine` for the rest of the resource.
 - Run `php artisan migrate`, then `bin/check-migrations`, then the tests for

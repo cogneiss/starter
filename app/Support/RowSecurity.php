@@ -8,6 +8,7 @@ use App\Models\Organization;
 use Closure;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
+use InvalidArgumentException;
 
 /**
  * Keeps PostgreSQL row-level security in step with the bound organization.
@@ -96,6 +97,73 @@ final class RowSecurity
         self::$bypassDepth = 0;
 
         self::resync();
+    }
+
+    /**
+     * Put the organization_isolation policy on a table created after
+     * `2026_12_24_000100_enable_row_level_security`, which only covers the
+     * tables that existed when it ran. Call it at the end of a create migration
+     * for a table with an `organization_id` column. PostgreSQL only, and
+     * independent of `DB_RLS`: the policies exist whether or not the app is
+     * enforcing them. Safe to run twice.
+     *
+     * @throws InvalidArgumentException when the table is not in the current schema
+     */
+    public static function protectTable(string $table): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        $quoted = self::quotedTable($table);
+        $expression = "organization_id = NULLIF(current_setting('app.organization_id', true), '')::uuid"
+            ." OR current_setting('app.rls_bypass', true) = 'on'";
+
+        foreach ([
+            sprintf('ALTER TABLE %s ENABLE ROW LEVEL SECURITY', $quoted),
+            sprintf('DROP POLICY IF EXISTS organization_isolation ON %s', $quoted),
+            sprintf('CREATE POLICY organization_isolation ON %s USING (%s) WITH CHECK (%s)', $quoted, $expression, $expression),
+        ] as $statement) {
+            DB::statement($statement);
+        }
+    }
+
+    /**
+     * Reverse {@see protectTable()}: drop the policy and switch row-level
+     * security off for the table. Call it from the migration's `down()` before
+     * the table is dropped.
+     *
+     * @throws InvalidArgumentException when the table is not in the current schema
+     */
+    public static function unprotectTable(string $table): void
+    {
+        if (DB::connection()->getDriverName() !== 'pgsql') {
+            return;
+        }
+
+        $quoted = self::quotedTable($table);
+
+        foreach ([
+            sprintf('DROP POLICY IF EXISTS organization_isolation ON %s', $quoted),
+            sprintf('ALTER TABLE %s DISABLE ROW LEVEL SECURITY', $quoted),
+        ] as $statement) {
+            DB::statement($statement);
+        }
+    }
+
+    private static function quotedTable(string $table): string
+    {
+        // An identifier cannot travel as a binding, so the name is proved to be
+        // a real table in this schema before it is quoted into a statement.
+        $exists = DB::selectOne(
+            "select 1 as present from information_schema.tables
+             where table_schema = current_schema() and table_name = ? and table_type = 'BASE TABLE'",
+            [$table],
+        ) !== null;
+
+        throw_unless($exists, InvalidArgumentException::class, sprintf('Unknown table [%s].', $table));
+
+        return '"'.$table.'"';
     }
 
     private static function set(string $name, string $value): void
