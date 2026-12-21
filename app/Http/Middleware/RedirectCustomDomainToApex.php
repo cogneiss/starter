@@ -14,6 +14,13 @@ use Symfony\Component\HttpFoundation\Response;
  * A custom host is a branded entry point, never a place to sign in: no session
  * lives there, so every path but the TLS check redirects to the same path on
  * the main host. Active only in "domain" resolver mode.
+ *
+ * Known limit: the redirect goes to the main host and carries no organization
+ * context, no intended URL back to the custom host, and a 302 turns a POST into
+ * a GET. The spec asks for the organization's subdomain and a verified-host
+ * intended URL; the upgrade path is to resolve the host's organization here and
+ * redirect to its subdomain. So the membership check in
+ * DomainOrganizationResolver never runs for a web request.
  */
 final readonly class RedirectCustomDomainToApex
 {

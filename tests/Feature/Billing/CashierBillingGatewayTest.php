@@ -95,6 +95,17 @@ it('cancels immediately', function (): void {
         ->and($this->stripe->paths())->toContain('delete /v1/subscriptions/sub_fake');
 });
 
+it('does not call Stripe to cancel a subscription that has already ended', function (): void {
+    $organization = billedOrganization(now()->subDays(5));
+
+    OrganizationContext::run($organization, function () use ($organization): void {
+        Subscription::query()->firstOrFail()->forceFill(['stripe_status' => 'canceled'])->save();
+        new CashierBillingGateway()->cancelNow($organization);
+    });
+
+    expect($this->stripe->requests)->toBe([]);
+});
+
 it('leaves an organization without a subscription alone on every call', function (): void {
     $organization = Organization::factory()->create(['stripe_id' => 'cus_bare']);
     $gateway = new CashierBillingGateway();

@@ -40,6 +40,13 @@ the custom host, which is why `SESSION_DOMAIN` stays unset
 ([[operations/hosting]]). Returning to the custom host after sign-in is not
 implemented.
 
+Known limit: the redirect always lands on the main host, not on the organization's
+subdomain, and carries no intended URL back. A POST arrives as a GET (302). For
+the same reason the membership check in `DomainOrganizationResolver` is reached
+only by code that calls it directly, not by a web request. The upgrade path is to
+resolve the host's organization in the middleware and redirect to its subdomain
+with an intended URL limited to verified hosts.
+
 ## Certificates
 
 The application does not issue certificates. With a proxy that issues them on

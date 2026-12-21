@@ -37,7 +37,13 @@ final class CashierBillingGateway implements BillingGateway
 
     public function cancelNow(Organization $organization): void
     {
-        $this->subscription($organization)?->cancelNow();
+        $subscription = $this->subscription($organization);
+
+        // Archiving cancels at the period end and retention usually outlasts
+        // it, so at purge time the subscription has typically ended already.
+        if ($subscription instanceof Subscription && ! $subscription->ended()) {
+            $subscription->cancelNow();
+        }
     }
 
     public function cancelAtPeriodEnd(Organization $organization): void

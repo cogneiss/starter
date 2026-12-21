@@ -9,7 +9,9 @@ use App\Models\Subscription;
 use App\Support\OrganizationContext;
 use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Testing\TestResponse;
+use Laravel\Cashier\Events\WebhookReceived;
 use Tests\Support\StripePayloads;
 
 beforeEach(function (): void {
@@ -105,6 +107,25 @@ it('ignores a replayed event id', function (): void {
 
     expect($subscription->quantity)->toBe(3)
         ->and(Activity::withoutOrganizationScope()->where('event', 'billing_event')->count())->toBe(1);
+});
+
+it('processes the retry of an event whose first delivery failed', function (): void {
+    $organization = customerOrganization();
+    $event = StripePayloads::event('customer.subscription.created', StripePayloads::subscription('cus_one'), 'evt_retry');
+    $failures = 1;
+
+    Event::listen(WebhookReceived::class, function () use (&$failures): void {
+        throw_if($failures-- > 0, RuntimeException::class, 'handler down');
+    });
+
+    $this->withoutExceptionHandling();
+    expect(fn (): TestResponse => postStripeEvent($event))->toThrow(RuntimeException::class);
+    expect(Cache::has('stripe-event:evt_retry'))->toBeFalse()
+        ->and(subscriptionsOf($organization))->toBe(0);
+
+    postStripeEvent($event)->assertOk();
+
+    expect(subscriptionsOf($organization))->toBe(1);
 });
 
 it('acknowledges an event for a customer no organization has and writes nothing', function (): void {

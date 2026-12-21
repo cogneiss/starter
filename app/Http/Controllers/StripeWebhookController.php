@@ -11,6 +11,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
+use Throwable;
 
 /**
  * Receives Stripe's events. The signature is verified by Cashier's middleware,
@@ -35,18 +36,30 @@ final class StripeWebhookController extends WebhookController
 
         $eventId = $payload['id'] ?? null;
 
+        $replayKey = is_string($eventId) ? "stripe-event:{$eventId}" : null;
+
         // A replayed event id is acknowledged and not processed again.
-        if (is_string($eventId) && ! Cache::add("stripe-event:{$eventId}", true, now()->addHours(self::REPLAY_WINDOW_HOURS))) {
+        if ($replayKey !== null && ! Cache::add($replayKey, true, now()->addHours(self::REPLAY_WINDOW_HOURS))) {
             return new Response('Webhook Handled', 200);
         }
 
-        $organization = $this->organizationFor($payload);
+        try {
+            $organization = $this->organizationFor($payload);
 
-        if (! $organization instanceof Organization) {
-            return $this->missingMethod();
+            if (! $organization instanceof Organization) {
+                return $this->missingMethod();
+            }
+
+            return resolve(OrganizationContext::class)->runAs($organization, fn (): Response => parent::handleWebhook($request));
+        } catch (Throwable $throwable) {
+            // The event was not processed, and Stripe retries it under the same
+            // id: release the id so the retry is not acknowledged unseen.
+            if ($replayKey !== null) {
+                Cache::forget($replayKey);
+            }
+
+            throw $throwable;
         }
-
-        return resolve(OrganizationContext::class)->runAs($organization, fn (): Response => parent::handleWebhook($request));
     }
 
     /**
