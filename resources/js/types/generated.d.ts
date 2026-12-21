@@ -141,6 +141,8 @@ last_active_diff: string,
 current: boolean,
 };
 export type BulkMembershipAction = 'suspend' | 'reactivate' | 'remove';
+export type DomainJoinMode = 'auto' | 'request';
+export type DomainPurpose = 'email' | 'host';
 export type FilterType = 'select' | 'multi-select' | 'boolean' | 'range' | 'date-range';
 export type HealthStatus = 'ok' | 'degraded' | 'failed';
 export type HelpTopic = {
@@ -171,6 +173,17 @@ slug: string,
 personal: boolean,
 require_two_factor: boolean,
 logo_url: string | null,
+};
+export type OrganizationDomain = {
+id: string,
+domain: string,
+purpose: DomainPurpose,
+verified: boolean,
+verifiedAt: string | null,
+lastCheckedAt: string | null,
+recordName: string,
+recordValue: string,
+createdAt: string,
 };
 export type OrganizationExport = {
 id: string,

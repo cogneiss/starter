@@ -37,6 +37,8 @@ use App\Http\Controllers\OrganizationAiUsageController;
 use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
 use App\Http\Controllers\OrganizationController;
+use App\Http\Controllers\OrganizationDomainController;
+use App\Http\Controllers\OrganizationDomainVerifyController;
 use App\Http\Controllers\OrganizationExportController;
 use App\Http\Controllers\OrganizationExportDownloadController;
 use App\Http\Controllers\OrganizationInvitationAcceptanceController;
@@ -210,6 +212,17 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         Route::get('settings/organization/exports/{export}/download', OrganizationExportDownloadController::class)
             ->middleware('signed')
             ->name('organization-export.download');
+
+        // Domains... a name is claimed, then proven by a TXT record; a foreign id
+        // is a 404 because the lookup runs inside the organization scope.
+        Route::get('settings/domains', [OrganizationDomainController::class, 'index'])
+            ->name('organization-domain.index');
+        Route::post('settings/domains', [OrganizationDomainController::class, 'store'])
+            ->name('organization-domain.store');
+        Route::post('settings/domains/{domain}/verify', OrganizationDomainVerifyController::class)
+            ->name('organization-domain.verify');
+        Route::delete('settings/domains/{domain}', [OrganizationDomainController::class, 'destroy'])
+            ->name('organization-domain.destroy');
 
         // API Tokens...
         Route::get('settings/api-tokens', [OrganizationApiTokenController::class, 'edit'])

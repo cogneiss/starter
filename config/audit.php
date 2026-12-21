@@ -13,6 +13,7 @@ use App\Models\ApiToken;
 use App\Models\FeatureOverride;
 use App\Models\ImportBatch;
 use App\Models\OnboardingProgress;
+use App\Models\OrganizationDomain;
 use App\Models\OrganizationExport;
 use App\Models\OrganizationInvitation;
 use App\Models\SavedSearch;
@@ -39,6 +40,7 @@ return [
         ApiToken::class,
         ImportBatch::class,
         OnboardingProgress::class,
+        OrganizationDomain::class,
         OrganizationExport::class,
         OrganizationInvitation::class,
         SavedSearch::class,
@@ -66,6 +68,7 @@ return [
         'password',
         'remember_token',
         'token',
+        'verification_token',
         'secret',
         'two_factor_secret',
         'two_factor_recovery_codes',

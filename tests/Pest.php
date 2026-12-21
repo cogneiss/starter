@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Domains\LooksUpTxtRecords;
 use App\Imports\ImportRegistry;
 use App\Imports\ImportRunner;
 use App\Jobs\ParseImportBatch;
@@ -457,6 +458,33 @@ function fakeWebhookDns(array $map = [], array $default = ['93.184.216.34']): vo
             return $this->map[$hostname] ?? $this->default;
         }
     });
+}
+
+/**
+ * Answers TXT lookups from a fixed map instead of DNS, so no test touches the
+ * network. A name absent from the map has no records. Returns the map's holder
+ * so a test can publish or withdraw a record mid-run.
+ *
+ * @param  array<string, list<string>>  $records
+ */
+function fakeTxtRecords(array $records = []): ArrayObject
+{
+    $store = new ArrayObject($records);
+
+    app()->instance(LooksUpTxtRecords::class, new readonly class($store) implements LooksUpTxtRecords
+    {
+        /**
+         * @param  ArrayObject<string, list<string>>  $store
+         */
+        public function __construct(private ArrayObject $store) {}
+
+        public function lookup(string $name): array
+        {
+            return $this->store[$name] ?? [];
+        }
+    });
+
+    return $store;
 }
 
 /**

@@ -31,6 +31,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read CarbonInterface|null $deleted_at
  * @property-read Collection<int, OrganizationMembership> $memberships
  * @property-read Collection<int, User> $users
+ * @property-read Collection<int, OrganizationDomain> $domains
  */
 final class Organization extends Model
 {
@@ -39,6 +40,14 @@ final class Organization extends Model
 
     use HasUuids;
     use SoftDeletes;
+
+    /**
+     * @return HasMany<OrganizationDomain, $this>
+     */
+    public function domains(): HasMany
+    {
+        return $this->hasMany(OrganizationDomain::class);
+    }
 
     /**
      * @return HasMany<OrganizationMembership, $this>

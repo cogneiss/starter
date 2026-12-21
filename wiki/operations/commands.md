@@ -10,6 +10,7 @@ code_refs:
     - bin/check-migrations
     - phpunit.xml
     - tests/PHPStan/CognitiveComplexity/bin/report.php
+    - app/Console/Commands/RecheckDomainsCommand.php
 updated: 2026-12-21
 ---
 
@@ -102,6 +103,10 @@ depends on. Lift the pin once that is fixed upstream.
 Details per command sit with the thing it operates on:
 [[operations/testing]], [[operations/tooling]], [[domains/console-commands]],
 [[operations/documentation]].
+
+`domains:recheck` ([[domains/organization-domains]]) is scheduled daily in
+`routes/console.php` and rechecks the TXT record of every verified organization
+domain.
 
 Four commands arrived with the platform features, all scheduled in
 `routes/console.php`: `audit:verify` ([[operations/ops-audit-log]]),

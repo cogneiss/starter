@@ -65,6 +65,21 @@ delete their account. Deletion anonymises rather than shreds audit history,
 and `php artisan gdpr:purge` hard-deletes anonymised accounts once the
 retention window passes.
 
+## Domain verification
+
+An organization proves it controls a DNS name by publishing a TXT record
+`starter-verify=<token>` at `_starter-verify.<name>`. A verified name is what
+later features trust: email-domain join and custom hosts both treat it as proof
+that the organization owns the name. An unverified claim grants nothing and
+blocks nobody. Only one organization can hold a verified name, and a refused
+claim never says who holds it. The token is published in DNS by design, so it is
+not a secret, but it stays out of the audit log and application logs.
+
+Verification is not permanent. `domains:recheck` runs daily, and a name whose
+record is missing several checks in a row loses its verification; the people who
+manage domains are notified. Anything that relied on the name stops trusting it
+from that moment.
+
 ## Reporting a vulnerability
 
 Email the maintainers privately rather than opening a public issue. Do not
