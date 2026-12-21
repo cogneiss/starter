@@ -56,6 +56,7 @@ boots the app with the keys empty and fails a change that makes one required.
 | `laravel/framework` | The framework. | `config/app.php` and the other framework files | [[operations/runtime]] |
 | `inertiajs/inertia-laravel` | Server half of the Inertia React app. | `config/inertia.php` | [[features/interface]] |
 | `laravel/ai` | Agents, tools, embeddings and the MCP server. | `config/ai.php` | [[domains/ai-layer-overview]] |
+| `laravel/cashier` | Stripe subscriptions with the organization as the billable. Its routes are off (`Cashier::ignoreRoutes()`); the app owns the webhook route. Blank keys leave billing inert. | `config/cashier.php` | [[operations/packages]] |
 | `laravel/fortify` | Login, two-factor and passkeys. The kit owns registration, password reset and profile routes. | `config/fortify.php` | [[features/authentication]] |
 | `laravel/mcp` | The MCP server in `app/Mcp` builds on it. Required directly, since otherwise only the dev-only `laravel/boost` would pull it in. | package defaults | [[domains/ai-layer-overview]] |
 | `laravel/pennant` | Feature flags, resolved from the `feature_overrides` table. | `config/pennant.php` | [[domains/feature-flags]] |
@@ -68,6 +69,7 @@ boots the app with the keys empty and fails a change that makes one required.
 | `spatie/laravel-activitylog` | Storage for the audit log. | `config/activitylog.php`, `config/audit.php` | [[operations/ops-audit-log]] |
 | `spatie/laravel-data` | Typed data objects for requests and Inertia props. | package defaults | [[domains/data-objects]] |
 | `spatie/laravel-health` | The check registry behind `GET /health`. Cache uses the package's own check; the database, queue, schedule, disk and debug-mode checks are kit classes that extend its `Check`. Results stay in memory. | `config/health.php` | [[operations/ops-health]] |
+| `spatie/laravel-medialibrary` | File attachments and their media rows, one table scoped to the organization. | `config/media-library.php` | [[operations/packages]] |
 | `spatie/laravel-permission` | Roles and permissions, one set per organization (teams mode). | `config/permission.php` | [[domains/authorization]] |
 | `spatie/laravel-typescript-transformer` | Writes `resources/js/types/generated.d.ts` from PHP data objects and enums. | `app/Providers/TypeScriptTransformerServiceProvider.php` | [[architecture/type-safety]] |
 

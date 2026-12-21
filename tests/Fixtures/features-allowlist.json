@@ -3,5 +3,15 @@
         "kind": "route",
         "name": "csrf-token",
         "reason": "Empty 204 response the browser requests to refresh its CSRF cookie; it has no screen to describe."
+    },
+    {
+        "kind": "config",
+        "name": "cashier",
+        "reason": "Package config published ahead of its feature; B08 billing documents it in FEATURES.md and removes this entry."
+    },
+    {
+        "kind": "config",
+        "name": "media-library",
+        "reason": "Package config published ahead of its feature; B13 media library documents it in FEATURES.md and removes this entry."
     }
 ]

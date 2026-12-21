@@ -53,6 +53,7 @@ use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\ServiceProvider;
 use Illuminate\Validation\NotPwnedVerifier;
 use Illuminate\Validation\Rules\Password;
+use Laravel\Cashier\Cashier;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
 use Spatie\Health\Checks\Checks\CacheCheck;
@@ -72,6 +73,8 @@ final class AppServiceProvider extends ServiceProvider
 
     public function register(): void
     {
+        Cashier::ignoreRoutes();
+
         $this->app->singleton(OrganizationContext::class);
 
         $scanner = config()->array('uploads.scanners')[config()->string('uploads.scanner')] ?? NullScanner::class;
