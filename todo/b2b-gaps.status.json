@@ -1,0 +1,207 @@
+{
+    "plan": "Close the owner-approved B2B gaps: billing, plans and seats, domain join, write API, role builder, media, custom domains, host classifier (todo/specs/b2b-gaps.md)",
+    "created": "2026-12-21",
+    "order_note": "Start gate (spec section 1, run outside the sandbox): clean tree, `git log origin/main..main` empty, Orca session c2c78494-376b-4199-81cc-41be0e4cc32e not working/blocked/waiting. Wave 0: owner approves dependencies (1b), schema section 5, the defaults in section 10 and the worker count, and commits the two plan files. Wave 0b: integrator installs dependencies, then B00 merges before any wave-1 worktree. Merge order within a wave is the phase order here. Every command includes the docs gate (FEATURES tests, AgentDocPathsTest, wiki:lint, wiki:audit stale/orphaned = 0) by owner decision; wave 4 = V. Re-verified against main at 01825f0 (594fc19 invite tokens, 020b66f export of roles).",
+    "phases": [
+        {
+            "id": "B00",
+            "name": "RLS protectTable helper for new organization tables",
+            "wave": 0,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Support/RowSecurityProtectTableTest.php tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B01",
+            "name": "package schema: Cashier columns, subscriptions, subscription_items, media",
+            "wave": 1,
+            "depends_on": [
+                "B00"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/BillingSchemaTest.php tests/Unit/Conventions/RowSecurityConventionTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B02",
+            "name": "item 8 host classifier (apex vs organization host)",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Support/HostClassifierTest.php tests/Feature/SubdomainResolverTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B04",
+            "name": "member join chokepoint (existing accounts only; registration stays behind AssertRegistrationAllowed), seat guard and recount seams",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/SignupModeTest.php tests/Feature/Controllers/OrganizationInvitationAcceptanceControllerTest.php tests/Unit/Actions/OrganizationInvitationLifecycleTest.php tests/Feature/AddOrganizationMemberTest.php tests/Feature/SeatRecountDispatchTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B03",
+            "name": "shared DNS TXT domain verification (organization_domains)",
+            "wave": 1,
+            "depends_on": [
+                "B00"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationDomainTest.php tests/Feature/Console/RecheckDomainsCommandTest.php tests/Unit/Domains/DomainVerifierTest.php tests/Unit/Models/OrganizationDomainTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/CommandsAreDocumentedTest.php tests/Feature/Docs/NestedAgentContextTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B07",
+            "name": "API idempotency keys",
+            "wave": 1,
+            "depends_on": [
+                "B00"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Api/IdempotencyKeyTest.php tests/Feature/Console/PruneIdempotencyKeysCommandTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/CommandsAreDocumentedTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B05",
+            "name": "item 5 self-serve role builder, role-name checks to permissions, custom roles in export",
+            "wave": 1,
+            "depends_on": [],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/OrganizationExportTest.php tests/Unit/Conventions/NoRoleNameChecksTest.php tests/Feature/Ai/AiProposalInboxTest.php tests/Feature/OrganizationRoleTest.php tests/Feature/RoleEscalationTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B06",
+            "name": "item 2 config plan catalog + Pennant plan layer",
+            "wave": 2,
+            "depends_on": [
+                "B01"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Unit/Billing/PlanCatalogTest.php tests/Feature/Billing/PlanFeatureResolutionTest.php tests/Feature/FeatureFlagTest.php tests/Feature/RateTierTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/NestedAgentContextTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B08",
+            "name": "item 1 billing core: organization billable, Stripe webhook, audit",
+            "wave": 2,
+            "depends_on": [
+                "B01"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/StripeWebhookTest.php tests/Feature/Billing/BillingAuditTest.php tests/Feature/Billing/BillingDisabledTest.php tests/Feature/ZeroKeyBootTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/GuidelinesAreCurrentTest.php tests/Feature/Docs/NestedAgentContextTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B10",
+            "name": "item 7 custom-domain resolver",
+            "wave": 2,
+            "depends_on": [
+                "B02",
+                "B03"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/DomainOrganizationResolverTest.php tests/Unit/Support/HostClassifierTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B11",
+            "name": "item 3 email-domain join and access requests (no registration via domain in invite_only/waitlist)",
+            "wave": 2,
+            "depends_on": [
+                "B03",
+                "B04"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/DomainJoinSignupModeTest.php tests/Feature/SignupModeTest.php tests/Feature/DomainJoinTest.php tests/Feature/AccessRequestTest.php tests/Unit/Models/OrganizationAccessRequestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B12",
+            "name": "item 4 write API on invitations with write abilities",
+            "wave": 2,
+            "depends_on": [
+                "B04",
+                "B07"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Api/InvitationWriteApiTest.php tests/Feature/ApiErrorTest.php tests/Feature/ApiTokenScopeTest.php tests/Feature/ApiResourceTest.php tests/Unit/Support/ResourceQueryTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/GuidelinesAreCurrentTest.php tests/Feature/Docs/NestedAgentContextTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B13",
+            "name": "item 6 media library through the scan path",
+            "wave": 2,
+            "depends_on": [
+                "B01"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/MediaLibraryTest.php tests/Feature/Console/PurgeOrganizationMediaTest.php tests/Feature/MemberAvatarTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B09",
+            "name": "item 1 billing settings page, checkout, customer portal",
+            "wave": 3,
+            "depends_on": [
+                "B06",
+                "B08"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/BillingPageTest.php tests/Feature/Billing/CheckoutTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B14",
+            "name": "item 2 seat limits and Cashier quantity sync",
+            "wave": 3,
+            "depends_on": [
+                "B04",
+                "B06",
+                "B08"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/SignupModeTest.php tests/Feature/Billing/SeatLimitTest.php tests/Feature/Billing/SeatSyncTest.php tests/Feature/Console/SyncSeatsCommandTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/CommandsAreDocumentedTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B15",
+            "name": "item 1 grace and past-due gate middleware",
+            "wave": 3,
+            "depends_on": [
+                "B06",
+                "B08",
+                "B12"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/BillingGateTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "B16",
+            "name": "item 2 plan-gated features",
+            "wave": 3,
+            "depends_on": [
+                "B05",
+                "B06",
+                "B10",
+                "B11",
+                "B12"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/PlanGateTest.php tests/Feature/FeatureFlagTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        },
+        {
+            "id": "V1",
+            "name": "wave V docs-completeness check (features, wiki, agent docs, commands, packages)",
+            "wave": 4,
+            "depends_on": [
+                "B00",
+                "B01",
+                "B02",
+                "B04",
+                "B03",
+                "B07",
+                "B05",
+                "B06",
+                "B08",
+                "B10",
+                "B11",
+                "B12",
+                "B13",
+                "B09",
+                "B14",
+                "B15",
+                "B16"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+        }
+    ]
+}
