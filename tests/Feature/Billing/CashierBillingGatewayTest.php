@@ -65,6 +65,16 @@ it('updates the quantity, and does nothing without a subscription', function ():
     expect($this->stripe->requests)->toBe([]);
 });
 
+it('can change the quantity without proration', function (): void {
+    config(['billing.prorate' => false]);
+    $organization = billedOrganization();
+
+    OrganizationContext::run($organization, fn () => new CashierBillingGateway()->updateQuantity($organization, 7));
+
+    expect(OrganizationContext::run($organization, fn () => Subscription::query()->firstOrFail()->quantity))->toBe(7)
+        ->and(json_encode($this->stripe->requests))->toContain('none');
+});
+
 it('cancels at the period end once, and resumes inside the grace period', function (): void {
     $organization = billedOrganization();
     $gateway = new CashierBillingGateway();

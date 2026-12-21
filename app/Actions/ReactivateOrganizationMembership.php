@@ -8,6 +8,7 @@ use App\Contracts\SeatGuard;
 use App\Enums\MembershipStatus;
 use App\Jobs\RecountOrganizationSeats;
 use App\Models\OrganizationMembership;
+use Illuminate\Support\Facades\DB;
 
 final readonly class ReactivateOrganizationMembership
 {
@@ -17,14 +18,17 @@ final readonly class ReactivateOrganizationMembership
     {
         $wasActive = $membership->status === MembershipStatus::Active;
 
-        if (! $wasActive) {
-            $this->seats->assertCanAdd($membership->organization);
-        }
+        // One transaction, so the organization lock the seat guard takes is held until the status changes.
+        DB::transaction(function () use ($membership, $wasActive): void {
+            if (! $wasActive) {
+                $this->seats->assertCanAdd($membership->organization);
+            }
 
-        $membership->forceFill([
-            'status' => MembershipStatus::Active,
-            'joined_at' => $membership->joined_at ?? now(),
-        ])->save();
+            $membership->forceFill([
+                'status' => MembershipStatus::Active,
+                'joined_at' => $membership->joined_at ?? now(),
+            ])->save();
+        });
 
         if (! $wasActive) {
             dispatch(new RecountOrganizationSeats($membership->organization_id));

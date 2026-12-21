@@ -11,6 +11,8 @@ use App\Auth\Resolvers\SingleOrganizationResolver;
 use App\Auth\Resolvers\SubdomainOrganizationResolver;
 use App\Billing\BillingGateway;
 use App\Billing\CashierBillingGateway;
+use App\Billing\PlanSeatGuard;
+use App\Billing\StripeSeatSync;
 use App\Contracts\AnalyticsReporter;
 use App\Contracts\ErrorReporter;
 use App\Contracts\FileScanner;
@@ -96,6 +98,9 @@ final class AppServiceProvider extends ServiceProvider
 
         $this->app->bind(SeatGuard::class, UnlimitedSeatGuard::class);
         $this->app->bind(SeatSync::class, NullSeatSync::class);
+
+        $this->app->extend(SeatGuard::class, fn (SeatGuard $guard, Application $app): SeatGuard => config()->boolean('billing.enabled') ? $app->make(PlanSeatGuard::class) : $guard);
+        $this->app->extend(SeatSync::class, fn (SeatSync $sync, Application $app): SeatSync => config()->boolean('billing.enabled') ? $app->make(StripeSeatSync::class) : $sync);
 
         $this->app->singleton(OrganizationContext::class);
         $this->app->singleton(HostClassifier::class);

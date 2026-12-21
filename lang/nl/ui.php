@@ -47,6 +47,11 @@ return [
         'create_account' => 'Maak een account aan om te accepteren.',
     ],
 
+    'seats' => [
+        'usage' => 'Gebruikte plekken',
+        'full' => 'Geen vrije plekken meer. Verwijder een lid of kies een groter abonnement om meer mensen uit te nodigen.',
+    ],
+
     'waitlist' => [
         'title' => 'Op de wachtlijst',
         'description' => 'Registreren kan voorlopig alleen na toelating. Laat je adres achter en we mailen je zodra je plek klaar is.',

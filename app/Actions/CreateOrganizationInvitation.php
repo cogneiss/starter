@@ -10,6 +10,7 @@ use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
 use App\Support\OrganizationRoleRules;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -49,18 +50,21 @@ final readonly class CreateOrganizationInvitation
             return $this->resend->handle($pending);
         }
 
-        $this->seats->assertCanAdd($organization);
-
         $token = Str::random(40);
 
-        $invitation = OrganizationInvitation::query()->create([
-            'organization_id' => $organization->id,
-            'email' => $email,
-            'role' => $role,
-            'token' => hash('sha256', $token),
-            'invited_by_user_id' => $invitedBy->id,
-            'expires_at' => now()->addDays(7),
-        ]);
+        // One transaction, so the organization lock the seat guard takes is held until the invitation exists.
+        $invitation = DB::transaction(function () use ($organization, $invitedBy, $email, $role, $token): OrganizationInvitation {
+            $this->seats->assertCanAdd($organization);
+
+            return OrganizationInvitation::query()->create([
+                'organization_id' => $organization->id,
+                'email' => $email,
+                'role' => $role,
+                'token' => hash('sha256', $token),
+                'invited_by_user_id' => $invitedBy->id,
+                'expires_at' => now()->addDays(7),
+            ]);
+        });
 
         Notification::route('mail', $email)
             ->notify(new OrganizationInvitationNotification($invitation, $token));

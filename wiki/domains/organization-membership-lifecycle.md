@@ -19,6 +19,8 @@ code_refs:
     - app/Contracts/SeatGuard.php
     - app/Contracts/SeatSync.php
     - app/Jobs/RecountOrganizationSeats.php
+    - app/Billing/PlanSeatGuard.php
+    - app/Billing/StripeSeatSync.php
     - app/Http/Controllers/OrganizationLeaveController.php
     - app/Http/Controllers/OrganizationOwnershipTransferController.php
     - app/Http/Requests/LeaveOrganizationRequest.php
@@ -77,6 +79,12 @@ run. It calls `SeatSync::sync()` (`app/Contracts/SeatSync.php`; default
 `NullSeatSync`). It is dispatched on join, removal, leave (through removal),
 suspension, reactivation, `DeleteAccount`, `DeleteUser` and `ArchiveOrganization`.
 A job on a purged organization finds nothing and ends.
+
+With billing on, those defaults are replaced by `PlanSeatGuard` and
+`StripeSeatSync` ([[operations/ops-billing]]). What bills: an active membership
+of an active, non-deleted user. What does not: a suspended member, a deactivated
+or deleted account. A pending invitation holds a seat against the limit but is
+not billed until it is accepted.
 
 ## Leaving
 

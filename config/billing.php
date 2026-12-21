@@ -71,4 +71,25 @@ return [
         ],
     ],
 
+    /*
+    |--------------------------------------------------------------------------
+    | Seats
+    |--------------------------------------------------------------------------
+    |
+    | `seat_counts` says what takes a seat against the plan's `max_seats`:
+    | pending invitations do, suspended members do not. `seat_sync_minimum` is
+    | the lowest quantity ever sent to Stripe, because a subscription cannot
+    | go below one. `prorate` decides whether a quantity change is prorated.
+    |
+    */
+
+    'seat_counts' => [
+        'pending_invitations' => true,
+        'suspended_members' => false,
+    ],
+
+    'seat_sync_minimum' => 1,
+
+    'prorate' => true,
+
 ];

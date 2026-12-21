@@ -487,6 +487,7 @@ credential resolves, never to a header or a route parameter.
     per token. `config/api.php` holds `idempotency_hours` (24) and
     `idempotency_required` (a POST without the header is a 400);
     `api:prune-idempotency-keys` deletes expired keys hourly.
+
 Where to find these: the API answers on `api.catalogue` (the list of
 resources), `api.resources.index` and `api.resources.show`, and writes on
 `api.resources.store`, `api.resources.update` and `api.resources.destroy`. Tokens are created
@@ -554,6 +555,19 @@ plan and interval from the catalog, with one seat per member; a plan with fewer
 seats than are in use is refused. `organization-billing.portal` runs
 `OpenBillingPortal` and opens Stripe's customer portal. Both write an audit
 entry, and both return to the page through a named route, never a request value.
+
+**Seat limits and quantity sync** — with billing on, the plan's `max_seats`
+(`config/billing.php`) is enforced by `app/Billing/PlanSeatGuard.php`, the one
+place seats are counted: active members of active users plus pending
+invitations, with suspended members free (`seat_counts.pending_invitations`
+switches the invitations off). It counts under a lock on the organization
+row, in every signup mode, and refuses with a `seats` validation error
+(`app/Exceptions/SeatLimitReached.php`); existing members are never removed
+by a downgrade. `organization-invitation.create` shows seats used against the
+limit. `app/Billing/StripeSeatSync.php` sends the active-member count (at
+least `seat_sync_minimum`) to Stripe through the gateway only when it differs
+from the subscription, prorated unless `billing.prorate` is false, and
+`billing:sync-seats` reconciles every subscribed organization daily.
 
 ## Developer experience
 
@@ -1114,6 +1128,7 @@ Local loops:
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
 | `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
 | `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
+| `php artisan billing:sync-seats`               | Reconcile the billed seat quantity of every subscribed organization, daily.    |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |

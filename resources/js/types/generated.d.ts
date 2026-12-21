@@ -355,6 +355,10 @@ label: string,
 description: string | null,
 url: string,
 };
+export type SeatUsage = {
+used: number,
+limit: number,
+};
 export type SignupMode = 'open' | 'invite_only' | 'waitlist';
 export type SupportAccessGrant = {
 id: string,

@@ -8,11 +8,13 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslate } from '@/lib/i18n';
 import { create } from '@/routes/organization-invitation';
-import type { BreadcrumbItem } from '@/types';
+import type { BreadcrumbItem, SeatUsage } from '@/types';
 
 type Props = {
     roles?: string[];
+    seats?: SeatUsage | null;
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -22,13 +24,19 @@ const breadcrumbs: BreadcrumbItem[] = [
     },
 ];
 
-export default function Create({ roles = [] }: Props) {
+export default function Create({ roles = [], seats = null }: Props) {
+    const t = useTranslate();
+    const full = seats !== null && seats.used >= seats.limit;
+
     // "Already a member" and "already invited" are both server-side facts, so
     // the address is checked as it is typed rather than after the send.
     const form = useForm('post', OrganizationInvitationController.store().url, {
         email: '',
         role: roles[0] ?? '',
     });
+
+    // The seat guard reports under `seats`, which is not a field of this form.
+    const seatError = (form.errors as Record<string, string | undefined>).seats;
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
@@ -49,6 +57,16 @@ export default function Create({ roles = [] }: Props) {
                         title="Invite member"
                         description="Send someone an invitation to join this organization"
                     />
+
+                    {seats !== null && (
+                        <p
+                            className="text-sm text-muted-foreground"
+                            data-test="seat-usage"
+                        >
+                            {t('seats.usage')}: {seats.used} / {seats.limit}
+                            {full && ` ${t('seats.full')}`}
+                        </p>
+                    )}
 
                     <form onSubmit={submit} className="space-y-6">
                         <div className="grid gap-2">
@@ -93,9 +111,11 @@ export default function Create({ roles = [] }: Props) {
                             <InputError message={form.errors.role} />
                         </div>
 
+                        <InputError message={seatError} />
+
                         <Button
                             type="submit"
-                            disabled={form.processing}
+                            disabled={form.processing || full}
                             data-test="send-invitation-button"
                         >
                             Send invitation

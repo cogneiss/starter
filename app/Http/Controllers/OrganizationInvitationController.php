@@ -6,6 +6,8 @@ namespace App\Http\Controllers;
 
 use App\Actions\CreateOrganizationInvitation;
 use App\Actions\RevokeOrganizationInvitation;
+use App\Contracts\ReportsSeatUsage;
+use App\Contracts\SeatGuard;
 use App\Data\OrganizationInvitationData;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Requests\CreateOrganizationInvitationRequest;
@@ -46,7 +48,7 @@ final readonly class OrganizationInvitationController
         ]);
     }
 
-    public function create(OrganizationContext $context): Response
+    public function create(OrganizationContext $context, SeatGuard $seats): Response
     {
         $organization = $context->get();
         assert($organization instanceof Organization);
@@ -54,6 +56,7 @@ final readonly class OrganizationInvitationController
         Gate::authorize('members.invite');
 
         return Inertia::render('organization-invitation/create', [
+            'seats' => $seats instanceof ReportsSeatUsage ? $seats->usage($organization) : null,
             'roles' => Role::query()
                 ->where('organization_id', $organization->id)
                 ->orderBy('name')
