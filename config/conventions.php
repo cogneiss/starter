@@ -17,6 +17,7 @@ use App\Models\ImportBatch;
 use App\Models\ImportRow;
 use App\Models\LoginHistory;
 use App\Models\OnboardingProgress;
+use App\Models\OrganizationDomain;
 use App\Models\OrganizationExport;
 use App\Models\PlatformSetting;
 use App\Models\Role;
@@ -54,6 +55,7 @@ return [
         ImportRow::class => 'A single line of an uploaded file, reached only through its batch.',
         LoginHistory::class => 'Append-only audit table, read through UserData, never linked.',
         OnboardingProgress::class => "One person's decision to skip the activation checklist, read by the gate, never listed as a record.",
+        OrganizationDomain::class => 'A name an organization claims and proves by TXT record, managed on its own settings page, never listed as a record.',
         OrganizationExport::class => 'One request for a zip of the organization data, shown on its own settings page, never listed as a record.',
         Role::class => 'pending resource adapter',
         RoleTemplate::class => 'Seed data for new organizations, not a user-facing record.',

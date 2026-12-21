@@ -11,6 +11,8 @@ use App\Auth\Resolvers\SubdomainOrganizationResolver;
 use App\Contracts\AnalyticsReporter;
 use App\Contracts\ErrorReporter;
 use App\Contracts\FileScanner;
+use App\Domains\LooksUpTxtRecords;
+use App\Domains\NativeTxtLookup;
 use App\Enums\KnownFeatures;
 use App\Exceptions\RegistrationClosedException;
 use App\Listeners\DispatchWebhookEvents;
@@ -84,6 +86,8 @@ final class AppServiceProvider extends ServiceProvider
         $this->app->singleton(ResourceRegistry::class);
 
         $this->app->bind(ResolvesHostnames::class, NativeHostnameResolver::class);
+
+        $this->app->bind(LooksUpTxtRecords::class, NativeTxtLookup::class);
 
         $this->app->bind(
             OrganizationResolver::class,

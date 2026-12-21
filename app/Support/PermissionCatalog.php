@@ -142,6 +142,12 @@ final class PermissionCatalog
                 'Manage roles',
                 "Create, edit and delete the organization's own roles.",
             ),
+            new PermissionDefinition(
+                'domains.manage',
+                'Domains',
+                'Manage domains',
+                'Claim email domains and hostnames for the organization, verify them and remove them.',
+            ),
         ];
     }
 

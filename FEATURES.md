@@ -229,6 +229,21 @@ list is `organization-export.index`, the signed 30-minute download is
 pending or building for longer than `export_stale_after_minutes` as failed. The `organization.export`
 permission belongs to the owner role only.
 
+An organization can prove it controls a DNS name, which later features build on
+(email-domain join, custom hosts). A member with the `domains.manage` permission
+claims a name on the settings page (`organization-domain.index`,
+`organization-domain.store`), publishes the TXT record the page shows at
+`_starter-verify.<name>`, and checks it (`organization-domain.verify`,
+rate-limited to 10 attempts an hour per organization). Names can be removed
+(`organization-domain.destroy`). `AddOrganizationDomain`,
+`VerifyOrganizationDomain` and `RemoveOrganizationDomain` do the work. An
+unverified claim never blocks another organization, only one organization holds a
+verified name, and a name another organization holds fails with the same message
+as a missing record. Email claims refuse public providers. Every day
+`domains:recheck` looks the record up again and drops the verification after
+`recheck_max_failures` misses in a row, telling the domain managers.
+`config/domains.php` holds the record prefix, the provider list and both limits.
+
 
 ### Pages
 
@@ -966,6 +981,7 @@ Local loops:
 | `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
 | `php artisan gdpr:export <user>`               | Queue a personal-data export for a user, by id or email.                      |
 | `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
+| `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |
