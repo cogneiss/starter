@@ -243,6 +243,19 @@ archived organization is purged. Without the GD extension the file is stored as
 uploaded. The logo shows in the sidebar switcher, with the organization's
 initials when there is none.
 
+A member can have a profile picture, the first use of the media library. On
+the profile settings page (`user-profile.edit`) a signed-in member uploads a PNG,
+JPEG or WebP of at most 1 MB and 1024 by 1024 pixels with `member-avatar.store`
+and removes it with `member-avatar.destroy`. The picture belongs to the member's
+membership of the open organization, so each organization can show a different
+one. A file becomes media only through `AttachScannedMedia`: `ScanTempUpload`
+scans it, `PromoteTempUpload` lets it out only on a clean verdict, and the
+temporary copy is deleted either way. Another organization's upload is a 404.
+Media has no conversions (`config/media-library.php`), and `PurgeOrganizationMedia`,
+registered under `file_purgers` in `config/organizations.php`, deletes the files
+when an archived organization is purged. The picture shows in the user menu and
+in the members list (`organization-members`).
+
 Support access puts the organization in charge of that impersonation. A member
 with the `support.manage` permission grants platform staff access for
 1 to 72 hours on the settings page (`support-access.index`,

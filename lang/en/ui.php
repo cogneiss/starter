@@ -477,4 +477,17 @@ return [
     'api_tokens' => [
         'write_abilities' => 'Write abilities',
     ],
+
+    'member_avatar' => [
+        'heading' => 'Profile picture',
+        'help' => 'Shown to the other members of this organization. PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',
+        'upload' => 'Upload picture',
+        'remove' => 'Remove picture',
+        'saved' => 'Picture updated.',
+        'removed' => 'Picture removed.',
+    ],
+
+    'media' => [
+        'refused' => 'The file could not be accepted. Try another file.',
+    ],
 ];

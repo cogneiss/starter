@@ -7,6 +7,7 @@ namespace App\Models;
 use App\Concerns\BelongsToOrganization;
 use Database\Factories\MediaFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
+use Illuminate\Support\Facades\Storage;
 use Spatie\MediaLibrary\MediaCollections\Models\Media as BaseMedia;
 
 /**
@@ -19,4 +20,17 @@ final class Media extends BaseMedia
 
     /** @use HasFactory<MediaFactory> */
     use HasFactory;
+
+    /**
+     * A signed, expiring address when the disk can sign one, the plain
+     * address otherwise (the public disk).
+     */
+    public function displayUrl(): string
+    {
+        if (Storage::disk($this->disk)->providesTemporaryUrls()) {
+            return $this->getTemporaryUrl();
+        }
+
+        return $this->getUrl();
+    }
 }

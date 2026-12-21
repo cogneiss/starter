@@ -26,6 +26,7 @@ declare module '@inertiajs/core' {
             appUrl: string;
             auth: Auth;
             organization: Organization | null;
+            memberAvatarUrl: string | null;
             organizations: Organization[];
             joinableOrganizations: boolean;
             impersonating: Impersonator | null;

@@ -88,8 +88,13 @@ return [
 
     /*
      * By default all conversions will be performed on a queue.
+     *
+     * Known limit: off, because the package's conversion jobs are not
+     * OrganizationAware, so under the fail-closed Media scope a queued
+     * conversion finds nothing. No conversions are registered. To add some,
+     * subclass the package job with OrganizationAware first, then turn this on.
      */
-    'queue_conversions_by_default' => env('QUEUE_CONVERSIONS_BY_DEFAULT', true),
+    'queue_conversions_by_default' => false,
 
     /*
      * Should queued conversions be dispatched after database transactions have committed?

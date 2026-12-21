@@ -82,6 +82,7 @@ See [[operations/documentation]] for the loop that keeps pages current.
 - [[domains/organization-network-policy]]
 - [[domains/organization-archive]]
 - [[domains/organization-logo]]
+- [[domains/media-library]]
 - [[domains/password-breach-check]]
 - [[domains/auth-drivers]] (superseded by [[features/authentication]])
 - [[domains/authorization]]

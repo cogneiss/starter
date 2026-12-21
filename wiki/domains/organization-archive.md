@@ -12,6 +12,7 @@ code_refs:
     - app/Policies/OrganizationPolicy.php
     - app/Support/PurgeTempUploadFiles.php
     - app/Support/PurgeOrganizationLogo.php
+    - app/Support/PurgeOrganizationMedia.php
     - app/Support/PurgeOrganizationExportFiles.php
     - config/organizations.php
     - routes/web.php

@@ -52,6 +52,9 @@ An upload lands in a temporary record, is scanned, and only then becomes a real
 file. `app/Imports` runs registry-driven batches; a machine without a scanner
 gets `NullScanner` and promotes on trust, which `app:doctor` reports.
 
+A model receives media only through `AttachScannedMedia`; a test fails on any
+`addMedia` call outside it.
+
 ## Never hard-code copy, colour or duration
 
 User-facing strings come from `lang/*` through `resources/js/lib/i18n.ts` and a

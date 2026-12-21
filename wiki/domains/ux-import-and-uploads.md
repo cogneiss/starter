@@ -146,3 +146,4 @@ another tenant's, so both answer 404 — see
 `uploads:prune` runs its cross-organization sweep inside `RowSecurity::bypass`
 ([[operations/ops-row-level-security]]). The organization logo reuses this
 quarantine path end to end ([[domains/organization-logo]]).
+The media library takes files from the same path and from nowhere else ([[domains/media-library]]).

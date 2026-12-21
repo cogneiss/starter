@@ -18,6 +18,7 @@ final class OrganizationMemberData extends Data
         public string $email,
         public MembershipStatus $status,
         public ?string $role,
+        public ?string $avatar_url,
     ) {}
 
     public static function fromModel(OrganizationMembership $membership): self
@@ -30,6 +31,7 @@ final class OrganizationMemberData extends Data
             email: $membership->user->email,
             status: $membership->status,
             role: is_string($role) ? $role : null,
+            avatar_url: $membership->avatarUrl(),
         );
     }
 }

@@ -235,6 +235,7 @@ name: string,
 email: string,
 status: MembershipStatus,
 role: string | null,
+avatar_url: string | null,
 };
 export type OrganizationRole = {
 id: number,
