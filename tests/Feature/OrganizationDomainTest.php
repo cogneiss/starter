@@ -69,6 +69,14 @@ it('refuses the application host and anything under it', function (string $prefi
         ->assertSessionHasErrors('domain');
 })->with(['', 'evil.']);
 
+it('refuses a configured extra apex host and anything under it', function (string $domain): void {
+    config(['organizations.apex_hosts' => ['marketing.example']]);
+
+    $this->actingAs($this->owner)
+        ->post(route('organization-domain.store'), ['domain' => $domain, 'purpose' => 'host'])
+        ->assertSessionHasErrors('domain');
+})->with(['marketing.example', 'evil.marketing.example']);
+
 it('allows a public provider as a host and refuses a repeat claim', function (): void {
     $this->actingAs($this->owner)
         ->post(route('organization-domain.store'), ['domain' => 'gmail.com', 'purpose' => 'host'])

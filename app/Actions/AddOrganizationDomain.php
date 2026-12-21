@@ -6,15 +6,17 @@ namespace App\Actions;
 
 use App\Domains\NormalizeDomain;
 use App\Enums\DomainPurpose;
+use App\Enums\HostKind;
 use App\Models\Organization;
 use App\Models\OrganizationDomain;
 use App\Models\User;
+use App\Support\HostClassifier;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 final readonly class AddOrganizationDomain
 {
-    public function __construct(private NormalizeDomain $normalize) {}
+    public function __construct(private NormalizeDomain $normalize, private HostClassifier $hostClassifier) {}
 
     /**
      * Records an unverified claim. Nothing is granted until the TXT record is
@@ -56,14 +58,6 @@ final readonly class AddOrganizationDomain
 
     private function isApplicationHost(string $name): bool
     {
-        $apex = parse_url(config()->string('app.url'), PHP_URL_HOST);
-
-        if (! is_string($apex) || $apex === '') {
-            return false;
-        }
-
-        $apex = Str::lower($apex);
-
-        return $name === $apex || str_ends_with($name, '.'.$apex);
+        return $this->hostClassifier->classify($name) !== HostKind::CustomDomain;
     }
 }

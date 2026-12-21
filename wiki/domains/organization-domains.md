@@ -12,6 +12,7 @@ code_refs:
     - app/Domains/DomainVerifier.php
     - app/Domains/NormalizeDomain.php
     - app/Actions/AddOrganizationDomain.php
+    - app/Support/HostClassifier.php
     - app/Actions/VerifyOrganizationDomain.php
     - app/Actions/RemoveOrganizationDomain.php
     - app/Console/Commands/RecheckDomainsCommand.php
@@ -49,8 +50,9 @@ here, which `NativeTxtLookup` records as a known limit.
 
 `NormalizeDomain` lower-cases, strips a trailing dot, converts an IDN to punycode
 and refuses schemes, ports, paths, credentials, IP addresses and single labels.
-`AddOrganizationDomain` also refuses the application host (from `APP_URL`) and
-anything under it, and, for the email purpose, every name in
+`AddOrganizationDomain` also refuses every host `App\Support\HostClassifier` does
+not call a custom domain (the `APP_URL` host, `organizations.apex_hosts` and
+anything under them), and, for the email purpose, every name in
 `domains.public_email_providers`. A repeat claim by the same organization for the
 same purpose is refused.
 
