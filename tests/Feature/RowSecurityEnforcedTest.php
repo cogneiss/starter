@@ -23,6 +23,7 @@ use App\Models\WaitlistEntry;
 use App\Models\WebhookEndpoint;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Process;
@@ -195,6 +196,42 @@ it('leaves bypass off when turning it on throws', function (): void {
     resolve(OrganizationContext::class)->set($this->orgA);
 
     expect(DB::table('webhook_endpoints')->pluck('organization_id')->all())->toBe([$this->orgA->id]);
+});
+
+it('does not mask the original error when the transaction has already failed', function (): void {
+    enforceRowSecurity();
+
+    DB::beginTransaction();
+
+    try {
+        DB::select('select 1/0');
+    } catch (QueryException $queryException) {
+        expect($queryException->getCode())->toBe('22012');
+    }
+
+    // The transaction is aborted now: the next statement answers 25P02.
+    expect(fn () => DB::select('select 1'))->toThrow(fn (QueryException $e): bool => $e->getCode() === '25P02');
+
+    RowSecurity::resync();
+
+    DB::rollBack();
+
+    expect(bypassSetting())->toBe('off');
+});
+
+it('rethrows a database error from a session setting that is not a failed transaction', function (): void {
+    enforceRowSecurity();
+
+    DB::connection()->beforeExecuting(function (string $sql): void {
+        if (str_contains($sql, 'set_config')) {
+            $pdo = new PDOException('permission denied');
+            new ReflectionProperty(Exception::class, 'code')->setValue($pdo, '42501');
+
+            throw new QueryException('pgsql', $sql, [], $pdo);
+        }
+    });
+
+    expect(fn () => RowSecurity::resync())->toThrow(fn (QueryException $e): bool => $e->getCode() === '42501');
 });
 
 it('clears a bypass a failed job left on', function (): void {

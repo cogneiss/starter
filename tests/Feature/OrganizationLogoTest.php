@@ -12,6 +12,14 @@ use App\Support\PurgeOrganizationLogo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Validation\ValidationException;
+
+/*
+ * Shadows function_exists() inside App\Actions so one test can pretend GD is
+ * missing. It must exist before any test runs the action: PHP caches the global
+ * fallback of an unqualified call the first time it resolves.
+ */
+eval('namespace App\Actions; function function_exists(string $name): bool { return ($GLOBALS["without_gd"] ?? false) ? false : \function_exists($name); }');
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -155,4 +163,68 @@ it('purges the logo directory with the organization', function (): void {
 
     expect(Storage::disk('public')->exists($path))->toBeFalse()
         ->and(resolve(UpdateOrganizationLogo::class))->toBeInstanceOf(UpdateOrganizationLogo::class);
+});
+
+function logoUpload(object $test, string $bytes, string $mime): TempUpload
+{
+    $path = 'temp/'.fake()->uuid();
+
+    Storage::disk('temp-uploads')->put($path, $bytes);
+
+    return TempUpload::factory()->clean()->create([
+        'organization_id' => $test->organization->id,
+        'user_id' => $test->owner->id,
+        'disk' => 'temp-uploads',
+        'path' => $path,
+        'mime' => $mime,
+    ]);
+}
+
+function pngBytes(): string
+{
+    $image = imagecreatetruecolor(8, 8);
+
+    ob_start();
+    imagepng($image);
+
+    return (string) ob_get_clean();
+}
+
+it('re-encodes a WebP logo and stores it with a webp extension', function (): void {
+    $image = imagecreatetruecolor(8, 8);
+    ob_start();
+    imagewebp($image);
+    $webp = (string) ob_get_clean();
+
+    $organization = resolve(UpdateOrganizationLogo::class)->handle($this->organization, logoUpload($this, $webp, 'image/webp'));
+
+    $stored = Storage::disk('public')->get($organization->logo_path);
+
+    expect($organization->logo_path)->toEndWith('.webp')
+        ->and(mb_substr($stored, 0, 4))->toBe('RIFF')
+        ->and(mb_substr($stored, 8, 4))->toBe('WEBP');
+});
+
+it('refuses bytes GD cannot decode and leaves nothing behind', function (): void {
+    $upload = logoUpload($this, 'this is not an image', 'image/png');
+
+    expect(fn () => resolve(UpdateOrganizationLogo::class)->handle($this->organization, $upload))
+        ->toThrow(ValidationException::class);
+
+    expect($this->organization->refresh()->logo_path)->toBeNull()
+        ->and(Storage::disk('public')->allFiles())->toBe([])
+        ->and(Storage::disk('temp-uploads')->allFiles())->toBe([]);
+});
+
+it('stores the bytes as they arrived when the GD extension is missing', function (): void {
+    $bytes = pngBytes().'metadata-that-gd-would-drop';
+    $GLOBALS['without_gd'] = true;
+
+    try {
+        $organization = resolve(UpdateOrganizationLogo::class)->handle($this->organization, logoUpload($this, $bytes, 'image/png'));
+    } finally {
+        $GLOBALS['without_gd'] = false;
+    }
+
+    expect(Storage::disk('public')->get($organization->logo_path))->toBe($bytes);
 });

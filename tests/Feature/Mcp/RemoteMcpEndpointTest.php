@@ -134,6 +134,13 @@ describe('with the endpoint on', function (): void {
         remoteMcpCall($this, $bearer, 'tools/list', headers: ['Origin' => config('app.url')])->assertOk();
     });
 
+    it('fails closed for a browser origin when the application url has no scheme and host', function (): void {
+        config()->set('app.url', 'localhost');
+        [, $bearer] = apiBearer($this->organization, ['mcp:use'], $this->owner);
+
+        remoteMcpCall($this, $bearer, 'tools/list', headers: ['Origin' => 'http://localhost'])->assertForbidden();
+    });
+
     it('lists the tools and scopes a tool call to the token organization', function (): void {
         $other = Organization::factory()->create();
         User::factory()->forOrganization($other)->create(['email' => 'elsewhere@example.com']);

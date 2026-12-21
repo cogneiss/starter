@@ -175,3 +175,12 @@ it('describes an entry by its timestamp and offers no causer options without a b
 
     expect($causerFilter->options)->toBe([]);
 });
+
+it('stamps an entry written without an organization with the bound one', function (): void {
+    $entry = resolve(OrganizationContext::class)->runAs(
+        $this->organization,
+        fn (): Activity => Activity::query()->create(['log_name' => 'default', 'description' => 'implicit']),
+    );
+
+    expect($entry->fresh()->organization_id)->toBe($this->organization->id);
+});

@@ -136,3 +136,11 @@ it('reports an expired grant as inactive', function (): void {
         ->and(SupportAccessGrant::activeFor($this->organization->id))->toBeNull()
         ->and(SupportAccessGrant::activeFor(null))->toBeNull();
 });
+
+it('names the user who revoked a grant', function (): void {
+    $grant = SupportAccessGrant::factory()->create(['organization_id' => $this->organization->id]);
+
+    $this->actingAs($this->owner)->delete(route('support-access.destroy', $grant));
+
+    expect($grant->fresh()->revokedBy->is($this->owner))->toBeTrue();
+});
