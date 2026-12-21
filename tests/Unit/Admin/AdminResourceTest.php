@@ -14,7 +14,8 @@ it('declares every page over the same read-only resource contract', function ():
             ->and($resource->dataClass())->toBe(AdminRowData::class)
             ->and($resource->policy())->toBeNull()
             ->and($resource->url($organization))->toBe(route('admin.pages', ['page' => $key]))
-            ->and($resource->recordDescription($organization))->toBeNull();
+            ->and($resource->recordDescription($organization))->toBeNull()
+            ->and($resource->includes())->toBe([]);
     }
 
     expect(AdminResources::pages()['organizations']->recordLabel($organization))
