@@ -2,12 +2,19 @@
 
 declare(strict_types=1);
 
+use App\Actions\RequestOrganizationAccess;
 use App\Actions\UpdateOrganizationMembershipRole;
+use App\Enums\AccessRequestStatus;
+use App\Enums\DomainJoinMode;
 use App\Models\Organization;
+use App\Models\OrganizationAccessRequest;
+use App\Models\OrganizationDomain;
 use App\Models\OrganizationInvitation;
 use App\Models\Role;
 use App\Models\User;
+use App\Notifications\OrganizationAccessRequested;
 use App\Support\OrganizationContext;
+use Illuminate\Support\Facades\Notification;
 
 beforeEach(function (): void {
     $this->organization = Organization::factory()->create();
@@ -230,4 +237,119 @@ it('refuses to rename or delete the role an ownership transfer demotes the forme
         ->assertSessionHasErrors('role');
 
     expect($admin->fresh()->name)->toBe('Admin');
+});
+
+it('refuses a domain manager setting a join role stronger than their own', function (): void {
+    $editor = editorHolding($this->organization, ['domains.manage']);
+    $domain = OrganizationDomain::factory()->verified()->create(['organization_id' => $this->organization->id, 'domain' => 'acme.com']);
+
+    $this->actingAs($editor)
+        ->patch(route('organization-domain.update', $domain), ['join_mode' => 'auto', 'join_role' => 'Admin'])
+        ->assertSessionHasErrors('join_role');
+
+    expect($domain->fresh()->join_mode)->toBeNull()
+        ->and($domain->fresh()->join_role)->toBeNull();
+});
+
+it('lets a domain manager set a join role made of permissions they hold', function (): void {
+    $editor = editorHolding($this->organization, ['domains.manage', 'members.invite', 'audit.view']);
+    $weaker = Role::query()->create([
+        'organization_id' => $this->organization->id,
+        'name' => 'Weaker',
+        'guard_name' => config()->string('auth.defaults.guard'),
+        'protected' => false,
+    ]);
+    $weaker->syncPermissions(['audit.view']);
+
+    $domain = OrganizationDomain::factory()->verified()->create(['organization_id' => $this->organization->id, 'domain' => 'acme.com']);
+
+    $this->actingAs($editor)
+        ->patch(route('organization-domain.update', $domain), ['join_mode' => 'auto', 'join_role' => 'Weaker'])
+        ->assertSessionHasNoErrors();
+
+    expect($domain->fresh()->join_role)->toBe('Weaker');
+});
+
+it('checks the default join role when a domain manager sets no role', function (): void {
+    config(['organizations.default_join_role' => 'Admin']);
+    $editor = editorHolding($this->organization, ['domains.manage']);
+    $domain = OrganizationDomain::factory()->verified()->create(['organization_id' => $this->organization->id, 'domain' => 'acme.com']);
+
+    $this->actingAs($editor)
+        ->patch(route('organization-domain.update', $domain), ['join_mode' => 'auto'])
+        ->assertSessionHasErrors('join_role');
+
+    expect($domain->fresh()->join_mode)->toBeNull();
+});
+
+it('refuses an approver admitting someone into a role stronger than their own', function (): void {
+    $domain = OrganizationDomain::factory()->verified()->create([
+        'organization_id' => $this->organization->id,
+        'domain' => 'acme.com',
+        'join_mode' => DomainJoinMode::Request,
+        'join_role' => 'Admin',
+    ]);
+    $person = User::factory()->create(['email' => 'ada@acme.com']);
+    $approver = editorHolding($this->organization, ['members.view', 'members.invite']);
+
+    resolve(RequestOrganizationAccess::class)->handle($person, $domain);
+    $request = OrganizationAccessRequest::withoutOrganizationScope()->sole();
+
+    $this->flushSession();
+    auth()->forgetGuards();
+    $this->actingAs($approver)
+        ->patch(route('organization-access-request.update', $request), ['decision' => 'approve'])
+        ->assertSessionHasErrors('request');
+
+    expect($request->fresh()->status)->toBe(AccessRequestStatus::Pending)
+        ->and($person->memberships()->exists())->toBeFalse();
+
+    $this->flushSession();
+    auth()->forgetGuards();
+    $this->actingAs($this->owner)
+        ->patch(route('organization-access-request.update', $request), ['decision' => 'approve'])
+        ->assertSessionHasNoErrors();
+
+    expect($person->memberships()->exists())->toBeTrue();
+});
+
+it('tells only the members who can invite when somebody asks to join', function (): void {
+    Notification::fake();
+    $domain = OrganizationDomain::factory()->verified()->create([
+        'organization_id' => $this->organization->id,
+        'domain' => 'acme.com',
+        'join_mode' => DomainJoinMode::Request,
+    ]);
+    $inviter = editorHolding($this->organization, ['members.view', 'members.invite']);
+    $viewer = editorHolding($this->organization, ['members.view']);
+    $person = User::factory()->create(['email' => 'ada@acme.com']);
+
+    resolve(RequestOrganizationAccess::class)->handle($person, $domain);
+
+    Notification::assertSentTo($this->owner, OrganizationAccessRequested::class);
+    Notification::assertSentTo($inviter, OrganizationAccessRequested::class);
+    Notification::assertNotSentTo($viewer, OrganizationAccessRequested::class);
+});
+
+it('refuses an admin demoting an owner and lets an owner demote an owner', function (): void {
+    $secondOwner = User::factory()->forOrganization($this->organization, 'Owner')->create();
+    $admin = User::factory()->forOrganization($this->organization, 'Admin')->create();
+
+    $this->actingAs($admin)
+        ->patch(route('organization-member.update', $secondOwner->memberships()->sole()->id), ['role' => 'Member'])
+        ->assertSessionHasErrors('role');
+
+    resolve(OrganizationContext::class)->runAs($this->organization, function () use ($secondOwner): void {
+        expect($secondOwner->fresh()->getRoleNames()->all())->toBe(['Owner']);
+    });
+
+    $this->flushSession();
+    auth()->forgetGuards();
+    $this->actingAs($this->owner)
+        ->patch(route('organization-member.update', $secondOwner->memberships()->sole()->id), ['role' => 'Member'])
+        ->assertSessionHasNoErrors();
+
+    resolve(OrganizationContext::class)->runAs($this->organization, function () use ($secondOwner): void {
+        expect($secondOwner->fresh()->getRoleNames()->all())->toBe(['Member']);
+    });
 });

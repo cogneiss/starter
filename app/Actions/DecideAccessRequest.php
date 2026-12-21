@@ -10,6 +10,7 @@ use App\Models\OrganizationAccessRequest;
 use App\Models\OrganizationDomain;
 use App\Models\User;
 use App\Notifications\OrganizationAccessRequestDecided;
+use App\Support\OrganizationRoleRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
@@ -19,6 +20,7 @@ final readonly class DecideAccessRequest
         private DiscoverJoinableOrganizations $discover,
         private AddOrganizationMember $members,
         private ResolveDomainJoinRole $roles,
+        private OrganizationRoleRules $roleRules,
     ) {}
 
     /**
@@ -44,7 +46,7 @@ final readonly class DecideAccessRequest
             }
 
             if ($approve) {
-                $this->join($locked);
+                $this->join($locked, $decider);
             }
 
             $locked->forceFill([
@@ -73,7 +75,7 @@ final readonly class DecideAccessRequest
         });
     }
 
-    private function join(OrganizationAccessRequest $request): void
+    private function join(OrganizationAccessRequest $request, User $decider): void
     {
         $offered = $this->discover->handle($request->user)->firstWhere('id', $request->organization_domain_id);
 
@@ -81,6 +83,14 @@ final readonly class DecideAccessRequest
             throw ValidationException::withMessages(['request' => __('ui.access_requests.stale')]);
         }
 
-        $this->members->handle($request->organization, $request->user, $this->roles->handle($offered));
+        $role = $this->roles->handle($offered);
+
+        try {
+            $this->roleRules->assertAssignable($request->organization, $decider, $role);
+        } catch (ValidationException $validationException) {
+            throw ValidationException::withMessages(['request' => $validationException->errors()['role']]);
+        }
+
+        $this->members->handle($request->organization, $request->user, $role);
     }
 }

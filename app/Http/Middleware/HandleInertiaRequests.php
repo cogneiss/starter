@@ -87,11 +87,11 @@ final class HandleInertiaRequests extends Middleware
                 'user' => $user instanceof User ? UserData::fromModel($user) : null,
             ],
             'organization' => $organization instanceof Organization ? OrganizationData::fromModel($organization) : null,
-            'memberAvatarUrl' => $user instanceof User && $organization instanceof Organization
+            'memberAvatarUrl' => fn (): ?string => $user instanceof User && $organization instanceof Organization
                 ? $this->avatarFor($user, $organization)
                 : null,
             'organizations' => $user instanceof User ? $this->organizationsFor($user) : [],
-            'joinableOrganizations' => $user instanceof User && resolve(DiscoverJoinableOrganizations::class)->handle($user)->isNotEmpty(),
+            'joinableOrganizations' => fn (): bool => $user instanceof User && resolve(DiscoverJoinableOrganizations::class)->offersAny($user),
             'impersonating' => $this->impersonating(),
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)

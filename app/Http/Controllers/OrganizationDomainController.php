@@ -62,12 +62,13 @@ final readonly class OrganizationDomainController
         return to_route('organization-domain.index');
     }
 
-    public function update(OrganizationDomain $domain, UpdateOrganizationDomainRequest $request, UpdateOrganizationDomainJoin $action): RedirectResponse
+    public function update(OrganizationDomain $domain, UpdateOrganizationDomainRequest $request, #[CurrentUser] User $user, UpdateOrganizationDomainJoin $action): RedirectResponse
     {
         Gate::authorize('update', $domain);
 
         $action->handle(
             $domain,
+            $user,
             DomainJoinMode::tryFrom($request->string('join_mode')->value()),
             $request->filled('join_role') ? $request->string('join_role')->value() : null,
         );

@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\DeleteAccount;
+use App\Actions\DeleteUser;
 use App\Contracts\FileScanner;
 use App\Jobs\ScanTempUpload;
 use App\Models\Media;
@@ -81,6 +83,22 @@ it('removes the avatar file when the membership is deleted, with no organization
     expect(Media::withoutOrganizationScope()->whereKey($media->id)->exists())->toBeFalse()
         ->and(Storage::disk('public')->exists($path))->toBeFalse();
 });
+
+it('removes the avatar row and file when the account is deleted for good or anonymised', function (string $how): void {
+    uploadAvatar($this);
+    $media = Media::query()->firstOrFail();
+    $path = $media->getPathRelativeToRoot();
+
+    resolve(OrganizationContext::class)->forget();
+
+    match ($how) {
+        'deleted' => resolve(DeleteUser::class)->handle($this->member),
+        'anonymised' => resolve(DeleteAccount::class)->handle($this->member),
+    };
+
+    expect(Media::withoutOrganizationScope()->whereKey($media->id)->exists())->toBeFalse()
+        ->and(Storage::disk('public')->exists($path))->toBeFalse();
+})->with(['deleted', 'anonymised']);
 
 it('refuses an unscanned file', function (): void {
     Bus::fake([ScanTempUpload::class]);

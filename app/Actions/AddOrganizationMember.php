@@ -25,6 +25,7 @@ final readonly class AddOrganizationMember
     public function __construct(
         private OrganizationContext $context,
         private SeatGuard $seats,
+        private DiscoverJoinableOrganizations $joinable,
     ) {}
 
     /**
@@ -72,6 +73,7 @@ final readonly class AddOrganizationMember
         }
 
         if (! $existing instanceof OrganizationMembership) {
+            $this->joinable->forgetOffer($user);
             dispatch(new RecountOrganizationSeats($organization->id));
         }
 

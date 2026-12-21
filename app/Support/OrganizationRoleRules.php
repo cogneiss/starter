@@ -96,6 +96,23 @@ final readonly class OrganizationRoleRules
     }
 
     /**
+     * The other half of assertAssignable: an actor changes a member's roles only
+     * while holding everything the member's current roles carry, so a weaker
+     * member cannot demote a stronger one.
+     *
+     * @throws ValidationException
+     */
+    public function assertMayReplaceRolesOf(Organization $organization, User $actor, User $target): void
+    {
+        /** @var list<string> $current */
+        $current = $this->context->runAs($organization, fn (): array => $target->getRoleNames()->values()->all());
+
+        foreach ($current as $roleName) {
+            $this->assertAssignable($organization, $actor, $roleName);
+        }
+    }
+
+    /**
      * @param  list<string>  $permissions
      * @return list<string>
      */

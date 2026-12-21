@@ -239,3 +239,21 @@ it('lists the domain join fields and the assignable roles on the domains page', 
             ->where('domains.0.joinMode', 'auto')
             ->where('roles', fn ($roles): bool => collect($roles)->contains('Member') && collect($roles)->doesntContain('Owner')));
 });
+
+it('serves the joinable flag from the cache and clears it once the person joins', function (): void {
+    $discover = resolve(DiscoverJoinableOrganizations::class);
+
+    expect($discover->offersAny($this->person))->toBeTrue();
+
+    $this->domain->forceFill(['join_mode' => null])->save();
+
+    expect($discover->offersAny($this->person))->toBeTrue();
+
+    $this->domain->forceFill(['join_mode' => DomainJoinMode::Auto])->save();
+
+    domainJoinActor($this->person)
+        ->post(route('organization-join.store'), ['domain_id' => $this->domain->id])
+        ->assertSessionHasNoErrors();
+
+    expect($discover->offersAny($this->person))->toBeFalse();
+});

@@ -30,6 +30,9 @@ final readonly class DeleteUser
 
                 AiMemory::query()->where('user_id', $user->id)->delete();
 
+                // The cascade removes the memberships without model events, so their avatars go here.
+                $user->memberships()->get()->each(fn (OrganizationMembership $membership) => $membership->purgeMedia());
+
                 $user->forceDelete();
 
                 $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));

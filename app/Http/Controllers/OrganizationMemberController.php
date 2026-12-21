@@ -67,7 +67,9 @@ final readonly class OrganizationMemberController
 
         if ($request->has('role')) {
             try {
-                $roles->assertAssignable($member->organization, $request->user() ?? abort(401), $request->string('role')->value());
+                $actor = $request->user() ?? abort(401);
+                $roles->assertAssignable($member->organization, $actor, $request->string('role')->value());
+                $roles->assertMayReplaceRolesOf($member->organization, $actor, $member->user);
                 $updateRole->handle($member, $request->string('role')->value());
             } catch (ValidationException $exception) {
                 // An inline edit puts the row back to what the server last said

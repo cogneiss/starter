@@ -65,13 +65,14 @@ final readonly class RequestOrganizationAccess
     }
 
     /**
+     * The members holding members.invite in this organization, found in SQL
+     * (roles and direct grants) rather than by asking each member in turn. The
+     * caller has the organization bound, which scopes the role lookup.
+     *
      * @return Collection<int, User>
      */
     private function approvers(Organization $organization): Collection
     {
-        return $organization->users()
-            ->get()
-            ->filter(fn (User $member): bool => $member->can('members.invite'))
-            ->values();
+        return $organization->users()->permission('members.invite')->get();
     }
 }

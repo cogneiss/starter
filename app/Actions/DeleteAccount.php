@@ -83,6 +83,8 @@ final readonly class DeleteAccount
                     ->where('causer_id', $user->id)
                     ->update(['causer_type' => null, 'causer_id' => null]);
 
+                $user->memberships()->get()->each(fn (OrganizationMembership $membership) => $membership->purgeMedia());
+
                 $organizationIds = $user->memberships()->get()
                     ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
                     ->unique();
