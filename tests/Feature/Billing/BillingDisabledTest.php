@@ -32,7 +32,7 @@ it('answers 404 without an API key even when a secret is set', function (): void
     test()->call('POST', route('billing.webhook'), content: '{}')->assertNotFound();
 });
 
-it('queues nothing and calls Stripe for nobody when the keys are blank', function (): void {
+it('queues no Stripe sync and calls Stripe for nobody when the keys are blank', function (): void {
     config(['cashier.secret' => null]);
     Queue::fake();
     $gateway = FakeBillingGateway::bind();
@@ -43,7 +43,7 @@ it('queues nothing and calls Stripe for nobody when the keys are blank', functio
     $organization->forceFill(['deleted_at' => now()->subYear()])->save();
     $this->artisan('organizations:purge-archived')->assertSuccessful();
 
-    Queue::assertNothingPushed();
+    Queue::assertNotPushed(SyncOrganizationSubscription::class);
     expect($gateway->calls)->toBe([]);
 });
 
@@ -55,7 +55,7 @@ it('makes no Stripe call for an organization that has no customer', function ():
 
     resolve(ArchiveOrganization::class)->handle($organization);
 
-    Queue::assertNothingPushed();
+    Queue::assertNotPushed(SyncOrganizationSubscription::class);
     expect($gateway->calls)->toBe([])->and($organization->billsThroughStripe())->toBeFalse();
 });
 

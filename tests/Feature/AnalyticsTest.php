@@ -6,6 +6,7 @@ use App\Concerns\BelongsToOrganization;
 use App\Contracts\AnalyticsReporter;
 use App\Jobs\SendAnalyticsEvent;
 use App\Models\Activity;
+use App\Models\ApiIdempotencyKey;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
 use App\Models\SavedSearch;
@@ -162,7 +163,7 @@ it('emits nothing at all for a model marked #[NoTrack]', function (): void {
 });
 
 it('opts out exactly the declared models — telemetry never tracks telemetry', function (): void {
-    $declared = [Activity::class, ApiRequestLog::class];
+    $declared = [Activity::class, ApiIdempotencyKey::class, ApiRequestLog::class];
 
     $optedOut = collect(glob(app_path('Models/*.php')))
         ->map(fn (string $file): string => 'App\\Models\\'.basename($file, '.php'))
