@@ -17,6 +17,10 @@ code_refs:
     - app/Http/Controllers/JoinableOrganizationController.php
     - app/Http/Controllers/OrganizationAccessRequestController.php
     - app/Policies/OrganizationAccessRequestPolicy.php
+    - app/Data/JoinableOrganizationData.php
+    - app/Data/AccessRequestData.php
+    - app/Http/Requests/JoinOrganizationRequest.php
+    - app/Http/Requests/DecideAccessRequestRequest.php
     - app/Notifications/OrganizationAccessRequested.php
     - app/Notifications/OrganizationAccessRequestDecided.php
     - config/organizations.php
@@ -42,7 +46,11 @@ membership row for the organization, suspended included, are left out, so a doma
 join can never lift a suspension (reactivation stays a manager action). The lookup
 crosses organizations on purpose and runs inside `RowSecurity::bypass`. The page
 (`JoinableOrganizationController`) returns the organization name and logo only,
-never a member count.
+never a member count. That payload is `app/Data/JoinableOrganizationData.php`, which
+holds no count field at all. A manager's request list is
+`app/Data/AccessRequestData.php` (name, email, status, dates). Joining validates a
+single `domain_id` (`app/Http/Requests/JoinOrganizationRequest.php`) and a decision is
+`approve` or `reject` (`app/Http/Requests/DecideAccessRequestRequest.php`).
 
 ## Auto and request
 

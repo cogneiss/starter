@@ -32,6 +32,15 @@ code_refs:
     - app/Billing/PlanSeatGuard.php
     - app/Billing/StripeSeatSync.php
     - app/Console/Commands/SyncSeatsCommand.php
+    - app/Contracts/UnlimitedSeatGuard.php
+    - app/Contracts/NullSeatSync.php
+    - app/Contracts/ReportsSeatUsage.php
+    - app/Data/SeatUsageData.php
+    - app/Data/BillingPlanData.php
+    - app/Data/BillingStandingData.php
+    - app/Policies/SubscriptionPolicy.php
+    - app/Http/Requests/StartBillingCheckoutRequest.php
+    - app/Billing/AGENTS.md
     - config/billing.php
 updated: 2026-12-26
 ---
@@ -43,6 +52,9 @@ Cashier's `Billable`, with the owner's email and the organization name as the
 customer's. This page covers the keys, the webhook, the audit entries, what
 archive, restore and purge do to a subscription, and how it is tested offline.
 The settings page, checkout and portal are below; the plan catalog is separate.
+
+`app/Billing` likewise carries a generated `app/Billing/AGENTS.md` pointing at
+`.ai/rules/billing.md` and the `org-access` skill.
 
 ## Keys
 
@@ -146,6 +158,10 @@ at the CRUD verbs), sharing the two gates through
   is a 404 (`CurrentPlan::billable`, `app/Billing/CurrentPlan.php`). The settings
   navigation hides the link on the same condition through the shared
   `organization.billing_enabled` flag (`app/Data/OrganizationData.php`).
+- **Data objects.** `app/Data/BillingPlanData.php` lists each plan a checkout can
+  start (key, name, seats, and which intervals have a price; the Stripe price ids
+  never leave the server). `app/Data/BillingStandingData.php` is the shared
+  `billing_standing` prop the read-only banner reads.
 - **What it shows.** `app/Data/BillingSummaryData.php`: plan, Stripe status, seats in
   use against the plan's included and maximum seats, card brand and last four, the
   end date of a cancelled subscription, and the grace-period and past-due flags.
@@ -171,6 +187,10 @@ at the CRUD verbs), sharing the two gates through
 The page itself is `resources/js/pages/organization-billing/show.tsx`; strings are in
 the `billing` key of `lang/en/ui.php` and `lang/nl/ui.php`.
 
+A `Subscription` row is never read as a record of its own: `app/Policies/SubscriptionPolicy.php`
+is empty, so every ability is denied, and access opens only through the billing
+page's `billing.manage` gate.
+
 ## Seats
 
 A seat is an active membership of an active, non-deleted user, plus a pending
@@ -185,6 +205,12 @@ and the Stripe sync both ask it.
   the organization, inside the caller's transaction, so two invitations sent
   together cannot both take the last seat. It is bound over the unlimited
   default only while `billing.enabled` is true.
+- **Seams.** Without billing the container binds `app/Contracts/UnlimitedSeatGuard.php`
+  (never refuses) and `app/Contracts/NullSeatSync.php` (never calls Stripe), so
+  the join chokepoint works the same with billing off. `PlanSeatGuard` also
+  implements `app/Contracts/ReportsSeatUsage.php`, which returns
+  `app/Data/SeatUsageData.php` (used against limit, null without a limit) for the
+  invite page.
 - **Invitations.** Accepting an invitation marks it accepted before the member is
   added, so it is not counted once as an invitation and again as a member.
   `billing.seat_counts.pending_invitations` turns the pending count off.

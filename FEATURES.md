@@ -1204,16 +1204,18 @@ the vulnerable version of X" without cloning the repo.
 
 ## Not included
 
-Deliberately absent, so you add what your product actually needs: billing. The
-admin panel and the token-auth read API used to sit on this list; the platform
-layer shipped both, so what remains absent is a _write_ API — the read surface
-at `/api/v1` is deliberately read-only.
+Deliberately absent, so you add what your product actually needs. Billing, a
+write API and a media library used to sit on this list and have shipped, each
+in a narrow form: Stripe billing through Cashier with a plan catalog and seat
+limits, writes at `/api/v1` for organization invitations only, and a scanned
+media library whose first consumer is member avatars. The admin panel and the
+token-auth read API left earlier, with the platform layer.
 
 Two entries left this list with the UX layer. Localization shipped — server-side
 translation files, a supported-locale list and a key parity test. So did
 uploads, though not as a general file manager: an upload exists to feed a bulk
 import, is quarantined until a scanner returns clean, and expires if nobody
-promotes it. A media library is still absent.
+promotes it. The media library that came later builds on that scan path.
 
 Filament is absent too. The admin area already covers platform operations on
 the same Inertia stack, and a second UI framework would double the component
@@ -1224,11 +1226,9 @@ so you can tell a decision from a gap:
 
 | Skipped                                            | Why                                                                                                                                     |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| Host classifier (apex vs organization root)        | Only makes sense if you use subdomains. Add it alongside the subdomain resolver if you turn that on.                                    |
-| Custom domains with on-demand TLS                  | Depends entirely on the deploy target — Caddy, Laravel Cloud and Vercel all want something different.                                   |
-| Plan catalog and seat quotas                       | Billing-shaped; it belongs with whichever billing module you pick.                                                                      |
+| On-demand TLS for custom domains                   | The host resolver ships, certificate issuance does not. It depends entirely on the deploy target — Caddy, Laravel Cloud and Vercel all want something different. |
 | SAML / OIDC drivers                                | Heavy dependencies and per-provider debugging. Read the warning in the `SocialAuthController` docblock before writing one. |
-| Access requests and cross-organization invitations | Marketplace-shaped rather than universal.                                                                                               |
+| Cross-organization invitations                     | Marketplace-shaped rather than universal. Email-domain join and access requests shipped; an invitation from outside the organization did not. |
 | Device fingerprinting                              | Privacy-hostile, and in practice it serves marketing attribution rather than authentication.                                            |
 
 The same applies to the CI work — these were considered and left out:

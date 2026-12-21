@@ -9,6 +9,8 @@ code_refs:
     - app/Enums/DomainJoinMode.php
     - app/Domains/LooksUpTxtRecords.php
     - app/Domains/NativeTxtLookup.php
+    - app/Exceptions/TxtLookupFailed.php
+    - app/Domains/AGENTS.md
     - app/Domains/DomainVerifier.php
     - app/Domains/NormalizeDomain.php
     - app/Actions/AddOrganizationDomain.php
@@ -49,6 +51,9 @@ both. `DomainVerifier` compares every published string with `hash_equals`
 fake so nothing touches the network. The system resolver has no per-call timeout
 here, which `NativeTxtLookup` records as a known limit.
 
+The `app/Domains` directory carries a generated `app/Domains/AGENTS.md` that sends an
+agent to `.ai/rules/domains.md` and the `org-access` skill before it edits there.
+
 ## What is accepted
 
 `NormalizeDomain` lower-cases, strips a trailing dot, converts an IDN to punycode
@@ -79,7 +84,8 @@ record up again for each verified row. A miss adds one to `failed_checks`; a hit
 resets it. After `domains.recheck_max_failures` misses in a row the row loses
 `verified_at` and every member holding `domains.manage` gets an in-app
 notification (`OrganizationDomainVerificationLost`). A resolver that cannot answer
-(timeout, SERVFAIL) makes `NativeTxtLookup` throw `TxtLookupFailed`; the recheck then
+(timeout, SERVFAIL) makes `NativeTxtLookup` throw `TxtLookupFailed`
+(`app/Exceptions/TxtLookupFailed.php`, deliberately not the same as "no such record"); the recheck then
 only stamps `last_checked_at` and counts no miss, so a DNS outage cannot strip
 verification. The recheck loads organizations with trashed rows, so an archived
 organization's domain is checked like any other.

@@ -30,6 +30,13 @@ code_refs:
     - app/Policies/OnboardingProgressPolicy.php
     - app/Policies/WebhookDeliveryPolicy.php
     - app/Policies/WebhookEndpointPolicy.php
+    - app/Policies/ApiIdempotencyKeyPolicy.php
+    - app/Policies/MediaPolicy.php
+    - app/Policies/SubscriptionPolicy.php
+    - app/Data/PermissionGroupData.php
+    - app/Data/PermissionOptionData.php
+    - app/Data/OrganizationRoleData.php
+    - app/Http/Requests/OrganizationRoleRequest.php
 updated: 2026-12-21
 ---
 
@@ -86,6 +93,12 @@ each method checks the bound organization and a named permission from
 | `app/Policies/WebhookEndpointPolicy.php` | `WebhookEndpoint` | `viewAny`: `webhooks.view`; `create`, `update`, `delete`: `webhooks.manage` |
 | `app/Policies/WebhookDeliveryPolicy.php` | `WebhookDelivery` | `viewAny`: `webhooks.view`; `replay`: `webhooks.manage` |
 | `app/Policies/OnboardingProgressPolicy.php` | `OnboardingProgress` | `manage`: no permission, the row's `user_id` must be the user |
+
+Three more policies are empty on purpose: `app/Policies/ApiIdempotencyKeyPolicy.php`,
+`app/Policies/MediaPolicy.php` and `app/Policies/SubscriptionPolicy.php` have no
+methods, so every ability is denied. Those rows are written by the idempotency
+middleware, `AttachScannedMedia` and the Stripe webhook, and no user reads or edits
+them directly; the doc comment on each file says so.
 
 Notes from the files themselves:
 
@@ -189,4 +202,9 @@ permission diff.
   owner role row and stay.
 
 `PermissionCatalog` is the data the permission checklist renders
-(`app/Data/PermissionGroupData.php`).
+(`app/Data/PermissionGroupData.php`). Each checkbox is a
+`app/Data/PermissionOptionData.php`, with `grantable` false for a permission the
+editor does not hold, and each listed role is an `app/Data/OrganizationRoleData.php`
+(`protected`, `editable`, permissions, member count). Create and update share
+`app/Http/Requests/OrganizationRoleRequest.php`, which checks names against the
+catalog and leaves uniqueness and escalation to the actions.

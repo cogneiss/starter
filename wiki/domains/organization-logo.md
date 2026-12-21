@@ -6,6 +6,7 @@ code_refs:
     - app/Http/Controllers/OrganizationLogoController.php
     - app/Http/Requests/StoreOrganizationLogoRequest.php
     - app/Actions/UpdateOrganizationLogo.php
+    - app/Support/GdAvailability.php
     - app/Models/Organization.php
     - app/Support/PurgeOrganizationLogo.php
     - app/Data/OrganizationData.php
@@ -43,7 +44,8 @@ With the null scanner the file is promoted on trust, the same as imports.
 
 - Without the GD extension the bytes are stored as uploaded, metadata included;
   with GD the image is re-encoded, which strips it (`UpdateOrganizationLogo`
-  docblock).
+  docblock). `app/Support/GdAvailability.php` answers whether GD is loaded, as a class
+  so a test can bind it off instead of shadowing a function.
 - The scan runs inside the request. That is fine for a file of at most 1 MB; a
   slow remote scanner would want a queued scan and a pending state
   (`OrganizationLogoController` comment).

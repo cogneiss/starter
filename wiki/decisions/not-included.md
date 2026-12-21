@@ -24,9 +24,14 @@ architecture it belongs to.
 
 ## Product surfaces
 
-Billing. An admin panel and a token-auth read API used to sit on this list; the
-platform ops layer shipped both, so what remains absent is a _write_ API, the
-read surface at `/api/v1` is deliberately read-only ([[operations/ops-admin-area]],
+Billing, a write API and a media library used to sit on this list and have
+shipped, each in a narrow form. Billing is Stripe through Cashier with a plan
+catalog and seat limits, off until a key is set ([[operations/ops-billing]],
+[[domains/billing-plans]]). The write API covers organization invitations only,
+so every other resource at `/api/v1` is still read-only ([[operations/ops-write-api]]).
+The media library takes files only through the scan path, and its first consumer
+is member avatars ([[domains/media-library]]). The admin panel and the token-auth
+read API left earlier, with the platform ops layer ([[operations/ops-admin-area]],
 [[operations/ops-read-api]], [[operations/ops-api-tokens]]).
 
 Two entries left this list with the UX layer. Localization shipped, one server
@@ -34,7 +39,7 @@ side set of translation files, a supported-locale list and a key parity test
 ([[domains/ux-i18n]]). So did the upload surface, though not as a general file
 manager: uploads exist to feed a bulk import, are quarantined until a scanner
 returns clean, and expire if nobody promotes them ([[domains/ux-import-and-uploads]]).
-A media library is still absent.
+The media library that followed builds on that scan path.
 
 Announcements are in, as banners rather than a messaging product: scheduled,
 per-organization or global, dismissed for good per member, and written from the
@@ -51,11 +56,9 @@ double the component layer to maintain.
 
 | Skipped                                     | Why                                                                                          |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Host classifier (apex vs organization root) | Only makes sense with subdomains, add it with the subdomain resolver                        |
-| Custom domains with on-demand TLS           | Depends entirely on the deploy target                                                        |
-| Plan catalog and seat quotas                | Billing-shaped                                                                               |
+| On-demand TLS for custom domains            | The host resolver ships ([[domains/organization-domains]]), certificate issuance does not; it depends entirely on the deploy target |
 | SAML / OIDC drivers                         | Heavy dependencies and per-provider debugging; a new login flow follows the rules on `SocialAuthController` |
-| Access requests, cross-organization invites | Marketplace-shaped rather than universal                                                     |
+| Cross-organization invitations              | Marketplace-shaped rather than universal; email-domain join and access requests shipped ([[domains/organization-domain-join]]) |
 | Device fingerprinting                       | Privacy-hostile, and in practice serves marketing attribution rather than authentication     |
 | SSO and SCIM                                | Optional module; the report points at a WorkOS driver, priced per connection                 |
 
