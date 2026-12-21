@@ -30,7 +30,7 @@ code_refs:
     - resources/js/pages/organization/ai-usage.tsx
     - app/Support/Blog/BlogPost.php
     - app/Http/Controllers/DashboardController.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Pages

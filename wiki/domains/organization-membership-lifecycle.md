@@ -31,7 +31,7 @@ code_refs:
     - tests/Feature/OrganizationOwnershipTransferTest.php
     - tests/Feature/GdprDeleteTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Ownership transfer, self-leave and the last-owner lock

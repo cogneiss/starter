@@ -13,7 +13,7 @@ code_refs:
     - tests/Unit/Conventions/SchemaConventionTest.php
     - app/Concerns/LowercasesEmail.php
     - database/migrations/0001_01_01_000000_create_users_table.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Not included
@@ -27,7 +27,9 @@ architecture it belongs to.
 Billing, a write API and a media library used to sit on this list and have
 shipped, each in a narrow form. Billing is Stripe through Cashier with a plan
 catalog and seat limits, off until a key is set ([[operations/ops-billing]],
-[[domains/billing-plans]]). The write API covers organization invitations only,
+[[domains/billing-plans]]). It now also meters AI spend: a paid plan grants AI credit
+each period and one-off packs are sold through Checkout, so "Billing for AI spend"
+left the AI-layer table below (`FEATURES.md`, [[operations/ops-billing]]). The write API covers organization invitations only,
 so every other resource at `/api/v1` is still read-only ([[operations/ops-write-api]]).
 The media library takes files only through the scan path, and its first consumer
 is member avatars ([[domains/media-library]]). The admin panel and the token-auth
@@ -113,7 +115,6 @@ this is the reasoning:
 | Skipped                                              | Why                                                                                                         |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
 | A chat product                                       | Threads, history, sharing and moderation are a product; blocks, tools and confirm tokens are its foundation |
-| Billing for AI spend                                 | Billing-shaped, the credit ledger and `ai:usage` are the meter such a module would read                    |
 | Images, speech, transcription, provider file storage | Supported by the SDK, but each brings storage, moderation and a second provider account                     |
 | Reranking                                            | Pays off against a tuned corpus, and there is no corpus here to tune                                        |
 | Provider-hosted vector stores                        | pgvector keeps the corpus inside the tenancy boundary the rest of the kit enforces                          |

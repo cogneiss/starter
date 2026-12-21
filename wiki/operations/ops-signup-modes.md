@@ -34,7 +34,7 @@ code_refs:
     - tests/Feature/SignupModeTest.php
     - tests/Feature/WaitlistTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Platform settings, signup modes and the waitlist

@@ -18,7 +18,7 @@ code_refs:
     - resources/js/components/app-sidebar-header.tsx
     - tests/Feature/HelpDrawerTest.php
     - tests/Unit/Actions/ResolveHelpTopicTest.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Contextual help drawer

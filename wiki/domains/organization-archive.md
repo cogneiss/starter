@@ -19,7 +19,7 @@ code_refs:
     - routes/console.php
     - tests/Feature/OrganizationArchiveTest.php
     - tests/Feature/Console/PurgeArchivedOrganizationsCommandTest.php
-updated: 2026-12-21
+updated: 2026-12-22
 ---
 
 # Archiving, restoring and purging organizations
