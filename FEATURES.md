@@ -1207,9 +1207,12 @@ the vulnerable version of X" without cloning the repo.
 Deliberately absent, so you add what your product actually needs. Billing, a
 write API and a media library used to sit on this list and have shipped, each
 in a narrow form: Stripe billing through Cashier with a plan catalog and seat
-limits, writes at `/api/v1` for organization invitations only, and a scanned
-media library whose first consumer is member avatars. The admin panel and the
-token-auth read API left earlier, with the platform layer.
+limits, writes at `/api/v1` for organization invitations only (with idempotency
+keys), and a scanned media library whose first consumer is member avatars. The
+B2B work also moved custom domains with the host classifier, the self-serve
+role builder and email-domain join with access requests out of the skipped
+lists. The admin panel and the token-auth read API left earlier, with the
+platform layer.
 
 Two entries left this list with the UX layer. Localization shipped — server-side
 translation files, a supported-locale list and a key parity test. So did
@@ -1266,7 +1269,7 @@ several consumers reading one adapter, and this kit has none yet:
 | Scout and a search driver                            | Scout forces a driver decision (Meilisearch, Typesense, database) a starter should not make for you. The `search` endpoint the UX layer shipped uses Postgres full-text prefix matching, a substring `like` on other drivers, and is still driver-free, so the decision is deferred rather than made.                                     |
 | `visibleTo()` / `scopeFilter()` / `find()`           | These exist to make search results safe. Policies already answer that question, and duplicating the rule in an adapter is two places to get it wrong. The list kit scopes at the query level and lets the policy answer the rest, so there is still no third copy of the rule. |
 | `actions()` / `actionSchemas()`                      | Only useful to an AI assistant layer, and the AI layer answered it explicitly instead: `app/Ai/ConfirmableActions.php` lists the writes an agent may propose, by hand.                                                                                                         |
-| `ApiExposable` / `ApiWritable` REST surface          | Drags in Sanctum, an ability catalog, versioning and pagination conventions. The "no token-auth API" line above is the decision; the registry is the seam that module hangs off.                                                                                               |
+| `ApiExposable` / `ApiWritable` contracts                | The REST surface itself shipped: reads for every registered resource and writes for invitations, through `ResourceContract` and `WritableResource` with `read` and `write:<key>` token abilities. What stayed out is a second pair of contracts, a wider ability catalog and writes for every resource; add a `WritableResource` per model that needs one. |
 | Resource loom (spec generator, archetypes, codemods) | A real package, but it assumes a tenant kit, a resource kit and a branding kit underneath. Adopting it means inheriting four packages.                                                                                                                                         |
 | AI presentation manifest and drafter                 | Only meaningful once the loom generator is in.                                                                                                                                                                                                                                 |
 | Cheatsheet parity CI                                 | Machinery for a package that is not here.                                                                                                                                                                                                                                      |
