@@ -28,6 +28,8 @@ final readonly class OrganizationInvitationAcceptanceController
             'organization' => $invitation?->organization->name,
             'role' => $invitation?->role,
             'pending' => $invitation?->isPending() ?? false,
+            'hasAccount' => $invitation instanceof OrganizationInvitation
+                && User::query()->where('email', Str::lower($invitation->email))->exists(),
         ]);
     }
 

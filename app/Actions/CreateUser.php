@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Auth\Events\Registered;
@@ -16,19 +17,21 @@ final readonly class CreateUser
     public function __construct(
         private CreateOrganization $organizations,
         private AssertRegistrationAllowed $registration,
+        private AcceptOrganizationInvitation $invitations,
     ) {}
 
     /**
      * @param  array<string, mixed>  $attributes
      * @param  array{expires?: mixed, signature?: mixed}  $signedLink  the waitlist approval link's query values
      * @param  bool  $emailVerified  whether an identity provider already vouched for the address
+     * @param  string|null  $invitationToken  the raw token from an invitation mail; accepting it joins the invited organization
      */
-    public function handle(array $attributes, #[SensitiveParameter] string $password, array $signedLink = [], bool $emailVerified = false): User
+    public function handle(array $attributes, #[SensitiveParameter] string $password, array $signedLink = [], bool $emailVerified = false, #[SensitiveParameter] ?string $invitationToken = null): User
     {
-        return DB::transaction(function () use ($attributes, $password, $signedLink, $emailVerified): User {
+        return DB::transaction(function () use ($attributes, $password, $signedLink, $emailVerified, $invitationToken): User {
             $email = Str::lower(is_string($attributes['email'] ?? null) ? $attributes['email'] : '');
 
-            $this->registration->handle($email, $signedLink, $emailVerified);
+            $this->registration->handle($email, $signedLink, $emailVerified, $invitationToken);
 
             $user = User::query()->create([
                 ...$attributes,
@@ -38,6 +41,12 @@ final readonly class CreateUser
             WaitlistEntry::query()->where('email', $email)->delete();
 
             $this->organizations->handle($user, $user->name, personal: true);
+
+            $invitation = $this->registration->invitationForToken($email, $invitationToken);
+
+            if ($invitation instanceof OrganizationInvitation) {
+                $this->invitations->handle($invitation, $user);
+            }
 
             event(new Registered($user));
 

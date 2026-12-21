@@ -45,6 +45,10 @@ return [
         'level_warning' => 'Warning',
     ],
 
+    'invitation' => [
+        'create_account' => 'Create an account to accept it.',
+    ],
+
     'waitlist' => [
         'title' => 'Join the waitlist',
         'description' => 'Registration is by admission for now. Leave your address and we will write when your spot is ready.',

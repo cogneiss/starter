@@ -3,8 +3,11 @@ import OrganizationInvitationAcceptanceController from '@/actions/App/Http/Contr
 import FormFrictionFields, {
     type Friction,
 } from '@/components/form-friction-fields';
+import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
 import AuthLayout from '@/layouts/auth-layout';
+import { useTranslate } from '@/lib/i18n';
+import { register } from '@/routes';
 
 type Props = {
     token: string;
@@ -13,6 +16,7 @@ type Props = {
     organization?: string | null;
     role?: string | null;
     pending?: boolean;
+    hasAccount?: boolean;
 };
 
 export default function Show({
@@ -22,7 +26,10 @@ export default function Show({
     organization = null,
     role = null,
     pending = false,
+    hasAccount = false,
 }: Props) {
+    const t = useTranslate();
+
     if (!pending) {
         return (
             <AuthLayout
@@ -48,6 +55,17 @@ export default function Show({
             <p className="text-sm text-muted-foreground">
                 This invitation was sent to {email}.
             </p>
+
+            {!hasAccount && (
+                <p className="text-sm text-muted-foreground">
+                    <TextLink
+                        href={register({ query: { invitation: token } })}
+                        data-test="invitation-create-account"
+                    >
+                        {t('invitation.create_account')}
+                    </TextLink>
+                </p>
+            )}
 
             <Form
                 {...OrganizationInvitationAcceptanceController.update.form(

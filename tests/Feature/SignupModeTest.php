@@ -6,6 +6,7 @@ use App\Actions\AssertRegistrationAllowed;
 use App\Enums\PlatformSettingKey;
 use App\Enums\SignupMode;
 use App\Models\OrganizationInvitation;
+use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Support\PlatformSettings;
@@ -56,6 +57,33 @@ function registerWithLink(string $email, array $link)
     ]);
 }
 
+/**
+ * Registers the way an invitation mail's link does: the raw token rides along
+ * as a hidden field.
+ */
+function registerWithInvitation(string $email, string $token)
+{
+    return test()->post(route('register.store'), [
+        '_friction' => frictionToken(),
+        'name' => 'Test User',
+        'email' => $email,
+        'password' => 'password1234',
+        'password_confirmation' => 'password1234',
+        'invitation' => $token,
+    ]);
+}
+
+function inviteWithToken(string $email, string $token = 'raw-invitation-token', string $state = ''): OrganizationInvitation
+{
+    $factory = OrganizationInvitation::factory();
+
+    if ($state !== '') {
+        $factory = $factory->{$state}();
+    }
+
+    return $factory->create(['email' => $email, 'token' => hash('sha256', $token)]);
+}
+
 function signUpWithGithub(string $email): void
 {
     config()->set('features.defaults.social-login-enabled', true);
@@ -86,29 +114,129 @@ it('refuses a registration without an invitation in invite-only mode', function 
     expect(User::query()->where('email', 'nobody@example.com')->exists())->toBeFalse();
 });
 
-it('admits a pending invitation in invite-only mode whatever the case typed', function (): void {
+it('refuses an invited address that carries no token in invite-only mode', function (): void {
     setSignupMode(SignupMode::InviteOnly);
-    OrganizationInvitation::factory()->create(['email' => 'invited@example.com']);
+    inviteWithToken('invited@example.com');
 
-    registerAs('invited@example.com')->assertRedirectToRoute('dashboard');
-    expect(User::query()->where('email', 'invited@example.com')->exists())->toBeTrue();
+    registerAs('invited@example.com')->assertForbidden();
+
+    expect(User::query()->where('email', 'invited@example.com')->exists())->toBeFalse();
 });
 
-it('lower-cases a mixed-case address before it looks for an invitation', function (): void {
+it('registers an invitee who carries the token and puts them in the organization', function (): void {
     setSignupMode(SignupMode::InviteOnly);
-    OrganizationInvitation::factory()->create(['email' => 'mixed@example.com']);
+    $invitation = inviteWithToken('invited@example.com');
+
+    registerWithInvitation('invited@example.com', 'raw-invitation-token')->assertRedirectToRoute('dashboard');
+
+    $user = User::query()->where('email', 'invited@example.com')->firstOrFail();
+    expect(OrganizationMembership::query()->where('organization_id', $invitation->organization_id)->where('user_id', $user->id)->exists())->toBeTrue()
+        ->and($invitation->refresh()->accepted_at)->not->toBeNull();
+});
+
+it('lower-cases a mixed-case address before it matches the invitation', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('mixed@example.com');
 
     // The form's lowercase rule rejects capitals, so the action is called directly.
-    expect(fn () => resolve(AssertRegistrationAllowed::class)->handle('Mixed@Example.com'))->not->toThrow(Throwable::class);
+    expect(fn () => resolve(AssertRegistrationAllowed::class)->handle('Mixed@Example.com', invitationToken: 'raw-invitation-token'))->not->toThrow(Throwable::class);
 });
 
-it('refuses an expired or accepted invitation in invite-only mode', function (): void {
+it('refuses a valid token submitted with a different email', function (): void {
     setSignupMode(SignupMode::InviteOnly);
-    OrganizationInvitation::factory()->expired()->create(['email' => 'late@example.com']);
-    OrganizationInvitation::factory()->accepted()->create(['email' => 'used@example.com']);
+    inviteWithToken('invited@example.com');
 
-    registerAs('late@example.com')->assertForbidden();
-    registerAs('used@example.com')->assertForbidden();
+    registerWithInvitation('squatter@example.com', 'raw-invitation-token')->assertForbidden();
+
+    expect(User::query()->where('email', 'squatter@example.com')->exists())->toBeFalse();
+});
+
+it('refuses a token that belongs to another address and a token nobody issued', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('one@example.com', 'token-one');
+    inviteWithToken('two@example.com', 'token-two');
+
+    registerWithInvitation('one@example.com', 'token-two')->assertForbidden();
+    registerWithInvitation('two@example.com', 'forged')->assertForbidden();
+});
+
+it('refuses an expired, accepted or revoked invitation token', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('late@example.com', 'late-token', 'expired');
+    inviteWithToken('used@example.com', 'used-token', 'accepted');
+    inviteWithToken('gone@example.com', 'gone-token')->delete();
+
+    registerWithInvitation('late@example.com', 'late-token')->assertForbidden();
+    registerWithInvitation('used@example.com', 'used-token')->assertForbidden();
+    registerWithInvitation('gone@example.com', 'gone-token')->assertForbidden();
+
+    expect(User::query()->whereIn('email', ['late@example.com', 'used@example.com', 'gone@example.com'])->exists())->toBeFalse();
+});
+
+it('says the same thing for an invited address as for an unknown one', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('invited@example.com');
+
+    $invited = registerAs('invited@example.com');
+    $unknown = registerAs('unknown@example.com');
+
+    expect($invited->inertiaProps('message'))->toBe($unknown->inertiaProps('message'));
+});
+
+it('hands a pending invitation token and its email to the register form', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('invited@example.com');
+
+    $this->get(route('register', ['invitation' => 'raw-invitation-token']))
+        ->assertOk()
+        ->assertInertia(fn ($page) => $page
+            ->where('email', 'invited@example.com')
+            ->where('invitation', 'raw-invitation-token'));
+
+    $this->get(route('register', ['invitation' => 'forged']))
+        ->assertInertia(fn ($page) => $page->where('email', '')->where('invitation', ''));
+});
+
+it('offers an invitee without an account a link to register with the token', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('invited@example.com');
+    inviteWithToken('member@example.com', 'member-token');
+    User::factory()->create(['email' => 'member@example.com']);
+
+    $this->get(route('organization-invitation-acceptance.show', 'raw-invitation-token'))
+        ->assertInertia(fn ($page) => $page->where('hasAccount', false));
+    $this->get(route('organization-invitation-acceptance.show', 'member-token'))
+        ->assertInertia(fn ($page) => $page->where('hasAccount', true));
+});
+
+it('ignores an invitation token in open mode but still joins the organization', function (): void {
+    $invitation = inviteWithToken('invited@example.com');
+
+    registerAs('plain@example.com')->assertRedirectToRoute('dashboard');
+    auth()->logout();
+    registerWithInvitation('invited@example.com', 'raw-invitation-token')->assertRedirectToRoute('dashboard');
+
+    expect($invitation->refresh()->accepted_at)->not->toBeNull();
+});
+
+it('does not let an invitation admit anyone in waitlist mode', function (): void {
+    setSignupMode(SignupMode::Waitlist);
+    inviteWithToken('invited@example.com');
+
+    registerAs('invited@example.com')->assertForbidden();
+    registerWithInvitation('invited@example.com', 'raw-invitation-token')->assertForbidden();
+
+    expect(User::query()->where('email', 'invited@example.com')->exists())->toBeFalse();
+});
+
+it('admits a provider-verified social sign-in that holds a pending invitation in invite-only mode', function (): void {
+    setSignupMode(SignupMode::InviteOnly);
+    inviteWithToken('social@example.com');
+    signUpWithGithub('social@example.com');
+
+    $this->get(route('social-auth.update', 'github'))->assertRedirect(route('dashboard', absolute: false));
+
+    expect(User::query()->where('email', 'social@example.com')->exists())->toBeTrue();
 });
 
 it('admits only an approved entry in waitlist mode and removes the entry on registration', function (): void {

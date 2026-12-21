@@ -171,8 +171,7 @@ Sign-in attempts are recorded by listeners
 
 Registration is gated by the platform's signup mode, enforced in `CreateUser`, so
 the register form and a first social sign-in follow one rule: open, invite only or
-waitlist, with a signed link in waitlist mode (`app/Actions/CreateUser.php`,
+waitlist, with a signed link in waitlist mode and the invitation token in invite-only mode (`app/Actions/CreateUser.php`,
 `app/Actions/LinkSocialAccount.php`). A provider-verified address counts as proof
-of ownership. See [[operations/ops-signup-modes]], which also records the
-invite-only gap. Passwords are also checked against known breaches
+of ownership. See [[operations/ops-signup-modes]]. Passwords are also checked against known breaches
 ([[domains/password-breach-check]]).

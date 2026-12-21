@@ -224,6 +224,14 @@
             "note": "proven after attack-review fix, 0 skipped; RowSecurityEnforcedTest drives HTTP and writes as the probe role. Both RLS tests skip unless the test DB has the starter_rls_probe NOLOGIN role granted to the test user."
         },
         {
+            "id": "T23",
+            "name": "Invite-only registration requires the invitation token",
+            "wave": 4,
+            "depends_on": [],
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/SignupModeTest.php --compact --no-coverage"
+        },
+        {
             "id": "T24",
             "name": "Org export includes memberships and roles",
             "wave": 4,

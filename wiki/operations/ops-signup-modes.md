@@ -16,6 +16,11 @@ code_refs:
     - app/Actions/JoinWaitlist.php
     - app/Actions/DecideWaitlistEntry.php
     - app/Http/Controllers/UserController.php
+    - app/Http/Controllers/OrganizationInvitationAcceptanceController.php
+    - app/Models/OrganizationInvitation.php
+    - app/Actions/AcceptOrganizationInvitation.php
+    - resources/js/pages/user/create.tsx
+    - resources/js/pages/organization-invitation/show.tsx
     - app/Http/Controllers/WaitlistController.php
     - app/Http/Controllers/Admin/AdminWaitlistController.php
     - app/Notifications/WaitlistApproved.php
@@ -67,7 +72,7 @@ address is invited or listed. An existing user can always sign in.
 | Mode | Admits |
 | --- | --- |
 | `open` | anyone |
-| `invite_only` | an address with a pending, unexpired `organization_invitations` row, matched lower-case |
+| `invite_only` | the invitation token for a pending, unexpired `organization_invitations` row whose email matches the typed one lower-case (a provider-verified address with a pending invitation also passes) |
 | `waitlist` | an address with an approved entry, plus proof of owning it (below) |
 
 ### Waitlist
@@ -88,17 +93,34 @@ the register form, so `AssertRegistrationAllowed` also requires the signed link'
 come from a provider that vouches for the address (`emailVerified`). This came
 from `9e7ff36`; the first version trusted the entry alone.
 
-## Known gap: invite-only carries no invitation token
+### Invite only
 
-In `invite_only`, `AssertRegistrationAllowed::hasPendingInvitation` checks only
-that a pending invitation exists for the typed email. The register request
-carries no invitation token, so anyone who knows an invited address can register
-it before the invitee does. The waitlist mode closes the same hole with the
-signed link; invite-only does not. Nothing in `tests/Feature/SignupModeTest.php`
-covers a token, because there is none. The fix would be to mail a signed link on
-invitation, as the waitlist does. This is documented as a gap, not designed
-behaviour.
+The invitation page (`organization-invitation-acceptance.show`) links a person
+without an account to `register?invitation=<token>`. `UserController@create`
+looks the token up, and when it opens a pending invitation fills in the email and
+posts the token back as a hidden `invitation` field. `AssertRegistrationAllowed`
+then requires `invitationForToken`: the token's hash
+(`OrganizationInvitation::findByToken`) must match a pending, unexpired
+invitation whose email equals the typed one, compared lower-case with
+`hash_equals`. Without that the request fails with the usual closed-registration
+403, identical to an unknown address. `CreateUser` accepts the invitation in the
+registration transaction (`AcceptOrganizationInvitation`), so the new user lands
+in the organization. The token is never logged. An expired, accepted, revoked
+(row deleted) or resent (token rotated) invitation no longer opens the form.
 
-Proof: `SignupModeTest.php` covers every mode on both paths and mixed-case
-email; `WaitlistTest.php` covers join, duplicate, approve, tampered or expired
+A social sign-in cannot carry the token, so in invite-only mode it is admitted
+only when the provider vouches for the address (`emailVerified`, the same proof
+the waitlist accepts) and a pending invitation exists for it. An uninvited
+address is refused. That sign-in does not accept the invitation; the person opens
+the invitation link while signed in.
+
+### Waitlist and invitations
+
+Waitlist mode ignores invitations on purpose. A person who holds only a pending
+invitation is refused until an admin approves them, and an invitation token
+does not substitute for the signed approval link.
+
+Proof: `SignupModeTest.php` covers every mode on both paths, mixed-case
+email and the invitation token (valid, wrong email, another address's, expired,
+accepted, revoked); `WaitlistTest.php` covers join, duplicate, approve, tampered or expired
 link and a non-admin.

@@ -32,17 +32,23 @@ final readonly class AssertRegistrationAllowed
      * missing or wrong proof fails exactly like an unknown address, so the
      * response never says which addresses are approved.
      *
+     * Invite-only mode follows the same rule: a typed address is not enough, so
+     * the register form must carry the token from the invitation mail, and a
+     * provider-verified address with a pending invitation proves ownership too.
+     * A waitlist never admits on an invitation.
+     *
      * @param  array{expires?: mixed, signature?: mixed}  $signedLink
      *
      * @throws RegistrationClosedException
      */
-    public function handle(string $email, array $signedLink = [], bool $emailVerified = false): void
+    public function handle(string $email, array $signedLink = [], bool $emailVerified = false, ?string $invitationToken = null): void
     {
         $email = Str::lower($email);
 
         $allowed = match ($this->settings->signupMode()) {
             SignupMode::Open => true,
-            SignupMode::InviteOnly => $this->hasPendingInvitation($email),
+            SignupMode::InviteOnly => $this->invitationForToken($email, $invitationToken) instanceof OrganizationInvitation
+                || ($emailVerified && $this->hasPendingInvitation($email)),
             SignupMode::Waitlist => WaitlistEntry::query()
                 ->where('email', $email)
                 ->where('status', WaitlistStatus::Approved)
@@ -50,6 +56,26 @@ final readonly class AssertRegistrationAllowed
         };
 
         throw_unless($allowed, RegistrationClosedException::class, 'Registration is closed.');
+    }
+
+    /**
+     * The pending invitation a raw token opens for this address, or null. The
+     * token is looked up by its hash and the address must match the one the
+     * invitation was sent to.
+     */
+    public function invitationForToken(string $email, ?string $token): ?OrganizationInvitation
+    {
+        if ($token === null || $token === '') {
+            return null;
+        }
+
+        $invitation = OrganizationInvitation::findByToken($token);
+
+        if (! $invitation instanceof OrganizationInvitation || ! $invitation->isPending()) {
+            return null;
+        }
+
+        return hash_equals(Str::lower($invitation->email), Str::lower($email)) ? $invitation : null;
     }
 
     /**

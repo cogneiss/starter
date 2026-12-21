@@ -47,8 +47,12 @@ Passwords are checked against the Have I Been Pwned range API at registration, r
 The signup mode set on the platform settings page decides who may create an
 account, and `app/Actions/AssertRegistrationAllowed.php` enforces it inside
 `app/Actions/CreateUser.php`, so the register form and a first social sign-in
-follow one rule. Open lets anyone in. Invite only admits an address with a
-pending invitation. Waitlist admits an address an admin approved, and a refusal
+follow one rule. Open lets anyone in. Invite only admits an address that
+registers with the token from its invitation mail: the invitation page links a
+person without an account to the register form with the token, the invitation
+is accepted on registration, and a typed address alone is refused. A social
+sign-in carries no token, so it is admitted only when the provider vouches for
+an address with a pending invitation. Waitlist admits an address an admin approved, and a refusal
 is a 403 page that never says whether the address is invited or on the list.
 People join the list on the public waitlist page (`waitlist.create` and
 `waitlist.store`, `app/Actions/JoinWaitlist.php`), which answers the same way
@@ -57,7 +61,9 @@ Platform admins approve or reject entries on the admin waitlist page
 (`admin.waitlist.index` and `admin.waitlist.update`,
 `app/Actions/DecideWaitlistEntry.php`); an approval mails a signed, expiring
 link to the register form with the address filled in, and each decision is
-audited. The entry is deleted when the person registers.
+audited. The entry is deleted when the person registers. Waitlist mode never
+admits on an invitation: a person with only a pending invitation is refused
+there, by design.
 
 ### Account settings
 

@@ -22,6 +22,7 @@ export default function Register({
     email,
     expires,
     signature,
+    invitation,
 }: {
     friction: Friction;
     passwordRules: string;
@@ -29,6 +30,7 @@ export default function Register({
     email: string;
     expires: string;
     signature: string;
+    invitation: string;
 }) {
     const t = useTranslate();
 
@@ -72,6 +74,13 @@ export default function Register({
                                     value={signature}
                                 />
                             </>
+                        )}
+                        {invitation !== '' && (
+                            <input
+                                type="hidden"
+                                name="invitation"
+                                value={invitation}
+                            />
                         )}
                         <div className="grid gap-6">
                             <div className="grid gap-2">

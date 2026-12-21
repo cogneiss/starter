@@ -8,6 +8,7 @@ use App\Actions\CreateUser;
 use App\Actions\DeleteUser;
 use App\Http\Requests\CreateUserRequest;
 use App\Http\Requests\DeleteUserRequest;
+use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Support\FormFriction;
 use App\Support\PlatformSettings;
@@ -30,9 +31,18 @@ final readonly class UserController
 
         $signed = $request->hasValidSignature();
 
+        // An invitation mail links here with its token. A token that no longer
+        // opens a pending invitation is dropped, so the form falls back to the
+        // signup mode's own rule.
+        $invitation = OrganizationInvitation::findByToken($request->string('invitation')->value());
+        $invitation = $invitation?->isPending() === true ? $invitation : null;
+
         return Inertia::render('user/create', [
             'signupMode' => $settings->signupMode(),
-            'email' => $signed ? $request->string('email')->lower()->value() : '',
+            'email' => $invitation instanceof OrganizationInvitation
+                ? $invitation->email
+                : ($signed ? $request->string('email')->lower()->value() : ''),
+            'invitation' => $invitation instanceof OrganizationInvitation ? $request->string('invitation')->value() : '',
             'expires' => $signed ? $request->string('expires')->value() : '',
             'signature' => $signed ? $request->string('signature')->value() : '',
             'friction' => $friction->props(),
@@ -49,6 +59,7 @@ final readonly class UserController
             $attributes,
             $request->string('password')->value(),
             ['expires' => $request->input('expires'), 'signature' => $request->input('signature')],
+            invitationToken: $request->string('invitation')->value(),
         );
 
         Auth::login($user);

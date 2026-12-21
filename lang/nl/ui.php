@@ -43,6 +43,10 @@ return [
         'level_warning' => 'Waarschuwing',
     ],
 
+    'invitation' => [
+        'create_account' => 'Maak een account aan om te accepteren.',
+    ],
+
     'waitlist' => [
         'title' => 'Op de wachtlijst',
         'description' => 'Registreren kan voorlopig alleen na toelating. Laat je adres achter en we mailen je zodra je plek klaar is.',
