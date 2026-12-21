@@ -4,6 +4,8 @@ paths:
     - "app/Http/Controllers/StripeWebhookController.php"
     - "app/Http/Middleware/EnsureStripeWebhookConfigured.php"
     - "app/Listeners/RecordBillingEvent.php"
+    - "app/Http/Middleware/EnsureOrganizationInGoodStanding.php"
+    - "app/Actions/ResolveBillingStanding.php"
     - "app/Jobs/SyncOrganizationSubscription.php"
     - "config/cashier.php"
     - "config/billing.php"
@@ -31,3 +33,6 @@ The customer-to-organization lookup runs inside `RowSecurity::bypass` with `with
 ## A plan comes from `CurrentPlan`, never from the subscriptions table
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
+
+## A payment standing comes from `ResolveBillingStanding`
+Ask `App\Actions\ResolveBillingStanding` for Good, Grace or Restricted; never read a subscription status to decide it. A restricted organization is read-only through `EnsureOrganizationInGoodStanding`, which keeps billing, sign-out, the account and the webhook open.

@@ -7,6 +7,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EndImpersonationWithoutGrant;
 use App\Http\Middleware\EnforceOrganizationIdleTimeout;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
+use App\Http\Middleware\EnsureOrganizationInGoodStanding;
 use App\Http\Middleware\EnsureStripeWebhookConfigured;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
 use App\Http\Middleware\EnsureUserIsActive;
@@ -66,6 +67,7 @@ return Application::configure(basePath: dirname(__DIR__))
             SetLocale::class,
             HonorDoNotTrack::class,
             ResolveOrganization::class,
+            EnsureOrganizationInGoodStanding::class,
             EndImpersonationWithoutGrant::class,
             EnforceOrganizationNetworkPolicy::class,
             EnforceOrganizationIdleTimeout::class,
@@ -94,6 +96,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'onboarded' => RedirectIfNotOnboarded::class,
             'friction' => ProtectPublicForm::class,
             'billing-webhook' => EnsureStripeWebhookConfigured::class,
+            'billing-standing' => EnsureOrganizationInGoodStanding::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

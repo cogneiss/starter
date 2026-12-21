@@ -6,6 +6,7 @@ code_refs:
     - bootstrap/app.php
     - app/Http/Middleware/ReadOnlyWhileImpersonating.php
     - app/Http/Middleware/ResolveOrganization.php
+    - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - .ai/rules/bootstrap.md
 updated: 2026-12-21
 ---
@@ -45,8 +46,9 @@ Appending middleware to the `web` group is routine. The current order in
 sits right after the active-user check. It also stamps the impersonation log's
 heartbeat, which is safe before `ResolveOrganization` because `ImpersonationLog`
 is not organization-scoped ([[features/organizations]]).
-The three middleware added after `ResolveOrganization` need the resolved
-organization: the grant check compares the grant with it
+The middleware added after `ResolveOrganization` need the resolved
+organization. `EnsureOrganizationInGoodStanding` reads its subscription to make
+a non-paying organization read-only ([[operations/ops-billing]]). The grant check compares the grant with it
 ([[operations/ops-support-access]]), and the allowlist and idle timeout read
 their settings off it ([[domains/organization-network-policy]]).
 `SetContentSecurityPolicy` sits first because it only mints the per-request

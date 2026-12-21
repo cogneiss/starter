@@ -13,7 +13,7 @@ use Laravel\Cashier\Events\WebhookHandled;
 /**
  * One audit entry per handled billing event, on the organization the webhook
  * ran as. The entry holds the event type, price id, status and quantity and
- * nothing else: never the payload, never card data. The cached plan is
+ * nothing else: never the payload, never card data. The cached plan and standing are
  * forgotten so the next read sees the new subscription.
  */
 final readonly class RecordBillingEvent
@@ -56,5 +56,6 @@ final readonly class RecordBillingEvent
         ]);
 
         Cache::forget($organization->cacheKey('plan'));
+        Cache::forget($organization->cacheKey('standing'));
     }
 }

@@ -254,7 +254,11 @@ return [
 
         'billing' => [
             'delete' => [
+                'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
+                'app/Data/BillingStandingData.php',
+                'app/Enums/BillingStanding.php',
+                'app/Http/Middleware/EnsureOrganizationInGoodStanding.php',
                 'app/Http/Controllers/StripeWebhookController.php',
                 'app/Http/Middleware/EnsureStripeWebhookConfigured.php',
                 'app/Listeners/RecordBillingEvent.php',
@@ -268,6 +272,7 @@ return [
                 'database/migrations/2026_12_26_000100_add_billing_columns_to_organizations_table.php',
                 'database/migrations/2026_12_26_000110_create_subscriptions_table.php',
                 'database/migrations/2026_12_26_000120_create_subscription_items_table.php',
+                'resources/js/components/billing-standing-banner.tsx',
                 'tests/Feature/Billing',
                 'tests/Support/FakeBillingGateway.php',
             ],
@@ -291,9 +296,30 @@ return [
                     ["        Cashier::ignoreRoutes();\n", "CashierBillingGateway::class);\n\n"],
                 ],
                 'bootstrap/app.php' => [
+                    ["use App\\Http\\Middleware\\EnsureOrganizationInGoodStanding;\n"],
+                    ["            EnsureOrganizationInGoodStanding::class,\n"],
+                    ["            'billing-standing' => EnsureOrganizationInGoodStanding::class,\n"],
                     ["use App\\Http\\Middleware\\EnsureStripeWebhookConfigured;\n"],
                     ['        // Stripe cannot send a CSRF token', "['stripe/webhook']);\n\n"],
                     ["            'billing-webhook' => EnsureStripeWebhookConfigured::class,\n"],
+                ],
+                'routes/api.php' => [
+                    ["use App\\Http\\Middleware\\EnsureOrganizationInGoodStanding;\n"],
+                    ['EnsureOrganizationInGoodStanding::class, '],
+                ],
+                'app/Http/Middleware/HandleInertiaRequests.php' => [
+                    ["use App\\Actions\\ResolveBillingStanding;\n"],
+                    ["use App\\Data\\BillingStandingData;\n"],
+                    ["            'billing' => new BillingStandingData(", "->handle(\$organization)),\n"],
+                ],
+                'resources/js/components/app-shell.tsx' => [
+                    ["import { BillingStandingBanner } from '@/components/billing-standing-banner';\n"],
+                    ["                <BillingStandingBanner />\n"],
+                    ["            <BillingStandingBanner />\n"],
+                ],
+                'resources/js/types/global.d.ts' => [
+                    ["    BillingStandingShared,\n"],
+                    ["            billing: BillingStandingShared;\n"],
                 ],
                 'routes/web.php' => [
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],

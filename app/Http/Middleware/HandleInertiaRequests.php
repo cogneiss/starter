@@ -5,9 +5,11 @@ declare(strict_types=1);
 namespace App\Http\Middleware;
 
 use App\Actions\DiscoverJoinableOrganizations;
+use App\Actions\ResolveBillingStanding;
 use App\Actions\ResolveHelpTopic;
 use App\Actions\VisibleAnnouncements;
 use App\Data\AnnouncementData;
+use App\Data\BillingStandingData;
 use App\Data\ImpersonatorData;
 use App\Data\NotificationData;
 use App\Data\OrganizationData;
@@ -96,6 +98,7 @@ final class HandleInertiaRequests extends Middleware
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)
                 : [],
+            'billing' => new BillingStandingData(resolve(ResolveBillingStanding::class)->handle($organization)),
             'aiAssist' => $user instanceof User && $organization instanceof Organization
                 && ! AiAvailability::killed()
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),

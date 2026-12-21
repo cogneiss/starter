@@ -142,6 +142,10 @@ name: string,
 archived_at: string,
 restorable_until: string,
 };
+export type BillingStanding = 'good' | 'grace' | 'restricted';
+export type BillingStandingShared = {
+standing: BillingStanding,
+};
 export type BrowserSession = {
 id: string,
 device: string,

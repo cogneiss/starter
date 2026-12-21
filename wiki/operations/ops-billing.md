@@ -10,6 +10,10 @@ code_refs:
     - bootstrap/app.php
     - routes/web.php
     - app/Listeners/RecordBillingEvent.php
+    - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
+    - app/Actions/ResolveBillingStanding.php
+    - app/Enums/BillingStanding.php
+    - config/billing.php
     - app/Jobs/SyncOrganizationSubscription.php
     - app/Models/Organization.php
     - app/Console/Commands/PurgeArchivedOrganizationsCommand.php
@@ -59,7 +63,31 @@ changes nothing and counts as handled, which lets the audit listener see it.
 subscription created, updated and deleted and for invoice payment failed and
 succeeded it writes one `audit` entry (`billing_event`) on the organization with
 the event type, price id, status and quantity. It never stores the payload,
-customer id, email or card data. It also forgets `$organization->cacheKey('plan')`.
+customer id, email or card data. It also forgets `$organization->cacheKey('plan')`
+and `$organization->cacheKey('standing')`.
+
+## Payment standing
+
+`app/Actions/ResolveBillingStanding.php` reads the organization's newest
+subscription and returns a `app/Enums/BillingStanding.php` case, cached 60 s
+under `$organization->cacheKey('standing')`. Billing off, an exempt personal
+organization and no subscription are Good, as is every healthy status and a
+cancellation that has not reached `ends_at`. `past_due` and `incomplete` are
+Grace for `billing.past_due_grace_days` (`config/billing.php`, 7), then
+Restricted; `unpaid` and `incomplete_expired` are Restricted at once.
+
+`app/Http/Middleware/EnsureOrganizationInGoodStanding.php` enforces it. It runs
+after `ResolveOrganization` in the web group and inside the `/api/v1` group
+(`bootstrap/app.php`). A restricted organization can read; a write on the API
+is a 402 with `code: billing_restricted`, and a write on the web redirects to
+`settings/billing`. `settings/billing`, `stripe/webhook`, `logout` and `user`
+(account deletion) stay open. Impersonation is unaffected: it is read-only
+already.
+
+The Stripe payload carries no "past due since" time, so the grace clock starts
+at the subscription row's last update (created time for `incomplete`). A later
+non-status update, such as a seat change, restarts it. Storing `past_due_since`
+is the upgrade.
 
 ## Archive, restore, purge
 
