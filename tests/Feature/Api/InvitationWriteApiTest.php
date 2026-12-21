@@ -235,6 +235,11 @@ it('refuses with a stable code when the organization has no seat', function (): 
         {
             throw SeatLimitReached::forSeats();
         }
+
+        public function usage(Organization $organization): null
+        {
+            return null;
+        }
     });
 
     writeApi($this->bearer, 'post', '/api/v1/organization-invitations', ['email' => 'full@example.com', 'role' => 'Member'])

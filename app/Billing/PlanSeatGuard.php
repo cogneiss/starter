@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
-use App\Contracts\ReportsSeatUsage;
 use App\Contracts\SeatGuard;
 use App\Data\SeatUsageData;
 use App\Enums\MembershipStatus;
@@ -22,7 +21,7 @@ use Illuminate\Support\Facades\DB;
  * plus a pending invitation; a suspended member is free. Never count
  * memberships by hand anywhere else.
  */
-final readonly class PlanSeatGuard implements ReportsSeatUsage, SeatGuard
+final readonly class PlanSeatGuard implements SeatGuard
 {
     public function __construct(
         private CurrentPlan $plans,

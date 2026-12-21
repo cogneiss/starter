@@ -54,8 +54,10 @@ final readonly class VerifyOrganizationDomain
     {
         try {
             return $this->verifier->isPublished($domain);
-        } catch (TxtLookupFailed) {
+        } catch (TxtLookupFailed $txtLookupFailed) {
             // A resolver outage reads as "not verified yet"; the person can try again.
+            report($txtLookupFailed);
+
             return false;
         }
     }

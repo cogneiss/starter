@@ -32,6 +32,11 @@ function fullGuard(): void
         {
             throw ValidationException::withMessages(['seats' => 'full']);
         }
+
+        public function usage(Organization $organization): null
+        {
+            return null;
+        }
     });
 }
 

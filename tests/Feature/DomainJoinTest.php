@@ -166,6 +166,11 @@ it('applies the seat limit to a domain join', function (): void {
         {
             throw ValidationException::withMessages(['seats' => 'full']);
         }
+
+        public function usage(Organization $organization): null
+        {
+            return null;
+        }
     });
 
     domainJoinActor($this->person)

@@ -84,12 +84,6 @@ it('never lets a verified domain admit registration beyond the mode', function (
 })->with(SignupMode::cases());
 
 it('refuses a domain match with the same answer as any other stranger', function (SignupMode $mode): void {
-    if ($mode === SignupMode::Open) {
-        expect(true)->toBeTrue();
-
-        return;
-    }
-
     domainJoinMode($mode);
 
     $matching = domainJoinRegister('new@acme.com');
@@ -97,7 +91,7 @@ it('refuses a domain match with the same answer as any other stranger', function
 
     expect($matching->status())->toBe($other->status())
         ->and($matching->exception?->getMessage())->toBe($other->exception?->getMessage());
-})->with(SignupMode::cases());
+})->with([SignupMode::InviteOnly, SignupMode::Waitlist]);
 
 it('applies the mode to a new social sign-in with a matching domain', function (SignupMode $mode): void {
     domainJoinMode($mode);

@@ -76,16 +76,30 @@ final class HandleInertiaRequests extends Middleware
     public function share(Request $request): array
     {
         $user = $request->user();
+        $user = $user instanceof User ? $user : null;
 
         $organization = resolve(OrganizationContext::class)->get();
-        $unread = $user instanceof User && $organization instanceof Organization
-            ? $this->unreadForOrganization($user, $organization)
-            : null;
+        $organization = $organization instanceof Organization ? $organization : null;
 
         return [
             ...parent::share($request),
             'name' => config('app.name'),
             'appUrl' => config('app.url'),
+            ...$this->accountProps($user, $organization),
+            ...$this->workspaceProps($request, $user, $organization),
+            ...$this->localeProps(),
+            ...$this->notificationProps($user, $organization),
+        ];
+    }
+
+    /**
+     * Who is signed in, where, and which organizations they can reach.
+     *
+     * @return array<string, mixed>
+     */
+    private function accountProps(?User $user, ?Organization $organization): array
+    {
+        return [
             'auth' => [
                 'user' => $user instanceof User ? UserData::fromModel($user) : null,
             ],
@@ -94,6 +108,17 @@ final class HandleInertiaRequests extends Middleware
             'organizations' => $user instanceof User ? $this->organizationsFor($user) : [],
             'joinableOrganizations' => fn (): bool => $user instanceof User && resolve(DiscoverJoinableOrganizations::class)->offersAny($user),
             'impersonating' => $this->impersonating(),
+        ];
+    }
+
+    /**
+     * What the shell around every page shows for this organization.
+     *
+     * @return array<string, mixed>
+     */
+    private function workspaceProps(Request $request, ?User $user, ?Organization $organization): array
+    {
+        return [
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)
                 : [],
@@ -104,10 +129,32 @@ final class HandleInertiaRequests extends Middleware
             'helpTopic' => $user instanceof User
                 ? resolve(ResolveHelpTopic::class)->handle($request->route()?->getName())
                 : null,
+            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function localeProps(): array
+    {
+        return [
             'locale' => app()->getLocale(),
             'supportedLocales' => config()->array('app.supported_locales'),
             'translations' => $this->translations(),
-            'sidebarOpen' => ! $request->hasCookie('sidebar_state') || $request->cookie('sidebar_state') === 'true',
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function notificationProps(?User $user, ?Organization $organization): array
+    {
+        $unread = $user instanceof User && $organization instanceof Organization
+            ? $this->unreadForOrganization($user, $organization)
+            : null;
+
+        return [
             'unreadNotifications' => $unread instanceof Builder ? $unread->count() : 0,
             'recentNotifications' => $unread instanceof Builder ? $this->recent($unread) : [],
         ];

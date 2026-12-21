@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Contracts;
 
+use App\Data\SeatUsageData;
 use App\Models\Organization;
 use Illuminate\Validation\ValidationException;
 
@@ -19,4 +20,10 @@ interface SeatGuard
      * @throws ValidationException when the organization is full
      */
     public function assertCanAdd(Organization $organization, int $adding = 1): void;
+
+    /**
+     * Seats used against the limit, for screens that show it. Null when the
+     * organization has no seat limit.
+     */
+    public function usage(Organization $organization): ?SeatUsageData;
 }

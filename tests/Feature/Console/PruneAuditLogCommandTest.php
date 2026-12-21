@@ -22,7 +22,7 @@ it('writes the anchor for the last deleted row and verify still passes', functio
     expect($chain->anchor_hash)->toBe($old[1]->hash)
         ->and($chain->anchor_activity_id)->toBe($old[1]->id)
         ->and($chain->anchored_at)->not->toBeNull()
-        ->and(DB::table('activity_log')->pluck('id')->all())->toBe([$young[0]->id, $young[1]->id]);
+        ->and(DB::table('activity_log')->orderBy('id')->pluck('id')->all())->toBe([$young[0]->id, $young[1]->id]);
 
     $this->artisan('audit:verify')->assertSuccessful();
 });

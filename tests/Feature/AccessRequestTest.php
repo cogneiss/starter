@@ -128,6 +128,11 @@ it('keeps a request pending when the seat limit refuses the approval', function 
         {
             throw ValidationException::withMessages(['seats' => 'full']);
         }
+
+        public function usage(Organization $organization): null
+        {
+            return null;
+        }
     });
 
     accessRequestActor($this->owner)

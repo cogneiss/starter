@@ -32,9 +32,9 @@ code_refs:
     - app/Billing/PlanSeatGuard.php
     - app/Billing/StripeSeatSync.php
     - app/Console/Commands/SyncSeatsCommand.php
+    - app/Contracts/SeatGuard.php
     - app/Contracts/UnlimitedSeatGuard.php
     - app/Contracts/NullSeatSync.php
-    - app/Contracts/ReportsSeatUsage.php
     - app/Data/SeatUsageData.php
     - app/Data/BillingPlanData.php
     - app/Data/BillingStandingData.php
@@ -207,10 +207,9 @@ and the Stripe sync both ask it.
   default only while `billing.enabled` is true.
 - **Seams.** Without billing the container binds `app/Contracts/UnlimitedSeatGuard.php`
   (never refuses) and `app/Contracts/NullSeatSync.php` (never calls Stripe), so
-  the join chokepoint works the same with billing off. `PlanSeatGuard` also
-  implements `app/Contracts/ReportsSeatUsage.php`, which returns
-  `app/Data/SeatUsageData.php` (used against limit, null without a limit) for the
-  invite page.
+  the join chokepoint works the same with billing off. `SeatGuard::usage()`
+  returns `app/Data/SeatUsageData.php` (used against limit) for the invite page;
+  the unlimited guard returns null.
 - **Invitations.** Accepting an invitation marks it accepted before the member is
   added, so it is not counted once as an invitation and again as a member.
   `billing.seat_counts.pending_invitations` turns the pending count off.
