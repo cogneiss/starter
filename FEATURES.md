@@ -578,11 +578,13 @@ The billing page is `organization-billing.show` (`GET /settings/billing`,
 switched off or a personal organization answers 404. It shows the plan, the
 status, seats in use against the plan's seats, the card brand with its last
 four digits and, for a cancelled subscription, the end date
-(`app/Data/BillingSummaryData.php`). `organization-billing.checkout` runs
+(`app/Data/BillingSummaryData.php`). `organization-billing.checkout`
+(`app/Http/Controllers/OrganizationBillingCheckoutController.php`) runs
 `StartBillingCheckout` and sends the owner to Stripe's hosted Checkout for a
 plan and interval from the catalog, with one seat per member; a plan with fewer
 seats than are in use is refused. `organization-billing.portal` runs
-`OpenBillingPortal` and opens Stripe's customer portal. Both write an audit
+`OpenBillingPortal` (`app/Http/Controllers/OrganizationBillingPortalController.php`)
+and opens Stripe's customer portal. Both write an audit
 entry, and both return to the page through a named route, never a request value.
 
 **Seat limits and quantity sync** — with billing on, the plan's `max_seats`

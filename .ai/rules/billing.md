@@ -10,7 +10,8 @@ paths:
     - "config/cashier.php"
     - "config/billing.php"
     - "app/Models/Subscription*.php"
-    - "app/Http/Controllers/OrganizationBillingController.php"
+    - "app/Http/Controllers/OrganizationBilling*Controller.php"
+    - "app/Http/Controllers/Concerns/ResolvesBillableOrganization.php"
     - "app/Actions/StartBillingCheckout.php"
     - "app/Actions/OpenBillingPortal.php"
 ---

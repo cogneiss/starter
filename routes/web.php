@@ -40,7 +40,9 @@ use App\Http\Controllers\OrganizationAccessRequestController;
 use App\Http\Controllers\OrganizationAiUsageController;
 use App\Http\Controllers\OrganizationApiTokenController;
 use App\Http\Controllers\OrganizationApiUsageController;
+use App\Http\Controllers\OrganizationBillingCheckoutController;
 use App\Http\Controllers\OrganizationBillingController;
+use App\Http\Controllers\OrganizationBillingPortalController;
 use App\Http\Controllers\OrganizationController;
 use App\Http\Controllers\OrganizationDomainController;
 use App\Http\Controllers\OrganizationDomainVerifyController;
@@ -266,10 +268,10 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
         // customer portal; the return URL is this page, never request input.
         Route::get('settings/billing', [OrganizationBillingController::class, 'show'])
             ->name('organization-billing.show');
-        Route::post('settings/billing/checkout', [OrganizationBillingController::class, 'checkout'])
+        Route::post('settings/billing/checkout', [OrganizationBillingCheckoutController::class, 'store'])
             ->middleware('not-impersonating')
             ->name('organization-billing.checkout');
-        Route::post('settings/billing/portal', [OrganizationBillingController::class, 'portal'])
+        Route::post('settings/billing/portal', [OrganizationBillingPortalController::class, 'store'])
             ->middleware('not-impersonating')
             ->name('organization-billing.portal');
 

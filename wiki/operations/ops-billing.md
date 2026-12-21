@@ -21,6 +21,9 @@ code_refs:
     - tests/Support/FakeStripeHttpClient.php
     - config/cashier.php
     - app/Http/Controllers/OrganizationBillingController.php
+    - app/Http/Controllers/OrganizationBillingCheckoutController.php
+    - app/Http/Controllers/OrganizationBillingPortalController.php
+    - app/Http/Controllers/Concerns/ResolvesBillableOrganization.php
     - app/Data/BillingSummaryData.php
     - app/Actions/StartBillingCheckout.php
     - app/Actions/OpenBillingPortal.php
@@ -126,7 +129,11 @@ Not documented here: a live contract test against Stripe's test mode.
 ## Settings page, checkout and portal
 
 `organization-billing.show` is `GET /settings/billing`, declared in
-`routes/web.php` and served by `app/Http/Controllers/OrganizationBillingController.php`.
+`routes/web.php` and served by `app/Http/Controllers/OrganizationBillingController.php`;
+the two hops to Stripe are `OrganizationBillingCheckoutController` and
+`OrganizationBillingPortalController` (one `store` each, since a controller stays
+at the CRUD verbs), sharing the two gates through
+`app/Http/Controllers/Concerns/ResolvesBillableOrganization.php`.
 
 - **Who sees it.** Two gates: the organization is the caller's and the caller holds
   `billing.manage` (`app/Policies/OrganizationPolicy.php`, `manageBilling`). Billing
