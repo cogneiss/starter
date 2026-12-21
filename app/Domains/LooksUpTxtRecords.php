@@ -4,6 +4,8 @@ declare(strict_types=1);
 
 namespace App\Domains;
 
+use App\Exceptions\TxtLookupFailed;
+
 /**
  * The one door to DNS TXT lookups. Nothing else in the application resolves a
  * name, so tests bind a fake and no test touches the network.

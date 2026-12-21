@@ -62,6 +62,9 @@ function ownPageUris(bool $guest): array
         // session cookie and answers 204, which is the right answer for it and
         // the wrong shape for a page assertion.
         ->reject(fn (RoutingRoute $route): bool => $route->getName() === 'csrf-token')
+        // The TLS "ask" endpoint answers for a named host, not as a page: with no
+        // `domain` query it is a 404 by design (`DomainCheckController`).
+        ->reject(fn (RoutingRoute $route): bool => $route->getName() === 'well-known.domain-check')
         ->filter(fn (RoutingRoute $route): bool => in_array('guest', $route->gatherMiddleware(), true) === $guest)
         ->map(fn (RoutingRoute $route): string => '/'.mb_ltrim($route->uri(), '/'))
         ->unique()

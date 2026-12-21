@@ -5,7 +5,7 @@ declare(strict_types=1);
 use App\Domains\DomainVerifier;
 use App\Domains\NativeTxtLookup;
 use App\Domains\NormalizeDomain;
-use App\Domains\TxtLookupFailed;
+use App\Exceptions\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 
 it('accepts the published record and ignores surrounding whitespace', function (): void {

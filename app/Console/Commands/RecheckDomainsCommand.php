@@ -6,7 +6,7 @@ namespace App\Console\Commands;
 
 use App\Auth\Resolvers\DomainOrganizationResolver;
 use App\Domains\DomainVerifier;
-use App\Domains\TxtLookupFailed;
+use App\Exceptions\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 use App\Models\User;
 use App\Notifications\OrganizationDomainVerificationLost;

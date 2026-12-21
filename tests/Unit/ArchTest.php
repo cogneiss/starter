@@ -6,8 +6,10 @@ use App\Actions\ConsumeConfirmToken;
 use App\Actions\CreateOrganizationInvitation;
 use App\Ai\Contracts\OrganizationScoped;
 use App\Ai\Tools\ProposeAction;
+use App\Http\Controllers\StripeWebhookController;
 use App\Mcp\Tools\ProposeChange;
 use App\Models\Activity;
+use App\Models\Subscription;
 use App\Support\CrossOrganizationPermissionRegistrar;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
@@ -18,9 +20,12 @@ use Laravel\Ai\Contracts\HasMiddleware;
 
 arch()->preset()->php();
 // Activity's performInsert override is protected because Eloquent's is, and so
-// is the registrar's getPermissionsWithRoles.
-arch()->preset()->strict()->ignoring([Activity::class, CrossOrganizationPermissionRegistrar::class, 'App\Http\Requests']);
-arch()->preset()->laravel();
+// is the registrar's getPermissionsWithRoles. Subscription overrides Eloquent's
+// protected newFactory, and the webhook controller Cashier's protected handlers.
+arch()->preset()->strict()->ignoring([Activity::class, CrossOrganizationPermissionRegistrar::class, Subscription::class, StripeWebhookController::class, 'App\Http\Requests']);
+// The webhook controller overrides Cashier's public handleWebhook, which the
+// framework calls, so it cannot be limited to the resource actions.
+arch()->preset()->laravel()->ignoring(StripeWebhookController::class);
 arch()->preset()->security()->ignoring([
     'assert',
 ]);

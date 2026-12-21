@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Domains;
 
+use App\Exceptions\TxtLookupFailed;
 use Closure;
 
 /**

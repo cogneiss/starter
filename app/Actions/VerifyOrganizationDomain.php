@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Domains\DomainVerifier;
-use App\Domains\TxtLookupFailed;
+use App\Exceptions\TxtLookupFailed;
 use App\Models\OrganizationDomain;
 use App\Support\RowSecurity;
 use Illuminate\Database\UniqueConstraintViolationException;
