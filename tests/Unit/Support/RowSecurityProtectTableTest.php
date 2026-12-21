@@ -34,6 +34,10 @@ function createLaterTable(): void
 }
 
 it('puts the organization_isolation policy on a table created later and takes it off again', function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row-level security is PostgreSQL only.');
+    }
+
     createLaterTable();
 
     expect(rlsState('rls_later_things'))->toBe(['policies' => [], 'enabled' => false]);
@@ -48,6 +52,10 @@ it('puts the organization_isolation policy on a table created later and takes it
 })->group('pgsql');
 
 it('is idempotent', function (): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row-level security is PostgreSQL only.');
+    }
+
     createLaterTable();
 
     RowSecurity::protectTable('rls_later_things');
@@ -62,13 +70,25 @@ it('is idempotent', function (): void {
 })->group('pgsql');
 
 it('refuses a table that is not in the current schema', function (string $name): void {
+    if (DB::getDriverName() !== 'pgsql') {
+        $this->markTestSkipped('Row-level security is PostgreSQL only.');
+    }
+
     expect(fn () => RowSecurity::protectTable($name))->toThrow(InvalidArgumentException::class, 'Unknown table')
         ->and(fn () => RowSecurity::unprotectTable($name))->toThrow(InvalidArgumentException::class, 'Unknown table');
 })->with(['missing' => 'no_such_table', 'injection' => 'users"; drop table users; --'])->group('pgsql');
 
 it('does nothing off PostgreSQL', function (): void {
-    $offPostgres = DB::getDriverName() !== 'pgsql';
+    $original = DB::getDefaultConnection();
 
-    expect(fn (): false => $offPostgres && RowSecurity::protectTable('no_such_table'))->not->toThrow(Throwable::class)
-        ->and(fn (): false => $offPostgres && RowSecurity::unprotectTable('no_such_table'))->not->toThrow(Throwable::class);
+    config(['database.connections.rls_noop' => ['driver' => 'sqlite', 'database' => ':memory:', 'prefix' => '']]);
+    DB::setDefaultConnection('rls_noop');
+
+    try {
+        expect(fn () => RowSecurity::protectTable('no_such_table'))->not->toThrow(Throwable::class)
+            ->and(fn () => RowSecurity::unprotectTable('no_such_table'))->not->toThrow(Throwable::class);
+    } finally {
+        DB::setDefaultConnection($original);
+        DB::purge('rls_noop');
+    }
 });
