@@ -485,6 +485,12 @@ The causer is not hashed, so the GDPR anonymisation of an author stays legal.
   `WithOrganizationContext` from `middleware()`, so the tenant survives the
   queue instead of leaking from whichever job ran before.
 - Escaping the scope is possible but deliberate: `withoutOrganizationScope()`.
+- **Host classifier.** `App\Support\HostClassifier::classify()` returns an
+  `App\Enums\HostKind` for a request host: `Apex` (the host of `app.url` plus
+  `organizations.apex_hosts` in `config/organizations.php`), `OrganizationSubdomain`
+  (exactly one non-reserved label left of an apex host), `CustomDomain` (any other
+  name) or `Unknown` (an IP literal, an empty host, a reserved or nested label).
+  The `subdomain` resolver asks it instead of matching strings on `app.url`.
 
 PostgreSQL row-level security is an optional second wall behind that scope, off
 by default. `config/database.php` gains `rls.enabled` (env `DB_RLS`, default

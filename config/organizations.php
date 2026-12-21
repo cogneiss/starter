@@ -52,6 +52,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Apex Hosts
+    |--------------------------------------------------------------------------
+    |
+    | Hosts that are the application itself rather than an organization. The
+    | host of app.url is always one; list the others here (a www. host, a
+    | marketing host). An organization subdomain is exactly one label left of
+    | an apex host. See App\Support\HostClassifier.
+    |
+    */
+
+    'apex_hosts' => [],
+
+    /*
+    |--------------------------------------------------------------------------
     | Archive Retention
     |--------------------------------------------------------------------------
     |

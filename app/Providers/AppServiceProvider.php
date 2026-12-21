@@ -29,6 +29,7 @@ use App\Support\Health\Checks\DebugModeCheck;
 use App\Support\Health\Checks\DiskCheck;
 use App\Support\Health\Checks\QueueCheck;
 use App\Support\Health\Checks\ScheduleCheck;
+use App\Support\HostClassifier;
 use App\Support\OrganizationContext;
 use App\Support\OrganizationDatabaseChannel;
 use App\Support\Reporting\NullErrorReporter;
@@ -76,6 +77,7 @@ final class AppServiceProvider extends ServiceProvider
         Cashier::ignoreRoutes();
 
         $this->app->singleton(OrganizationContext::class);
+        $this->app->singleton(HostClassifier::class);
 
         $scanner = config()->array('uploads.scanners')[config()->string('uploads.scanner')] ?? NullScanner::class;
 
