@@ -425,9 +425,19 @@ credential resolves, never to a header or a route parameter.
 1. **API tokens** — per-organization tokens created from settings, shown once
    and stored hashed, with scoped abilities, expiry and rotation
    (`app/Actions/CreateApiToken.php`, `app/Models/ApiToken.php`).
-2. **Read API** — a registry-driven, read-only JSON surface at `/api/v1`
+2. **Read and write API** — a registry-driven JSON surface at `/api/v1`
    listing exactly the resources the spine registers; a foreign id is a 404
-   (`routes/api.php`, `app/Http/Controllers/Api/ResourceController.php`).
+   (`routes/api.php`, `app/Http/Controllers/Api/ResourceController.php`). Reads
+   accept `include=<relation>` for the relations a resource allows
+   (`ResourceContract::includes()`, `app/Support/ResourceQuery.php`). A resource
+   that also implements `app/Resources/WritableResource.php` gains `POST`,
+   `PATCH` and `DELETE` and a `write:<key>` token ability, answered by
+   `app/Http/Controllers/Api/ResourceWriteController.php`; organization
+   invitations are the first (`UpdateOrganizationInvitationRole` changes the
+   role of a pending one). Writes run `EnforceIdempotencyKey`, check the policy
+   of the token's user, refuse a role above that user's own, and answer a full
+   organization with a 422 carrying `code: seat_limit_reached`
+   (`app/Exceptions/SeatLimitReached.php`).
 3. **Usage and rate tiers** — every API request logged, per-plan rate tiers
    from config, and a tenant usage dashboard reading the same rows
    (`app/Http/Middleware/ApplyRateTier.php`, `config/api.php`).
@@ -480,8 +490,9 @@ credential resolves, never to a header or a route parameter.
     (`app/Jobs/SyncOrganizationSubscription.php`). `config/install.php` carries a
     `billing` layer that lists the files to drop; with blank keys nothing calls Stripe.
 
-Where to find these: the read API answers on `api.catalogue` (the list of
-resources), `api.resources.index` and `api.resources.show`. Tokens are created
+Where to find these: the API answers on `api.catalogue` (the list of
+resources), `api.resources.index` and `api.resources.show`, and writes on
+`api.resources.store`, `api.resources.update` and `api.resources.destroy`. Tokens are created
 and revoked on the `api-token.*` routes above (`CreateApiToken` and
 `RevokeApiToken`). `organization.api-usage` shows what the API served, built by
 `SummarizeApiUsage`, and `organization.ai-usage` shows AI runs and cost, built by

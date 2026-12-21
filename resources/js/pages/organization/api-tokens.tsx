@@ -10,6 +10,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslate } from '@/lib/i18n';
 import { destroy, edit } from '@/routes/api-token';
 import type { ApiToken, BreadcrumbItem } from '@/types';
 
@@ -31,6 +32,17 @@ export default function ApiTokens({
     // token. It lives in component state until the next navigation and is
     // never part of the page props.
     const [plainTextToken, setPlainTextToken] = useState<string | null>(null);
+
+    const t = useTranslate();
+
+    // A write ability never implies the read one, so the two kinds are listed
+    // apart: choosing "write" must be a decision, not a side effect.
+    const readAbilities = abilities.filter(
+        (ability) => !ability.startsWith('write:'),
+    );
+    const writeAbilities = abilities.filter((ability) =>
+        ability.startsWith('write:'),
+    );
 
     useEffect(() => {
         return router.on('flash', (event) => {
@@ -122,7 +134,7 @@ export default function ApiTokens({
                         <div className="grid gap-2">
                             <Label>Abilities</Label>
 
-                            {abilities.map((ability) => (
+                            {readAbilities.map((ability) => (
                                 <div
                                     key={ability}
                                     className="flex items-center space-x-3"
@@ -145,6 +157,40 @@ export default function ApiTokens({
                                     </Label>
                                 </div>
                             ))}
+
+                            {writeAbilities.length > 0 && (
+                                <>
+                                    <Label className="mt-2">
+                                        {t('api_tokens.write_abilities')}
+                                    </Label>
+
+                                    {writeAbilities.map((ability) => (
+                                        <div
+                                            key={ability}
+                                            className="flex items-center space-x-3"
+                                        >
+                                            <Checkbox
+                                                id={`ability-${ability}`}
+                                                checked={form.data.abilities.includes(
+                                                    ability,
+                                                )}
+                                                onCheckedChange={(checked) =>
+                                                    toggleAbility(
+                                                        ability,
+                                                        checked === true,
+                                                    )
+                                                }
+                                            />
+
+                                            <Label
+                                                htmlFor={`ability-${ability}`}
+                                            >
+                                                {ability}
+                                            </Label>
+                                        </div>
+                                    ))}
+                                </>
+                            )}
 
                             <InputError
                                 className="mt-2"

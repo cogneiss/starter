@@ -220,3 +220,21 @@ it('keeps the substring match on an engine without full-text search', function (
         DB::purge('lite');
     }
 });
+
+it('keeps only the includes the resource allows and round-trips them through the url', function (): void {
+    $resource = new OrganizationInvitationResource;
+
+    $query = ResourceQuery::fromRequest(listRequest(['include' => 'invitedBy,organization,token']), $resource);
+
+    expect($query->includes)->toBe(['invitedBy'])
+        ->and($query->toQueryParameters($resource))->toMatchArray(['include' => 'invitedBy'])
+        ->and(ResourceQuery::fromParameters($query->toQueryParameters($resource), $resource)->includes)->toBe(['invitedBy']);
+});
+
+it('has no includes when none were asked for or the value is not a string', function (): void {
+    $resource = new OrganizationInvitationResource;
+
+    expect(ResourceQuery::fromRequest(listRequest(), $resource)->includes)->toBe([])
+        ->and(ResourceQuery::fromRequest(listRequest(['include' => ['invitedBy']]), $resource)->includes)->toBe([])
+        ->and(ResourceQuery::fromRequest(listRequest(), $resource)->toQueryParameters($resource))->not->toHaveKey('include');
+});

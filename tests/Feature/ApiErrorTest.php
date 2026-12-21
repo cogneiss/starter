@@ -69,10 +69,10 @@ it('429 is json and carries retry-after', function (): void {
         ->assertHeader('Content-Type', 'application/json');
 });
 
-it('unsupported method on api routes is 405 json and never writes', function (): void {
+it('a write to a resource that is not writable, or an unrouted verb, is 405 json and never writes', function (): void {
     foreach (['post', 'put', 'patch', 'delete'] as $method) {
         foreach (['/api/v1/users', '/api/v1/users/'.$this->member->id] as $url) {
-            $this->withHeader('Authorization', $this->bearer)
+            $this->withHeaders(['Authorization' => $this->bearer, 'Idempotency-Key' => 'k-'.$method.md5($url)])
                 ->{$method.'Json'}($url, ['name' => 'Changed'])
                 ->assertStatus(405);
         }

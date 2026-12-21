@@ -46,7 +46,7 @@ final class ResourceQuery extends Data
      *
      * @var list<string>
      */
-    public const array PARAMETERS = ['q', 'sort', 'dir', 'page', 'per', 'f'];
+    public const array PARAMETERS = ['q', 'sort', 'dir', 'page', 'per', 'f', 'include'];
 
     /**
      * Long enough for a name or an address, short enough that the match stays
@@ -67,6 +67,7 @@ final class ResourceQuery extends Data
     /**
      * @param  'asc'|'desc'  $dir
      * @param  array<string, NormalizedFilterValue>  $filters  Normalised values, keyed by filter key.
+     * @param  list<string>  $includes  Relations to embed, already cut down to the resource's allowlist.
      */
     public function __construct(
         public string $q,
@@ -77,6 +78,7 @@ final class ResourceQuery extends Data
         public int $per,
         #[LiteralTypeScriptType('Record<string, string | boolean | Record<string, string | number> | Array<string>>')]
         public array $filters = [],
+        public array $includes = [],
     ) {}
 
     /**
@@ -112,6 +114,7 @@ final class ResourceQuery extends Data
             page: self::page($parameters['page'] ?? null),
             per: self::per($parameters['per'] ?? null),
             filters: self::filters($parameters['f'] ?? null, $resource),
+            includes: self::includes($parameters['include'] ?? null, $resource),
         );
     }
 
@@ -187,6 +190,10 @@ final class ResourceQuery extends Data
 
         if ($filters !== []) {
             $parameters['f'] = $filters;
+        }
+
+        if ($this->includes !== []) {
+            $parameters['include'] = implode(',', $this->includes);
         }
 
         return $parameters;
@@ -267,6 +274,27 @@ final class ResourceQuery extends Data
         }
 
         return $filters;
+    }
+
+    /**
+     * `include=a,b` names relations to embed. Only the resource's own allowlist
+     * survives, in the allowlist's order, so a name it never offered is ignored
+     * rather than loaded.
+     *
+     * @return list<string>
+     */
+    private static function includes(mixed $value, ResourceContract $resource): array
+    {
+        if (! is_string($value)) {
+            return [];
+        }
+
+        $asked = explode(',', $value);
+
+        return array_values(array_filter(
+            $resource->includes(),
+            static fn (string $name): bool => in_array($name, $asked, true),
+        ));
     }
 
     private static function term(mixed $value): string

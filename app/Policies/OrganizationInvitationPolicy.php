@@ -26,6 +26,11 @@ final readonly class OrganizationInvitationPolicy
         return $this->context->id() === $invitation->organization_id && $user->can('members.view');
     }
 
+    public function create(User $user): bool
+    {
+        return $this->context->id() !== null && $user->can('members.invite');
+    }
+
     public function update(User $user, OrganizationInvitation $invitation): bool
     {
         return $this->context->id() === $invitation->organization_id && $user->can('members.invite');

@@ -4,6 +4,8 @@ status: current
 supersedes: []
 code_refs:
     - app/Resources/ResourceContract.php
+    - app/Resources/WritableResource.php
+    - app/Support/ApiAbilities.php
     - app/Resources/ResourceRegistry.php
     - app/Resources/Definitions/UserResource.php
     - app/Resources/Definitions/OrganizationResource.php
@@ -26,12 +28,19 @@ organization member, organization invitation, AI confirm token and audit log
 ([[operations/ops-audit-log]]). An unknown key
 throws `app/Exceptions/UnknownResource.php`.
 
-The thirteen methods, and why the contract grew from six, are in
+The fourteen methods (`includes()` joined with the write API), and why the contract grew from six, are in
 [[architecture/six-method-spine]]. In short: search, the list kit and CSV export
 all needed the same facts about a resource, so `searchable()`, `sortable()`,
 `filters()`, `columns()`, `recordLabel()`, `recordDescription()` and
 `scopedQuery()` were added together with the consumers that use them
 ([[domains/ux-search-and-palette]], [[domains/ux-list-kit]]).
+
+A resource is read-only by registration. `app/Resources/WritableResource.php`
+extends the contract with `store`, `update`, `destroy`, `storeRules` and
+`updateRules`; implementing it is the only way a resource gets `POST`, `PATCH`
+and `DELETE` on `/api/v1` and a `write:<key>` ability
+(`app/Support/ApiAbilities.php`). `OrganizationInvitationResource` is the first
+implementer ([[operations/ops-write-api]]).
 
 `app/Resources/ScopedToOrganization.php` is the default implementation of the
 last one, so an adapter over an ordinary scoped model writes no query at all. An

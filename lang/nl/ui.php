@@ -471,4 +471,8 @@ return [
         'cannot_assign' => 'Je kunt deze rol niet toewijzen.',
         'cannot_assign_missing' => 'Je kunt geen rol toewijzen met rechten die je zelf niet hebt: :permissions.',
     ],
+
+    'api_tokens' => [
+        'write_abilities' => 'Schrijfrechten',
+    ],
 ];

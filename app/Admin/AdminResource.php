@@ -108,6 +108,14 @@ final readonly class AdminResource implements ResourceContract
         return $this->columns;
     }
 
+    /**
+     * @return list<string>
+     */
+    public function includes(): array
+    {
+        return [];
+    }
+
     public function recordLabel(Model $record): string
     {
         return $this->columns[0]->valueFor($record);

@@ -473,4 +473,8 @@ return [
         'cannot_assign' => 'You cannot assign this role.',
         'cannot_assign_missing' => 'You cannot assign a role with permissions you do not hold: :permissions.',
     ],
+
+    'api_tokens' => [
+        'write_abilities' => 'Write abilities',
+    ],
 ];

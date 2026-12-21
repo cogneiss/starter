@@ -34,11 +34,15 @@ API reads scope at the query level, exactly like the web list kit. A record
 from another organization does not 403 — it does not exist. Same rule in the
 admin area: without the `platform` ability, `/admin` itself is a 404.
 
-## The read API is registry-driven and read-only
+## The API is registry-driven; writes only for `WritableResource`
 
 `routes/api.php` exposes the resource catalogue; a new resource joins the API
-by registration, not by a new controller. There is no write endpoint —
-that absence is deliberate (`FEATURES.md`, "Not included").
+by registration, not by a new controller. A resource is read-only unless it
+also implements `App\Resources\WritableResource`; only then do `POST`,
+`PATCH` and `DELETE` and the `write:<key>` ability exist for it. A `write:`
+ability never implies `read:`. The write controller validates against the
+resource's own rules, passes only validated keys on, checks the policy on the
+token's user, and goes through Actions, never a model write of its own.
 
 ## Every write route carries `EnforceIdempotencyKey`
 

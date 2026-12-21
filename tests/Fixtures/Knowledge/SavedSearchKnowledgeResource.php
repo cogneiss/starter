@@ -76,6 +76,14 @@ final class SavedSearchKnowledgeResource implements IndexesKnowledge
         return [new ResourceColumn(key: 'name', label: 'Name')];
     }
 
+    /**
+     * @return list<string>
+     */
+    public function includes(): array
+    {
+        return [];
+    }
+
     public function recordLabel(Model $record): string
     {
         assert($record instanceof SavedSearch);

@@ -7,14 +7,69 @@ code_refs:
     - app/Models/ApiIdempotencyKey.php
     - app/Console/Commands/PruneIdempotencyKeysCommand.php
     - config/api.php
+    - routes/api.php
+    - app/Http/Controllers/Api/ResourceWriteController.php
+    - app/Resources/WritableResource.php
+    - app/Resources/Definitions/OrganizationInvitationResource.php
+    - app/Actions/UpdateOrganizationInvitationRole.php
+    - app/Support/OrganizationRoleRules.php
+    - app/Exceptions/SeatLimitReached.php
+    - app/Listeners/RecordModelActivity.php
+    - tests/Feature/Api/InvitationWriteApiTest.php
     - tests/Feature/Api/IdempotencyKeyTest.php
 updated: 2026-12-21
 ---
 
 # The write API
 
-Writes on `/api/v1` are retry-safe. This page covers the idempotency layer; the
-write routes themselves are documented as they land.
+`/api/v1` can change a resource when that resource opts in. This page covers the
+routes, the abilities, the error codes and the idempotency layer.
+
+## Routes and abilities
+
+`routes/api.php` registers `POST {resource}`, `PATCH {resource}/{id}` and
+`DELETE {resource}/{id}` (names `api.resources.store`, `.update`, `.destroy`)
+behind the read pipeline plus `EnforceIdempotencyKey`. They are served by
+`app/Http/Controllers/Api/ResourceWriteController.php` for every resource that
+implements `app/Resources/WritableResource.php`; organization invitations are the
+first. `PUT` and a `POST` to a record are not routed and answer 405.
+
+A token needs `write:<key>` to write. It never implies `read:<key>` and the
+reverse holds too. `app/Support/ApiAbilities.php` offers `write:<key>` only for
+writable resources, so the token form lists nothing a token could not use.
+
+The controller answers in this order:
+
+| Step | Answer |
+| --- | --- |
+| Key not in the registry | 404 |
+| Resource not a `WritableResource` | 405, whatever the token holds |
+| Token lacks `write:<key>` | 403 |
+| Record outside the token's organization (update, destroy) | 404 |
+| Policy of the token's user refuses (`create`, `update`, `delete`) | 403 |
+| Input fails the resource's `storeRules()` or `updateRules()` | 422 in the standard error bag |
+| The organization has no free seat | 422 with `code: seat_limit_reached` |
+| Created, updated, destroyed | 201 with the Data class, 200 with the Data class, 204 |
+
+Only the keys a rule names reach the resource, so a body cannot set `token`,
+`accepted_at` or any other column. A body that names another organization is a
+404 before the controller runs ([[operations/ops-read-api]]).
+
+## Invitations
+
+`OrganizationInvitationResource` sends `store` to `CreateOrganizationInvitation`,
+`update` to `UpdateOrganizationInvitationRole` (pending invitations only) and
+`destroy` to `RevokeOrganizationInvitation`. Before either write,
+`OrganizationRoleRules::assertAssignable` refuses a role that does not exist or
+that holds a permission the token's user lacks, so a narrow token user cannot
+invite someone into a wider role. The response never contains the invitation
+token.
+
+## Audit
+
+Model changes made through a write route are recorded by
+`app/Listeners/RecordModelActivity.php` with `via: api` and the id of the token
+that made them. The token itself is never written.
 
 ## Idempotency keys
 

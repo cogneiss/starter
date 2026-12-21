@@ -37,7 +37,8 @@ filtered, scoped query from it.
 Filters, sort, page and columns live in the URL and survive a reload and a share.
 `ResourceQuery::fromRequest()` and `ResourceQuery::toQueryParameters()` are the
 only two places that encoding exists. Change one without the other and a shared
-link stops reproducing the screen.
+link stops reproducing the screen. `include` (relations to embed, cut down to
+the resource's `includes()` allowlist) is encoded in both.
 
 ## Forms validate live through Precognition
 

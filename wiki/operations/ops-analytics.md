@@ -38,7 +38,10 @@ per-model wiring. `#[Track(['updated'])]` on a model adds more events and
 actions. An event is named `<snake_model>.<action>` and carries the model name,
 key and organization id; an `updated` event adds the changed attribute names,
 never a value (`AnalyticsReporter`'s docblock states the same rule:
-identifiers only, never an attribute value).
+identifiers only, never an attribute value). Three models opt out because they
+are telemetry or transport bookkeeping themselves: `Activity`, `ApiRequestLog`
+and `ApiIdempotencyKey`; `tests/Feature/AnalyticsTest.php` fails if any other
+model carries `#[NoTrack]`.
 
 Three models opt out with `#[NoTrack]`: `Activity`, `ApiIdempotencyKey` and
 `ApiRequestLog`, because telemetry and the API's own bookkeeping rows must
