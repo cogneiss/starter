@@ -12,6 +12,16 @@ final readonly class RolePolicy
 {
     public function __construct(private OrganizationContext $context) {}
 
+    public function viewAny(User $user): bool
+    {
+        return $this->context->id() !== null && $user->can('roles.view');
+    }
+
+    public function create(User $user): bool
+    {
+        return $this->context->id() !== null && $user->can('roles.manage');
+    }
+
     public function view(User $user, Role $role): bool
     {
         return $this->context->id() === $role->organization_id && $user->can('roles.view');

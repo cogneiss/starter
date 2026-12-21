@@ -114,6 +114,11 @@ organization and a member in another — teams are on, see `config/permission.ph
 `Role` has no factory on purpose and is exempted in `config/conventions.php` with
 that reason.
 
+- A change to roles or permissions needs the escalation test:
+  `tests/Feature/RoleEscalationTest.php` shows an editor who lacks a permission
+  being refused when they try to grant it, on create, on self-edit and for
+  `roles.manage`. Add the same case for any new way to hand out a role.
+
 ## Vocabulary
 
 User-facing text says **organization**, never "tenant". Code and comments too.

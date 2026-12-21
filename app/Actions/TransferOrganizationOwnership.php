@@ -25,6 +25,10 @@ final readonly class TransferOrganizationOwnership
      * is promoted first so the last-owner guard sees two owners when the actor
      * is demoted. Both role changes write their own audit entry.
      *
+     * Known limit: the owner check compares against the protected owner role
+     * row, not a grantable permission, because ownership is an identity. A
+     * second ownership tier would need its own protected flag.
+     *
      * @throws ValidationException
      */
     public function handle(OrganizationMembership $actor, OrganizationMembership $target): void

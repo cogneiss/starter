@@ -217,6 +217,14 @@ email: string,
 status: MembershipStatus,
 role: string | null,
 };
+export type OrganizationRole = {
+id: number,
+name: string,
+protected: boolean,
+editable: boolean,
+permissions: string[],
+memberCount: number,
+};
 export type OrganizationSecurity = {
 allowed_ip_ranges: OrganizationIpRange[],
 idle_timeout_minutes: number | null,
@@ -231,6 +239,16 @@ name: string,
 authenticator: string | null,
 created_at_diff: string | null,
 last_used_at_diff: string | null,
+};
+export type PermissionGroup = {
+group: string,
+permissions: PermissionOption[],
+};
+export type PermissionOption = {
+name: string,
+label: string,
+description: string,
+grantable: boolean,
 };
 export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch';
 export type PlatformSettings = {

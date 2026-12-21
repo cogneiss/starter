@@ -25,18 +25,21 @@ final readonly class UpdateOrganizationMembershipRole
      */
     public function handle(OrganizationMembership $membership, string $role): OrganizationMembership
     {
-        $target = Role::query()
-            ->where('organization_id', $membership->organization_id)
-            ->where('name', $role)
-            ->first();
+        DB::transaction(function () use ($membership, $role): void {
+            // A shared lock, so DeleteOrganizationRole (which locks the row for
+            // update) waits for this assignment and then sees the holder.
+            $target = Role::query()
+                ->where('organization_id', $membership->organization_id)
+                ->where('name', $role)
+                ->sharedLock()
+                ->first();
 
-        if (! $target instanceof Role) {
-            throw ValidationException::withMessages([
-                'role' => __('That role does not exist in this organization.'),
-            ]);
-        }
+            if (! $target instanceof Role) {
+                throw ValidationException::withMessages([
+                    'role' => __('That role does not exist in this organization.'),
+                ]);
+            }
 
-        DB::transaction(function () use ($membership, $target): void {
             if (! $target->protected) {
                 $this->owners->handle($membership);
             }

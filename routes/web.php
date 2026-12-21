@@ -49,6 +49,7 @@ use App\Http\Controllers\OrganizationLogoController;
 use App\Http\Controllers\OrganizationMemberBulkController;
 use App\Http\Controllers\OrganizationMemberController;
 use App\Http\Controllers\OrganizationOwnershipTransferController;
+use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
@@ -237,6 +238,24 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-domain.verify');
         Route::delete('settings/domains/{domain}', [OrganizationDomainController::class, 'destroy'])
             ->name('organization-domain.destroy');
+
+        // Roles... an organization builds its own; the lookup runs inside the
+        // organization, so a foreign id is a 404.
+        Route::get('settings/roles', [OrganizationRoleController::class, 'index'])
+            ->name('organization-role.index');
+        Route::get('settings/roles/create', [OrganizationRoleController::class, 'create'])
+            ->name('organization-role.create');
+        Route::post('settings/roles', [OrganizationRoleController::class, 'store'])
+            ->name('organization-role.store');
+        Route::get('settings/roles/{role}/edit', [OrganizationRoleController::class, 'edit'])
+            ->whereNumber('role')
+            ->name('organization-role.edit');
+        Route::patch('settings/roles/{role}', [OrganizationRoleController::class, 'update'])
+            ->whereNumber('role')
+            ->name('organization-role.update');
+        Route::delete('settings/roles/{role}', [OrganizationRoleController::class, 'destroy'])
+            ->whereNumber('role')
+            ->name('organization-role.destroy');
 
         // API Tokens...
         Route::get('settings/api-tokens', [OrganizationApiTokenController::class, 'edit'])

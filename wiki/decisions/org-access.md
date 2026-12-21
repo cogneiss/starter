@@ -3,7 +3,7 @@ title: Decision log — organizations and access
 status: current
 supersedes: []
 code_refs:
-updated: 2026-11-18
+updated: 2026-12-21
 ---
 
 # Decision log — organizations and access
@@ -41,7 +41,7 @@ unchanged.
 
 ## What was considered and left out
 
-Host classifiers, custom domains with on-demand TLS, a self-serve role builder UI,
+Host classifiers, custom domains with on-demand TLS,
 plan catalogs and seat quotas, SAML/OIDC drivers, cross-organization access
 requests, and device fingerprinting — with the reason for each in
 [[decisions/not-included]].

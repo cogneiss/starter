@@ -110,7 +110,8 @@ lives inside it.
 - **Invitations** — invite by email, resend, revoke. Accepting an invitation
   joins the organization; the last active owner cannot be removed or demoted.
 - **Roles** — owner, admin and member ship as templates, cloned into each new
-  organization so they can be edited per organization.
+  organization. An organization builds its own on top of those, and a role can
+  carry only permissions its editor holds.
 - **Suspension** — suspend a member without deleting anything, then reactivate
   them later. A suspended member keeps their data and loses their access.
 - **Organization settings** — name, and a switch that requires two-factor
@@ -140,6 +141,19 @@ and revoked on `organization-invitation.destroy`
 `organization-invitation-acceptance.show` and accepts on
 `organization-invitation-acceptance.update`, which runs
 `AcceptOrganizationInvitation`.
+
+Custom roles are built under settings. `organization-role.index` lists the
+roles with their member counts, `organization-role.create` and
+`organization-role.store` (`CreateOrganizationRole`) add one,
+`organization-role.edit` and `organization-role.update`
+(`UpdateOrganizationRole`) change its name and permissions, and
+`organization-role.destroy` (`DeleteOrganizationRole`) removes it. The choices
+are exactly the `PermissionCatalog`. An editor grants only permissions they hold
+themselves, a protected role such as owner is read-only, a rename rewrites the
+pending invitations that name the role, and a role a member holds or an
+invitation names cannot be deleted. Each change writes an audit entry with the
+permission diff. Who sees every member's AI proposals is the
+`ai.proposals.view_any` permission, not a role name.
 
 A slug cannot be a name the application already uses. The `reserved_slugs` key
 of `config/organizations.php` holds the host labels, and the first path segment
@@ -1088,7 +1102,6 @@ so you can tell a decision from a gap:
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Host classifier (apex vs organization root)        | Only makes sense if you use subdomains. Add it alongside the subdomain resolver if you turn that on.                                    |
 | Custom domains with on-demand TLS                  | Depends entirely on the deploy target — Caddy, Laravel Cloud and Vercel all want something different.                                   |
-| Self-serve role builder UI                         | Most products need three fixed roles. `PermissionCatalog` is the data such a UI would render, so it is there when you want one.         |
 | Plan catalog and seat quotas                       | Billing-shaped; it belongs with whichever billing module you pick.                                                                      |
 | SAML / OIDC drivers                                | Heavy dependencies and per-provider debugging. Read the warning in the `SocialAuthController` docblock before writing one. |
 | Access requests and cross-organization invitations | Marketplace-shaped rather than universal.                                                                                               |

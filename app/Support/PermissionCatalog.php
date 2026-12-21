@@ -83,6 +83,12 @@ final class PermissionCatalog
                 'Add AI credit to the organization.',
             ),
             new PermissionDefinition(
+                'ai.proposals.view_any',
+                'AI',
+                "View everyone's AI proposals",
+                'See the AI proposals made for every member, not only the ones addressed to you.',
+            ),
+            new PermissionDefinition(
                 'imports.view',
                 'Imports',
                 'View imports',
