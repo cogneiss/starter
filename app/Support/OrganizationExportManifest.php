@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Concerns\BelongsToOrganization;
+use App\Models\ApiIdempotencyKey;
 use App\Models\Organization;
 use App\Models\OrganizationExport;
 use Illuminate\Database\Eloquent\Model;
@@ -34,7 +35,7 @@ final class OrganizationExportManifest
      *
      * @var list<class-string<Model>>
      */
-    private const array EXCLUDED_MODELS = [OrganizationExport::class];
+    private const array EXCLUDED_MODELS = [ApiIdempotencyKey::class, OrganizationExport::class];
 
     /**
      * @return list<class-string<Model>>

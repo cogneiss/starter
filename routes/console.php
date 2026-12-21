@@ -18,6 +18,7 @@ Schedule::command('model:prune', ['--model' => [LoginHistory::class]])->daily();
 Schedule::command('uploads:prune')->daily();
 Schedule::command('tokens:prune')->daily();
 Schedule::command('api:prune-logs')->daily();
+Schedule::command('api:prune-idempotency-keys')->hourly();
 Schedule::command('audit:prune')->daily();
 Schedule::command('audit:verify')->dailyAt('00:30');
 Schedule::command('gdpr:purge')->daily();

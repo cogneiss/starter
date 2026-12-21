@@ -6,6 +6,7 @@ use App\Concerns\BelongsToOrganization;
 use App\Enums\OrganizationExportStatus;
 use App\Jobs\BuildOrganizationExport;
 use App\Models\Activity;
+use App\Models\ApiIdempotencyKey;
 use App\Models\ApiToken;
 use App\Models\Organization;
 use App\Models\OrganizationExport;
@@ -145,7 +146,7 @@ it('writes a file for every organization-owned model', function (): void {
 
         $class = 'App\\Models\\'.str_replace(['/', '.php'], ['\\', ''], $file->getRelativePathname());
 
-        if (in_array(BelongsToOrganization::class, class_uses_recursive($class), true) && $class !== OrganizationExport::class) {
+        if (in_array(BelongsToOrganization::class, class_uses_recursive($class), true) && ! in_array($class, [OrganizationExport::class, ApiIdempotencyKey::class], true)) {
             $expected[] = (new $class)->getTable().'.jsonl';
         }
     }

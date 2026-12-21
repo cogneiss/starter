@@ -8,6 +8,7 @@ use App\Models\AiCreditReservation;
 use App\Models\AiDocument;
 use App\Models\AiMemory;
 use App\Models\Announcement;
+use App\Models\ApiIdempotencyKey;
 use App\Models\ApiRequestLog;
 use App\Models\ApiToken;
 use App\Models\AuditChain;
@@ -47,6 +48,7 @@ return [
         AiDocument::class => 'Retrieval corpus rows, reached only through an agent tool, never listed or linked.',
         AiMemory::class => "One person's private assistant memory, written by one tool and read into their own prompt, never listed or linked.",
         Announcement::class => 'A platform banner written on one admin form and shown in the app shell, never listed or linked as a record.',
+        ApiIdempotencyKey::class => 'The stored outcome of one retried API write, replayed by EnforceIdempotencyKey, never listed or linked.',
         ApiRequestLog::class => 'Append-only API usage log, reported in aggregate on the usage page, never listed or linked.',
         ApiToken::class => 'A credential, not a record: shown only on its own settings page, never listed or linked as data.',
         AuditChain::class => 'The head and prune anchor of one audit hash chain, read by audit:verify, never listed or linked.',

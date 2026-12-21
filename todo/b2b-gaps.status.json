@@ -54,7 +54,7 @@
             "depends_on": [
                 "B00"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Api/IdempotencyKeyTest.php tests/Feature/Console/PruneIdempotencyKeysCommandTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/CommandsAreDocumentedTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

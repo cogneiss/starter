@@ -40,6 +40,12 @@ admin area: without the `platform` ability, `/admin` itself is a 404.
 by registration, not by a new controller. There is no write endpoint —
 that absence is deliberate (`FEATURES.md`, "Not included").
 
+## Every write route carries `EnforceIdempotencyKey`
+
+A POST, PATCH or DELETE route on `/api/v1` runs `EnforceIdempotencyKey`, so a
+retried write replays the stored response instead of running twice. Never log
+the `Idempotency-Key` header value.
+
 ## Rate tiers and usage live in config and Pennant
 
 Limits come from `config/api.php`; an organization's tier comes from the
