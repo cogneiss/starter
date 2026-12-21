@@ -8,18 +8,12 @@ use App\Jobs\ScanTempUpload;
 use App\Models\Organization;
 use App\Models\TempUpload;
 use App\Models\User;
+use App\Support\GdAvailability;
 use App\Support\PurgeOrganizationLogo;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Bus;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
-
-/*
- * Shadows function_exists() inside App\Actions so one test can pretend GD is
- * missing. It must exist before any test runs the action: PHP caches the global
- * fallback of an unqualified call the first time it resolves.
- */
-eval('namespace App\Actions; function function_exists(string $name): bool { return ($GLOBALS["without_gd"] ?? false) ? false : \function_exists($name); }');
 
 beforeEach(function (): void {
     Storage::fake('public');
@@ -218,13 +212,9 @@ it('refuses bytes GD cannot decode and leaves nothing behind', function (): void
 
 it('stores the bytes as they arrived when the GD extension is missing', function (): void {
     $bytes = pngBytes().'metadata-that-gd-would-drop';
-    $GLOBALS['without_gd'] = true;
+    $this->app->instance(GdAvailability::class, new GdAvailability(false));
 
-    try {
-        $organization = resolve(UpdateOrganizationLogo::class)->handle($this->organization, logoUpload($this, $bytes, 'image/png'));
-    } finally {
-        $GLOBALS['without_gd'] = false;
-    }
+    $organization = resolve(UpdateOrganizationLogo::class)->handle($this->organization, logoUpload($this, $bytes, 'image/png'));
 
     expect(Storage::disk('public')->get($organization->logo_path))->toBe($bytes);
 });

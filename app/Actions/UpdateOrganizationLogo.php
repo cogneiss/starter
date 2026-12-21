@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Organization;
 use App\Models\TempUpload;
+use App\Support\GdAvailability;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -25,7 +26,7 @@ final readonly class UpdateOrganizationLogo
         'image/webp' => 'webp',
     ];
 
-    public function __construct(private PromoteTempUpload $promote) {}
+    public function __construct(private PromoteTempUpload $promote, private GdAvailability $gd) {}
 
     public function handle(Organization $organization, TempUpload $upload): Organization
     {
@@ -77,7 +78,7 @@ final readonly class UpdateOrganizationLogo
      */
     private function reencode(string $bytes, string $extension): string
     {
-        if (! function_exists('imagecreatefromstring')) {
+        if (! $this->gd->isAvailable()) {
             return $bytes;
         }
 
