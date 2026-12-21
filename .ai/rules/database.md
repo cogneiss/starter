@@ -47,6 +47,11 @@ tells the second organization that the value exists. Write
 `unique(['organization_id', 'slug'])`. Uniqueness across the whole table is for
 tables no organization owns, such as `users`.
 
+A package's own unique column is the exception, because the package looks a row
+up by it: `subscriptions.stripe_id`, `subscription_items.stripe_id` (Stripe's ids
+are global) and `media.uuid`. The package tables that carry `organization_id`
+keep a bigint key, and still lead an index with it.
+
 ## A primary key is a UUID
 
 `$table->uuid('id')->primary()`, `HasUuids` on the model, `foreignUuid()` for a

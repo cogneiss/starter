@@ -16,6 +16,7 @@ use App\Models\ImpersonationLog;
 use App\Models\ImportBatch;
 use App\Models\ImportRow;
 use App\Models\LoginHistory;
+use App\Models\Media;
 use App\Models\OnboardingProgress;
 use App\Models\OrganizationExport;
 use App\Models\PlatformSetting;
@@ -23,6 +24,8 @@ use App\Models\Role;
 use App\Models\RoleTemplate;
 use App\Models\SavedSearch;
 use App\Models\SocialAccount;
+use App\Models\Subscription;
+use App\Models\SubscriptionItem;
 use App\Models\SupportAccessGrant;
 use App\Models\TempUpload;
 use App\Models\WaitlistEntry;
@@ -53,12 +56,15 @@ return [
         ImportBatch::class => 'One run of an import, shown by its own progress page, never listed as a record.',
         ImportRow::class => 'A single line of an uploaded file, reached only through its batch.',
         LoginHistory::class => 'Append-only audit table, read through UserData, never linked.',
+        Media::class => 'A file attached to a record, reached through the model it belongs to, never listed or linked as a record of its own.',
         OnboardingProgress::class => "One person's decision to skip the activation checklist, read by the gate, never listed as a record.",
         OrganizationExport::class => 'One request for a zip of the organization data, shown on its own settings page, never listed as a record.',
         Role::class => 'pending resource adapter',
         RoleTemplate::class => 'Seed data for new organizations, not a user-facing record.',
         SavedSearch::class => "One person's kept views of a list, offered by the list itself, never listed as records of their own.",
         SocialAccount::class => 'Provider link shown on the profile page, never listed on its own.',
+        Subscription::class => "An organization's Stripe subscription, managed on the billing settings page, never listed or linked as a record.",
+        SubscriptionItem::class => 'One price line of a subscription, with no organization column, reached only through its subscription.',
         SupportAccessGrant::class => "An organization's time-limited permission for platform staff, managed on its own settings page, never listed or linked as data.",
         TempUpload::class => 'A file waiting for a scanner, replaced by whatever it becomes, never listed as a record.',
         WebhookDelivery::class => 'One send attempt, shown on the webhooks settings page, never listed as a record of its own.',
