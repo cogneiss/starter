@@ -73,7 +73,7 @@ final class OrganizationExport extends Model
     }
 
     /**
-     * @return array<string, mixed>
+     * @return array<string, string>
      */
     public function casts(): array
     {

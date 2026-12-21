@@ -11,6 +11,7 @@ use App\Http\Requests\DecideWaitlistEntryRequest;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use Illuminate\Container\Attributes\CurrentUser;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -29,7 +30,7 @@ final readonly class AdminWaitlistController
 
         // Known limit: the newest 200 entries, no paging. Paging the list through ResourceQuery is the upgrade.
         $entries = WaitlistEntry::query()
-            ->when($status instanceof WaitlistStatus, fn ($query) => $query->where('status', $status))
+            ->when($status instanceof WaitlistStatus, fn (Builder $query) => $query->where('status', $status))
             ->latest()
             ->limit(200)
             ->get()

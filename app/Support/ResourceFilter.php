@@ -77,13 +77,7 @@ final readonly class ResourceFilter
             return $value;
         }
 
-        $edges = [];
-
-        foreach ($value as $bound => $edge) {
-            if ($edge !== null) {
-                $edges[$bound] = (string) $edge;
-            }
-        }
+        $edges = $this->setEdges($value);
 
         // A multi-select is a list of chosen options, so it is reindexed; a
         // range keeps its bound names, and a bound left unset is left out.
@@ -151,6 +145,23 @@ final readonly class ResourceFilter
     }
 
     /**
+     * @param  array<int|string, int|float|string|null>  $value
+     * @return array<int|string, string>
+     */
+    private function setEdges(array $value): array
+    {
+        $edges = [];
+
+        foreach ($value as $bound => $edge) {
+            if ($edge !== null) {
+                $edges[$bound] = (string) $edge;
+            }
+        }
+
+        return $edges;
+    }
+
+    /**
      * @param  Builder<covariant Model>  $query
      * @param  NormalizedFilterValue  $value
      */
@@ -186,11 +197,19 @@ final readonly class ResourceFilter
                 continue;
             }
 
-            if ($this->type === FilterType::DateRange) {
-                $query->whereDate($column, $operator, (string) $edge);
-            } else {
-                $query->where($column, $operator, $edge);
-            }
+            $this->constrainEdge($query, $column, $operator, $edge);
+        }
+    }
+
+    /**
+     * @param  Builder<covariant Model>  $query
+     */
+    private function constrainEdge(Builder $query, string $column, string $operator, int|float|string $edge): void
+    {
+        if ($this->type === FilterType::DateRange) {
+            $query->whereDate($column, $operator, (string) $edge);
+        } else {
+            $query->where($column, $operator, $edge);
         }
     }
 

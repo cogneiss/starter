@@ -89,11 +89,13 @@ final readonly class UpdateOrganizationLogo
 
         ob_start();
 
-        match ($extension) {
-            'png' => imagepng($image),
-            'webp' => imagewebp($image),
-            default => imagejpeg($image),
-        };
+        if ($extension === 'png') {
+            imagepng($image);
+        } elseif ($extension === 'webp') {
+            imagewebp($image);
+        } else {
+            imagejpeg($image);
+        }
 
         return (string) ob_get_clean();
     }

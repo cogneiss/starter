@@ -7,7 +7,9 @@ namespace App\Support;
 use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Models\User;
+use Generator;
 use Illuminate\Support\Facades\DB;
+use stdClass;
 
 /**
  * The access side of an organization export: who belongs and what each role
@@ -40,17 +42,7 @@ final readonly class OrganizationAccessExport
             ->orderBy('m.id')
             ->select(['m.*', 'u.name as user_name', 'u.email as user_email']);
 
-        foreach ($query->cursor() as $row) {
-            $columns = get_object_vars($row);
-            $extra = ['user_name' => $columns['user_name'], 'user_email' => $columns['user_email']];
-            unset($columns['user_name'], $columns['user_email']);
-
-            yield [
-                ...$this->manifest->visible($membership, $columns),
-                ...$extra,
-                'roles' => $this->roleNames($organizationId, $row->user_id),
-            ];
-        }
+        return $this->streamMemberships($membership, $organizationId, $query->cursor());
     }
 
     /**
@@ -65,17 +57,55 @@ final readonly class OrganizationAccessExport
         // Roles are team-scoped by Spatie, not by BelongsToOrganization, so the
         // organization is named by hand.
 
-        foreach (DB::table($role->getTable())->where('organization_id', $organizationId)->orderBy('id')->cursor() as $row) {
+        $rows = DB::table($role->getTable())->where('organization_id', $organizationId)->orderBy('id')->cursor();
+
+        return $this->streamRoles($role, $rows);
+    }
+
+    /**
+     * @param  iterable<int, stdClass>  $rows
+     * @return Generator<int, array<array-key, mixed>>
+     */
+    private function streamMemberships(OrganizationMembership $membership, string $organizationId, iterable $rows): Generator
+    {
+        foreach ($rows as $row) {
+            $columns = get_object_vars($row);
+            $extra = ['user_name' => $columns['user_name'], 'user_email' => $columns['user_email']];
+            unset($columns['user_name'], $columns['user_email']);
+
             yield [
-                ...$this->manifest->visible($role, get_object_vars($row)),
-                'permissions' => DB::table('role_has_permissions as rp')
-                    ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
-                    ->where('rp.role_id', $row->id)
-                    ->orderBy('p.name')
-                    ->pluck('p.name')
-                    ->all(),
+                ...$this->manifest->visible($membership, $columns),
+                ...$extra,
+                'roles' => $this->roleNames($organizationId, $row->user_id),
             ];
         }
+    }
+
+    /**
+     * @param  iterable<int, stdClass>  $rows
+     * @return Generator<int, array<array-key, mixed>>
+     */
+    private function streamRoles(Role $role, iterable $rows): Generator
+    {
+        foreach ($rows as $row) {
+            yield [
+                ...$this->manifest->visible($role, get_object_vars($row)),
+                'permissions' => $this->permissionNames($row->id),
+            ];
+        }
+    }
+
+    /**
+     * @return list<mixed>
+     */
+    private function permissionNames(mixed $roleId): array
+    {
+        return array_values(DB::table('role_has_permissions as rp')
+            ->join('permissions as p', 'p.id', '=', 'rp.permission_id')
+            ->where('rp.role_id', $roleId)
+            ->orderBy('p.name')
+            ->pluck('p.name')
+            ->all());
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Support\AuditChain\Hasher;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
+use Illuminate\Database\Eloquent\Builder as EloquentBuilder;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ final class VerifyAuditChainCommand extends Command
         $only = $this->option('organization');
 
         $chains = AuditChain::query()
-            ->when(is_string($only) && $only !== '', fn ($query) => $query->where('chain_key', $only === 'platform' ? 'platform' : AuditChain::keyFor($only)))
+            ->when(is_string($only) && $only !== '', fn (EloquentBuilder $query) => $query->where('chain_key', $only === 'platform' ? 'platform' : AuditChain::keyFor($only)))
             ->orderBy('chain_key')
             ->get();
 
@@ -82,6 +83,16 @@ final class VerifyAuditChainCommand extends Command
     }
 
     /**
+     * @param  array<mixed>  $data
+     */
+    private function breaksChain(array $data, string $hash, ?string $expectedPrevious, Hasher $hasher): bool
+    {
+        $previous = is_string($data['previous_hash']) ? $data['previous_hash'] : '';
+
+        return $previous !== $expectedPrevious || $hash !== $hasher->hash($previous, $data);
+    }
+
+    /**
      * @return int|false|null the first bad row id, null when only the tail is wrong, false when the chain is intact
      */
     private function firstBadRow(AuditChain $chain, Hasher $hasher): int|false|null
@@ -112,9 +123,8 @@ final class VerifyAuditChainCommand extends Command
             }
 
             $hash = is_string($data['hash']) ? $data['hash'] : '';
-            $previous = is_string($data['previous_hash']) ? $data['previous_hash'] : '';
 
-            if ($previous !== $expectedPrevious || $hash !== $hasher->hash($previous, $data)) {
+            if ($this->breaksChain($data, $hash, $expectedPrevious, $hasher)) {
                 return $id;
             }
 

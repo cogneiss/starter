@@ -149,16 +149,17 @@ final class AiConfirmTokenResource implements ResourceContract
      */
     private function narrowToStatus(Builder $query, string|bool|array $statuses): void
     {
-        $statuses = is_array($statuses) ? $statuses : [$statuses];
+        $wanted = is_array($statuses) ? $statuses : [$statuses];
 
-        $query->where(function (Builder $any) use ($statuses): void {
-            foreach ($statuses as $status) {
-                match ($status) {
-                    'confirmed' => $any->orWhereNotNull('consumed_at'),
-                    'expired' => $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '<=', now())),
-                    'pending' => $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '>', now())),
-                    default => null,
-                };
+        $query->where(function (Builder $any) use ($wanted): void {
+            foreach ($wanted as $status) {
+                if ($status === 'confirmed') {
+                    $any->orWhereNotNull('consumed_at');
+                } elseif ($status === 'expired') {
+                    $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '<=', now()));
+                } elseif ($status === 'pending') {
+                    $any->orWhere(fn (Builder $one) => $one->whereNull('consumed_at')->where('expires_at', '>', now()));
+                }
             }
         });
     }

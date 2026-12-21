@@ -21,6 +21,7 @@ use App\Models\SavedSearch;
 use App\Models\User;
 use App\Models\WaitlistEntry;
 use App\Support\OrganizationContext;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\Config;
 use Illuminate\Support\Facades\DB;
@@ -80,52 +81,71 @@ final class DemoSeeder extends Seeder
         $owners = [];
 
         foreach ($plan as $index => $definition) {
-            $owner = $this->user(sprintf('demo-%s-owner@example.com', $definition['slug']), sprintf('%s Owner', $definition['name']));
-            $organization = $this->organizations->handle($owner, $definition['name']);
-            $owners[] = $owner;
-
-            $this->context->runAs($organization, function () use ($organization, $owner, $definition): void {
-                for ($member = 1; $member <= $definition['members']; $member++) {
-                    $role = $member === 1 ? 'Admin' : 'Member';
-                    $email = sprintf('demo-%s-%s%d@example.com', $definition['slug'], mb_strtolower($role), $member);
-
-                    $invitation = $this->invitations->handle($organization, $owner, $email, $role);
-                    $this->accept->handle($invitation, $this->user($email, sprintf('%s %s %d', $definition['name'], $role, $member)));
-                }
-
-                $this->invitations->handle($organization, $owner, sprintf('demo-%s-pending@example.com', $definition['slug']), 'Member');
-            });
-
-            $this->emails[] = sprintf('demo-%s-pending@example.com (invited, no account yet)', $definition['slug']);
-
-            $this->context->runAs($organization, function () use ($organization, $owner, $index): void {
-                foreach (['Active members', 'Admins'] as $position => $name) {
-                    SavedSearch::query()->create([
-                        'user_id' => $owner->id,
-                        'resource' => 'organization-members',
-                        'name' => $name,
-                        'query' => ['q' => $position === 0 ? 'demo' : 'admin'],
-                        'is_default' => $position === 0,
-                    ]);
-                }
-
-                $this->credits->handle($organization, 5_000_000, 'Demo credit');
-
-                if ($index === 0) {
-                    $this->support->handle($owner, 24, 'Demo support access');
-                }
-            });
-
-            match ($index) {
-                0 => $this->update->handle($organization, ['brand_primary_color' => '#0f766e', 'brand_accent_color' => '#f59e0b']),
-                1 => $this->security->handle($organization, [['cidr' => '203.0.113.0/24', 'label' => 'Office']], 30),
-                default => null,
-            };
+            $owners[] = $this->seedOrganization($definition, $index);
         }
 
         $this->joinWaitlist($owners[0]);
 
         $this->announce();
+    }
+
+    /**
+     * @param  array{name: string, slug: string, members: int}  $definition
+     */
+    private function seedOrganization(array $definition, int $index): User
+    {
+        $owner = $this->user(sprintf('demo-%s-owner@example.com', $definition['slug']), sprintf('%s Owner', $definition['name']));
+        $organization = $this->organizations->handle($owner, $definition['name']);
+
+        $this->context->runAs($organization, function () use ($organization, $owner, $definition): void {
+            for ($member = 1; $member <= $definition['members']; $member++) {
+                $role = $member === 1 ? 'Admin' : 'Member';
+                $email = sprintf('demo-%s-%s%d@example.com', $definition['slug'], mb_strtolower($role), $member);
+
+                $invitation = $this->invitations->handle($organization, $owner, $email, $role);
+                $this->accept->handle($invitation, $this->user($email, sprintf('%s %s %d', $definition['name'], $role, $member)));
+            }
+
+            $this->invitations->handle($organization, $owner, sprintf('demo-%s-pending@example.com', $definition['slug']), 'Member');
+        });
+
+        $this->emails[] = sprintf('demo-%s-pending@example.com (invited, no account yet)', $definition['slug']);
+
+        $this->context->runAs($organization, function () use ($organization, $owner, $index): void {
+            $this->seedSavedSearches($owner);
+
+            $this->credits->handle($organization, 5_000_000, 'Demo credit');
+
+            if ($index === 0) {
+                $this->support->handle($owner, 24, 'Demo support access');
+            }
+        });
+
+        $this->applySettings($organization, $index);
+
+        return $owner;
+    }
+
+    private function seedSavedSearches(User $owner): void
+    {
+        foreach (['Active members', 'Admins'] as $position => $name) {
+            SavedSearch::query()->create([
+                'user_id' => $owner->id,
+                'resource' => 'organization-members',
+                'name' => $name,
+                'query' => ['q' => $position === 0 ? 'demo' : 'admin'],
+                'is_default' => $position === 0,
+            ]);
+        }
+    }
+
+    private function applySettings(Organization $organization, int $index): void
+    {
+        if ($index === 0) {
+            $this->update->handle($organization, ['brand_primary_color' => '#0f766e', 'brand_accent_color' => '#f59e0b']);
+        } elseif ($index === 1) {
+            $this->security->handle($organization, [['cidr' => '203.0.113.0/24', 'label' => 'Office']], 30);
+        }
     }
 
     private function guardAgainstRerun(): void
@@ -147,8 +167,8 @@ final class DemoSeeder extends Seeder
     private function reset(): void
     {
         $demoOrganizations = Organization::query()->withTrashed()
-            ->whereHas('users', fn ($query) => $query->where('email', 'like', self::EMAIL_PATTERN))
-            ->whereDoesntHave('users', fn ($query) => $query->where('email', 'not like', self::EMAIL_PATTERN))
+            ->whereHas('users', fn (Builder $query) => $query->where('email', 'like', self::EMAIL_PATTERN))
+            ->whereDoesntHave('users', fn (Builder $query) => $query->where('email', 'not like', self::EMAIL_PATTERN))
             ->pluck('id');
 
         DB::transaction(function () use ($demoOrganizations): void {
