@@ -82,7 +82,7 @@
             "depends_on": [
                 "B01"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/StripeWebhookTest.php tests/Feature/Billing/BillingAuditTest.php tests/Feature/Billing/BillingDisabledTest.php tests/Feature/ZeroKeyBootTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php tests/Feature/Docs/GuidelinesAreCurrentTest.php tests/Feature/Docs/NestedAgentContextTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

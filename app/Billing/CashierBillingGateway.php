@@ -1,0 +1,67 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Billing;
+
+use App\Models\Organization;
+use App\Models\Subscription;
+
+/**
+ * Thin Cashier adapter. The subscription type is always `default`: an
+ * organization has one plan at a time.
+ */
+final class CashierBillingGateway implements BillingGateway
+{
+    public const string SUBSCRIPTION = 'default';
+
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl): string
+    {
+        $checkout = $organization
+            ->newSubscription(self::SUBSCRIPTION, $price)
+            ->quantity($quantity)
+            ->checkout(['success_url' => $successUrl, 'cancel_url' => $cancelUrl]);
+
+        return (string) $checkout->asStripeCheckoutSession()->url;
+    }
+
+    public function portalUrl(Organization $organization, string $returnUrl): string
+    {
+        return $organization->billingPortalUrl($returnUrl);
+    }
+
+    public function updateQuantity(Organization $organization, int $quantity): void
+    {
+        $this->subscription($organization)?->updateQuantity($quantity);
+    }
+
+    public function cancelNow(Organization $organization): void
+    {
+        $this->subscription($organization)?->cancelNow();
+    }
+
+    public function cancelAtPeriodEnd(Organization $organization): void
+    {
+        $subscription = $this->subscription($organization);
+
+        if ($subscription instanceof Subscription && ! $subscription->onGracePeriod()) {
+            $subscription->cancel();
+        }
+    }
+
+    public function resume(Organization $organization): void
+    {
+        $subscription = $this->subscription($organization);
+
+        if ($subscription instanceof Subscription && $subscription->onGracePeriod()) {
+            $subscription->resume();
+        }
+    }
+
+    private function subscription(Organization $organization): ?Subscription
+    {
+        $subscription = $organization->subscription(self::SUBSCRIPTION);
+
+        return $subscription instanceof Subscription ? $subscription : null;
+    }
+}

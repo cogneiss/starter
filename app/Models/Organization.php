@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Models;
 
+use App\Enums\MembershipStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\OrganizationFactory;
 use Illuminate\Database\Eloquent\Collection;
@@ -13,7 +14,9 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use Laravel\Cashier\Billable;
 
 /**
  * @property-read string $id
@@ -21,6 +24,7 @@ use Illuminate\Support\Facades\Storage;
  * @property-read string $slug
  * @property-read bool $require_two_factor
  * @property-read bool $personal
+ * @property string|null $stripe_id
  * @property-read string|null $brand_primary_color
  * @property-read string|null $brand_accent_color
  * @property-read list<array{cidr: string, label: string|null}>|null $allowed_ip_ranges
@@ -35,11 +39,46 @@ use Illuminate\Support\Facades\Storage;
  */
 final class Organization extends Model
 {
+    use Billable;
+
     /** @use HasFactory<OrganizationFactory> */
     use HasFactory;
 
     use HasUuids;
     use SoftDeletes;
+
+    /**
+     * The address Stripe sends receipts to: the owner's, or the earliest
+     * active member's when the owner role has no holder.
+     */
+    public function stripeEmail(): ?string
+    {
+        $ownerIds = DB::table('model_has_roles')
+            ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
+            ->where('roles.organization_id', $this->id)
+            ->where('roles.protected', true)
+            ->where('model_has_roles.model_type', new User()->getMorphClass())
+            ->select('model_has_roles.model_id');
+
+        $owner = User::query()->whereIn('id', $ownerIds)->oldest()->first();
+        $member = $owner ?? $this->users()->wherePivot('status', MembershipStatus::Active->value)->oldest('organization_memberships.created_at')->first();
+
+        return $member?->email;
+    }
+
+    /**
+     * Billing talks to Stripe only when keys are set and this organization
+     * already has a customer there. Without either, no call is ever made.
+     */
+    public function billsThroughStripe(): bool
+    {
+        return filled(config('cashier.secret')) && $this->hasStripeId();
+    }
+
+    public function stripeName(): string
+    {
+        return $this->name;
+    }
 
     /**
      * @return HasMany<OrganizationDomain, $this>

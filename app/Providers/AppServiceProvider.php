@@ -8,6 +8,8 @@ use App\Auth\Contracts\OrganizationResolver;
 use App\Auth\Resolvers\SessionOrganizationResolver;
 use App\Auth\Resolvers\SingleOrganizationResolver;
 use App\Auth\Resolvers\SubdomainOrganizationResolver;
+use App\Billing\BillingGateway;
+use App\Billing\CashierBillingGateway;
 use App\Contracts\AnalyticsReporter;
 use App\Contracts\ErrorReporter;
 use App\Contracts\FileScanner;
@@ -20,6 +22,8 @@ use App\Listeners\RecordAnalyticsEvent;
 use App\Listeners\RecordModelActivity;
 use App\Models\ApiToken;
 use App\Models\Organization;
+use App\Models\Subscription;
+use App\Models\SubscriptionItem;
 use App\Models\User;
 use App\Resources\ResourceRegistry;
 use App\Resources\SyncKnowledgeIndex;
@@ -77,6 +81,11 @@ final class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         Cashier::ignoreRoutes();
+        Cashier::useCustomerModel(Organization::class);
+        Cashier::useSubscriptionModel(Subscription::class);
+        Cashier::useSubscriptionItemModel(SubscriptionItem::class);
+
+        $this->app->bind(BillingGateway::class, CashierBillingGateway::class);
 
         $this->app->singleton(OrganizationContext::class);
         $this->app->singleton(HostClassifier::class);

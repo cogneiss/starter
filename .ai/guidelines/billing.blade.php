@@ -1,0 +1,2 @@
+- Read `.ai/rules/billing.md` and load the `billing` skill before you touch `app/Billing`, the Stripe webhook controller, `config/cashier.php` or anything that calls Stripe. Stripe is reached only through `App\Billing\BillingGateway`.
+- Never log a Stripe key, payload or card data; the webhook route exists only while a signing secret is set.

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 namespace App\Console\Commands;
 
+use App\Billing\BillingGateway;
 use App\Contracts\PurgesOrganizationFiles;
 use App\Models\Organization;
+use App\Support\OrganizationContext;
 use Illuminate\Console\Attributes\Description;
 use Illuminate\Console\Attributes\Signature;
 use Illuminate\Console\Command;
@@ -34,6 +36,15 @@ final class PurgeArchivedOrganizationsCommand extends Command
             ->chunkById(self::CHUNK, function (Collection $organizations) use (&$purged): void {
                 foreach ($organizations as $organization) {
                     $this->purgeFiles($organization);
+
+                    // Before the cascade, which takes the subscription rows with it.
+                    // Not queued: a queued call could not find the organization any more,
+                    // and a Stripe failure stops the purge for a retry rather than leaving
+                    // a customer billed for an organization that no longer exists.
+                    if ($organization->billsThroughStripe()) {
+                        OrganizationContext::run($organization, fn () => resolve(BillingGateway::class)->cancelNow($organization));
+                    }
+
                     $organization->forceDelete();
                     $purged++;
                 }

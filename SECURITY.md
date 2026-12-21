@@ -80,6 +80,17 @@ record is missing several checks in a row loses its verification; the people who
 manage domains are notified. Anything that relied on the name stops trusting it
 from that moment.
 
+## Stripe webhooks
+
+`POST /stripe/webhook` accepts events from Stripe only. The route answers 404
+until `STRIPE_WEBHOOK_SECRET` and `STRIPE_SECRET` are set, because Cashier checks
+a signature only when a secret is configured, so an unsigned endpoint is never
+reachable. Every request must carry a valid `Stripe-Signature` within the
+tolerance (`STRIPE_WEBHOOK_TOLERANCE`, 300 seconds); a bad or missing signature
+is a 403. An event id is remembered for 24 hours, so a replayed event is
+acknowledged and not processed twice. The CSRF exemption covers that single
+path. Event payloads, keys and card data are never logged or audited.
+
 ## Reporting a vulnerability
 
 Email the maintainers privately rather than opening a public issue. Do not
