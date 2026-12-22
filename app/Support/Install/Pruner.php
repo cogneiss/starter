@@ -72,6 +72,14 @@ final class Pruner
     }
 
     /**
+     * A file's contents as the layer's cuts would leave them.
+     */
+    public function preview(string $layer, string $file, string $contents): string
+    {
+        return $this->cutAll($contents, $this->layer($layer)['edit'][$file] ?? [], $file);
+    }
+
+    /**
      * Delete, edit and drop env keys. The composer packages are left to the
      * caller, which owns the process.
      */

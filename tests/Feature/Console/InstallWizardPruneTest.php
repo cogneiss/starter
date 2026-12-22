@@ -81,11 +81,28 @@ test('a pruned tree passes every gate', function (string $case, array $layers): 
         expectNoPrunedRoute($case, $copy, $ai, $billing);
         expectNoPrunedSettings($case, $copy, $ai, $billing);
         expectNoPruneGateLeft($case, $copy);
+        expectComposerScriptsRunnable($case, $copy);
+
+        if ($ai) {
+            $servers = json_decode(File::get($copy.'/.mcp.json'), true, flags: JSON_THROW_ON_ERROR)['mcpServers'];
+
+            expect(array_key_exists('starter-ai', $servers))->toBeFalse("{$case} install: .mcp.json still lists starter-ai");
+        }
 
         // The kit's relaxed config, copied in only now that s7 has seen the
         // install remove it.
         File::copy(base_path('phpstan-pruned.neon'), $copy.'/phpstan-pruned.neon');
         prunedCommand($case, 's2', $copy, [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '-c', 'phpstan-pruned.neon', '--memory-limit=2G', '--no-progress']);
+
+        // The kit's own lint and dead-code gates, as a pruned project inherits them.
+        prunedCommand($case, 's2', $copy, [PHP_BINARY, 'vendor/bin/pint', '--test']);
+        prunedCommand($case, 's2', $copy, [PHP_BINARY, 'vendor/bin/phpstan', 'analyse', '-c', 'phpstan-deadcode.neon', '--memory-limit=2G', '--no-progress']);
+
+        // Before anything below regenerates it: the install left the file current.
+        prunedCommand($case, 's4', $copy, [PHP_BINARY, 'vendor/bin/pest', 'tests/Unit/TypeScriptGenerationTest.php', '--compact', '--no-coverage'], [
+            'DB_CONNECTION' => 'sqlite',
+            'DB_DATABASE' => ':memory:',
+        ]);
 
         // `--with-form` as vite.config.ts asks for: the pages call `.form()`.
         prunedCommand($case, 's4', $copy, [PHP_BINARY, 'artisan', 'wayfinder:generate', '--with-form']);
@@ -203,6 +220,7 @@ function expectNoPruneGateLeft(string $case, string $copy): void
 
     expectPrunedFileWithout($case, 's7', $copy, 'composer.json', ['test:prune']);
     expectPrunedFileWithout($case, 's7', $copy, 'phpunit.xml', ['<group>prune</group>']);
+    expectPrunedFileWithout($case, 's7', $copy, '.githooks/pre-push', ['prune']);
 
     foreach (['phpstan-pruned.neon', 'bin/prune-check', 'tests/Unit/Support/InstallManifestCompletenessTest.php'] as $gone) {
         expect(File::exists($copy.'/'.$gone))->toBeFalse("{$case} s7: {$gone}");
@@ -210,6 +228,25 @@ function expectNoPruneGateLeft(string $case, string $copy): void
 
     prunedCommand($case, 's7', $copy, ['sh', '-n', '.githooks/pre-push']);
     prunedCommand($case, 's7', $copy, ['sh', '-n', '.githooks/post-commit']);
+}
+
+/**
+ * `composer setup` and the other scripts name no command the prune removed.
+ * They run on a developer's machine, so the list is the local one: Boost's
+ * commands are not registered under `testing`. A unique prefix counts, as it
+ * does for artisan (`clear` runs `clear-compiled`).
+ */
+function expectComposerScriptsRunnable(string $case, string $copy): void
+{
+    $list = json_decode(prunedCommand($case, 'install', $copy, [PHP_BINARY, 'artisan', 'list', '--format=json'], ['APP_ENV' => 'local']), true, flags: JSON_THROW_ON_ERROR);
+    $commands = array_column($list['commands'], 'name');
+    preg_match_all('/"@php artisan ([^\s"]+)/', File::get($copy.'/composer.json'), $named);
+
+    $missing = array_filter($named[1], static fn (string $name): bool => ! in_array($name, $commands, true)
+        && count(array_filter($commands, static fn (string $command): bool => str_starts_with($command, $name))) !== 1);
+
+    expect($named[1])->not->toBeEmpty("{$case} install: composer.json names no artisan command")
+        ->and(array_values($missing))->toBe([], "{$case} install: composer.json names missing commands");
 }
 
 /**
@@ -223,6 +260,7 @@ function expectPrunedSmokeTests(string $case, string $copy): void
         'tests/Feature/OrganizationRoleTest.php',
         'tests/Feature/ApiCatalogueTest.php',
         'tests/Feature/ApiTokenTest.php',
+        'tests/Feature/Console/DoctorTest.php',
     ];
 
     // Only with AI alone pruned: billing stays, and its webhooks must still work.
@@ -235,7 +273,7 @@ function expectPrunedSmokeTests(string $case, string $copy): void
         $files[] = $webhooks;
     }
 
-    prunedCommand($case, 's5', $copy, [PHP_BINARY, 'vendor/bin/pest', ...$files, '--compact', '--no-coverage'], [
+    prunedCommand($case, 's5', $copy, [PHP_BINARY, 'vendor/bin/pest', ...$files, '--compact', '--no-coverage', '--exclude-group=pgvector'], [
         'DB_CONNECTION' => 'sqlite',
         'DB_DATABASE' => ':memory:',
     ]);

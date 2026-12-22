@@ -44,26 +44,63 @@ final class StarterInstallCommand extends Command
             return self::FAILURE;
         }
 
-        $removeAi = $this->option('no-ai') || ($this->input->isInteractive() && ! confirm('Keep the AI layer?', true));
-
-        $removeBilling = $this->option('no-billing') || ($this->input->isInteractive() && ! confirm('Keep billing (Stripe)?', true));
-
         $pruner = new Pruner(base_path(), config()->array('install.layers'));
-        // Always in this order: a later layer's cuts are written to fit what an earlier one left.
-        $layers = array_keys(array_filter(['ai' => $removeAi, 'billing' => $removeBilling, 'self' => true]));
+        $layers = $this->layers();
 
-        foreach ($layers as $layer) {
-            foreach ($pruner->plan($layer) as $step) {
-                $this->line(($this->option('dry-run') ? '[dry-run] ' : '').$step);
-            }
-        }
+        $this->listSteps($pruner, $layers);
 
         if ($this->option('dry-run')) {
             return self::SUCCESS;
         }
 
         $pruner->setEnv('ORGANIZATIONS_RESOLVER', $tenancy);
+        $packages = $this->prune($pruner, $layers);
+        File::delete($marker);
+        $this->removePackages($packages);
 
+        // Only `self` removed means no Data class went, so the types still match.
+        if ($layers !== ['self']) {
+            $this->refreshTypes();
+        }
+
+        $this->components->info('Done. Run: composer setup');
+
+        return self::SUCCESS;
+    }
+
+    /**
+     * The layers to apply. Always in this order: a later layer's cuts are
+     * written to fit what an earlier one left.
+     *
+     * @return list<string>
+     */
+    private function layers(): array
+    {
+        $removeAi = $this->option('no-ai') || ($this->input->isInteractive() && ! confirm('Keep the AI layer?', true));
+
+        $removeBilling = $this->option('no-billing') || ($this->input->isInteractive() && ! confirm('Keep billing (Stripe)?', true));
+
+        return array_keys(array_filter(['ai' => $removeAi, 'billing' => $removeBilling, 'self' => true]));
+    }
+
+    /**
+     * @param  list<string>  $layers
+     */
+    private function listSteps(Pruner $pruner, array $layers): void
+    {
+        foreach ($layers as $layer) {
+            foreach ($pruner->plan($layer) as $step) {
+                $this->line(($this->option('dry-run') ? '[dry-run] ' : '').$step);
+            }
+        }
+    }
+
+    /**
+     * @param  list<string>  $layers
+     * @return list<string> The composer packages the applied layers no longer need.
+     */
+    private function prune(Pruner $pruner, array $layers): array
+    {
         $packages = [];
 
         foreach ($layers as $layer) {
@@ -71,15 +108,29 @@ final class StarterInstallCommand extends Command
             $packages = [...$packages, ...$pruner->composerPackages($layer)];
         }
 
-        File::delete($marker);
+        return $packages;
+    }
 
+    /**
+     * @param  list<string>  $packages
+     */
+    private function removePackages(array $packages): void
+    {
         if ($packages !== [] && ! $this->option('skip-composer')) {
             Process::path(base_path())->forever()->run(['composer', 'remove', ...$packages, '--no-interaction'])->throw();
         }
+    }
 
-        $this->components->info('Done. Run: composer setup');
-
-        return self::SUCCESS;
+    /**
+     * Regenerate the committed TypeScript types. A fresh process, because this
+     * one still has the pruned classes loaded. A failure leaves a stale file
+     * and nothing worse, so it prints the command instead of failing the run.
+     */
+    private function refreshTypes(): void
+    {
+        if (Process::path(base_path())->forever()->run([PHP_BINARY, 'artisan', 'typescript:transform'])->failed()) {
+            $this->components->warn('The TypeScript types were not regenerated. Run: php artisan typescript:transform');
+        }
     }
 
     /**

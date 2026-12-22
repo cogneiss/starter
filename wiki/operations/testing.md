@@ -157,9 +157,11 @@ tests that satisfy the mutator ([[operations/ci]]).
 `tests/Feature/Console/InstallWizardPruneTest.php` prunes a copy three ways
 (`no-ai`, `no-billing`, `no-ai+no-billing`). On each copy it checks that no file
 names a symbol of a pruned layer, the routes and env keys of that layer are
-gone, PHPStan passes with `phpstan-pruned.neon`, the generated route and data
-types pass `tsc`, a few feature tests pass on SQLite, and no part of this gate
-is left behind.
+gone, every artisan command named in the `composer.json` scripts still exists,
+Pint, the dead-code analysis and PHPStan with `phpstan-pruned.neon` pass, the
+committed data types are current straight after the install, the regenerated
+route and data types pass `tsc`, a few feature tests (`DoctorTest` among them)
+pass on SQLite, and no part of this gate is left behind.
 
 It takes minutes, so it is in the `prune` group, which `phpunit.xml` excludes.
 `composer test:prune` (`composer.json`) runs the group. `bin/prune-check` runs
@@ -172,12 +174,13 @@ when the run is red. `php artisan app:doctor` reports that marker
 The copy links most of `vendor/` to this checkout, so a removed package still
 autoloads there. Only the symbol search finds a reference to it.
 `phpstan-pruned.neon` includes `phpstan.neon` and ignores unmatched
-`ignoreErrors` entries, because some of them name files a prune deletes. The
-kit's own PHPStan run does not use it.
+`ignoreErrors` entries, so an entry that names a file a prune deletes cannot
+fail the gate. The kit's own PHPStan run does not use it.
 
 A file that depends on a layer without naming one of its `symbols` in
 `config/install.php` passes the symbol search. A table name is such a case, so
-the AI tables are listed as symbols.
+the AI tables are listed as symbols: the `ai_*` tables, `agent_conversations`
+and `agent_conversation_messages`.
 
 ## Added with the platform features
 

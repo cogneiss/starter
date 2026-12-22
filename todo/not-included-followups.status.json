@@ -1,7 +1,7 @@
 {
   "plan": "Not-included follow-ups: generated API docs (Scramble), trials, Stripe Tax, billing prune and pruned-tree gate, Not-included split (todo/specs/not-included-followups.md)",
   "created": "2026-12-22",
-  "order_note": "Owner approved the plan, dedoc/scramble and the section 10 defaults on 2026-12-23. Built serially in the linked worktree ni (branch not-included-followups, test database testing_ni) and merged into main at wave ends. Frozen criteria: .work/contract.md in that worktree. G1 is decided by todo/ai-credits-billing.status.json, which a recheck on a clean main rewrites. Merge order is phase order. Stripe items in V1 need the owner sk_test_ key. Written against e8613a7; rebased on c3a886d. prune run time: no-ai 21 s, no-billing 20 s, no-ai+no-billing 20 s (measured 2026-12-23, warm caches).",
+  "order_note": "Owner approved the plan, dedoc/scramble and the section 10 defaults on 2026-12-23. Built serially in the linked worktree ni (branch not-included-followups, test database testing_ni) and merged into main at wave ends. Frozen criteria: .work/contract.md in that worktree. G1 is decided by todo/ai-credits-billing.status.json, which a recheck on a clean main rewrites. Merge order is phase order. Stripe items in V1 need the owner sk_test_ key. Written against e8613a7; rebased on c3a886d. prune run time: no-ai 50 s, no-billing 53 s, no-ai+no-billing 48 s (measured 2026-12-23, with the lint, dead-code and types steps).",
   "phases": [
     {
       "id": "A1",

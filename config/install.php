@@ -13,8 +13,8 @@ use App\Providers\AiServiceProvider;
  * `InstallWizardManifestTest` fails the build first.
  *
  * `symbols` are the strings that mean a file depends on the layer:
- * `InstallManifestCompletenessTest` fails when a file names one and the layer
- * neither deletes nor edits it. Layers apply in the order `ai`, `billing`,
+ * `InstallManifestCompletenessTest` fails when a file still names one after the
+ * layer's deletes and cuts. Layers apply in the order `ai`, `billing`,
  * `self`, so where both cut the same file, the `billing` range must still match
  * what `ai` left: it starts and ends on text `ai` does not touch.
  *
@@ -26,7 +26,7 @@ return [
 
     'layers' => [
         'ai' => [
-            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack', 'ai_audit_logs', 'ai_confirm_tokens', 'ai_credit_reservations', 'ai_memories', 'agent_conversations'],
+            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'Laravel\\Mcp', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack', 'ai_audit_logs', 'ai_confirm_tokens', 'ai_credit_reservations', 'ai_memories', 'agent_conversations', 'agent_conversation_messages', 'ai_documents', 'ai_credit_ledger', '@/routes/ai-', '@/routes/assistant', 'UntrustedContent', 'IndexesKnowledge'],
             'delete' => [
                 'app/Ai',
                 'app/Mcp',
@@ -185,10 +185,19 @@ return [
                 'tests/Feature/Resources/FacetTest.php',
                 'tests/Feature/Resources/MalformedFilterTest.php',
                 'tests/Feature/Resources/UrlRoundTripTest.php',
+                'app/Resources/IndexesKnowledge.php',
+                'app/Support/UntrustedContent.php',
+                'tests/Fixtures/Knowledge',
             ],
-            'composer' => ['laravel/ai', 'pestphp/pest-plugin-evals'],
+            'composer' => ['laravel/ai', 'laravel/mcp', 'pestphp/pest-plugin-evals'],
             'env' => ['FEATURE_AI_BRIEFING_ENABLED', 'AI_DEFAULT_PROVIDER', 'AI_MODEL_CHEAP', 'AI_MODEL_SMART', 'AI_MODEL_CHEAP_FAILOVER', 'AI_MODEL_SMART_FAILOVER', 'AI_FAKE', 'AI_QUOTA_USER_HOUR', 'AI_QUOTA_ORG_DAY', 'AI_BUDGET_ORG_MONTH', 'AI_MCP_REMOTE', 'AI_EGRESS_ALLOWLIST', 'AI_DENIED_TOPICS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'AI_MODEL_STANDARD', 'AI_MODEL_STANDARD_FAILOVER', 'AI_STARTER_CREDIT_MICROS', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY'],
             'edit' => [
+                '.mcp.json' => [
+                    [",\n        \"starter-ai\": {", " }\n        }"],
+                ],
+                'tests/Fixtures/mcp-allowlist.json' => [
+                    [",\n    \"starter-ai\": {", "\"disabled\": true\n    }"],
+                ],
                 'bootstrap/providers.php' => [
                     ['    '.AiServiceProvider::class."::class,\n"],
                 ],
@@ -228,7 +237,7 @@ return [
                 ],
                 'app/Actions/DeleteUser.php' => [
                     ["use App\\Models\\AiMemory;\n"],
-                    ["            AiMemory::query()->where('user_id', \$user->id)->delete();\n\n"],
+                    ["                AiMemory::query()->where('user_id', \$user->id)->delete();\n\n"],
                 ],
                 'app/Actions/RemoveOrganizationMembership.php' => [
                     ["use App\\Models\\AiMemory;\n"],
@@ -291,6 +300,7 @@ return [
                 'composer.json' => [
                     ['        "test:evals": ', "\n"],
                     ['        "test:ai": ', "\n"],
+                    ["            \"@php artisan ai:install --no-interaction\",\n"],
                 ],
                 'app/Http/Middleware/HandleInertiaRequests.php' => [
                     ["use App\\Enums\\KnownFeatures;\n"],
@@ -453,6 +463,36 @@ return [
                     ["use App\\Exceptions\\BlockedEgressException;\n"],
                     ["/**\n * The mapping is a registry", "    ]);\n});\n\n"],
                 ],
+                'app/Resources/ResourceRegistry.php' => [
+                    ["    /**\n     * The Eloquent events of every model", "        return \$events;\n    }\n\n"],
+                ],
+                'app/Billing/BillingGateway.php' => [
+                    ["    /**\n     * A hosted Checkout URL for a one-off payment", "string \$cancelUrl): string;\n\n"],
+                ],
+                'app/Billing/CashierBillingGateway.php' => [
+                    ['    public function paymentCheckoutUrl', "        return (string) \$checkout->asStripeCheckoutSession()->url;\n    }\n\n"],
+                ],
+                'app/Billing/Plan.php' => [
+                    ["     * @param  array{monthly: int, yearly: int}  \$aiCreditMicros\n"],
+                    ['        public array $aiCreditMicros', "\n"],
+                    ["        public ?int \$trialCreditMicros = null,\n"],
+                    ["        /** @var array{monthly?: mixed, yearly?: mixed, trial?: mixed} \$credit */\n", "\$definition['ai_credit_micros'] : [];\n"],
+                    ["            aiCreditMicros: [\n", "            ],\n"],
+                    ['            trialCreditMicros: is_numeric', "\n"],
+                    ["    /**\n     * The AI credit, in micros", "        return \$this->aiCreditMicros[\$interval] ?? 0;\n    }\n\n"],
+                    ["    /**\n     * The interval whose Stripe price", "        return null;\n    }\n\n"],
+                ],
+                'tests/Support/FakeBillingGateway.php' => [
+                    ['    public function paymentCheckoutUrl', "return 'https://checkout.test/pack';\n    }\n\n"],
+                ],
+                'tests/Feature/Billing/CashierBillingGatewayTest.php' => [
+                    ["it('creates a payment checkout session", "->toBe('price_pack');\n});\n\n"],
+                ],
+                'tests/Feature/Console/DoctorTest.php' => [
+                    ["use Illuminate\\Support\\Str;\n"],
+                    ["it('says which half of rag retrieval is missing", "})->group('pgvector');\n\n"],
+                    ["/**\n * Zero keys is a reported state", "->not->toContain(mb_substr(\$key, 0, 6));\n});\n\n"],
+                ],
                 'tests/Unit/Support/PermissionCatalogTest.php' => [
                     ["'ai.view', "],
                 ],
@@ -460,7 +500,7 @@ return [
         ],
 
         'billing' => [
-            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads'],
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -520,7 +560,7 @@ return [
                     ["use Illuminate\\Support\\Facades\\DB;\n"],
                     ["use Laravel\\Cashier\\Billable;\n"],
                     [" * @property string|null \$stripe_id\n"],
-                    ["    use Billable;\n"],
+                    ["    use Billable;\n\n"],
                     ["    /**\n     * The address Stripe sends receipts to", "        return \$this->name;\n    }\n\n"],
                     ["use App\\Billing\\CashierBillingGateway;\n"],
                     ["use Stripe\\Subscription as StripeSubscription;\n"],
@@ -530,7 +570,7 @@ return [
                     ["use App\\Billing\\CashierBillingGateway;\n"],
                     ["use App\\Billing\\PlanSeatGuard;\n"],
                     ["use App\\Billing\\StripeSeatSync;\n"],
-                    ['        $this->app->extend(SeatGuard::class', "StripeSeatSync::class) : \$sync);\n"],
+                    ["\n        \$this->app->extend(SeatGuard::class", "StripeSeatSync::class) : \$sync);\n"],
                     ["use App\\Models\\Subscription;\n"],
                     ["use App\\Models\\SubscriptionItem;\n"],
                     ["use Laravel\\Cashier\\Cashier;\n"],
@@ -627,11 +667,14 @@ return [
                     ["\n    'billing' => [\n", "\n    ],\n"],
                 ],
                 'tests/Feature/Ai/AiQuotaTest.php' => [
-                    ["it('follows billing when the balance setting is left unset'", "'billable organization' => [false, true],\n]);\n"],
+                    ["\nit('follows billing when the balance setting is left unset'", "'billable organization' => [false, true],\n]);\n"],
                 ],
                 'tests/Feature/AuditLogTest.php' => [
                     ["use App\\Models\\Subscription;\n"],
                     [', Subscription::class'],
+                ],
+                'app/Policies/OrganizationPolicy.php' => [
+                    ['    public function manageBilling', "    }\n\n"],
                 ],
                 'tests/Unit/ArchTest.php' => [
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
@@ -673,9 +716,11 @@ return [
                 ],
                 '.githooks/pre-push' => [
                     ["prune_base=\"\"\nprune_sha=\"\"\n"],
-                    ["    if [ -n \"\$base\" ]; then\n        prune_base=", "    fi\n"],
+                    ['    # A branch with no upstream has no base above; the prune check', "    fi\n"],
                     ['# One line while the last pruned-tree run is red. It never', "fi\n\n"],
-                    ["\n# Pruned-tree gate:", "fi\n"],
+                    ['# Pruned-tree gate:', "    fi\n}\n\n"],
+                    ['    # The tree is already verified, but this push may be the one', "    start_prune_check\n"],
+                    ["\n# After the gate, so the two runs do not compete for the machine.\nstart_prune_check\n"],
                 ],
                 '.githooks/post-commit' => [
                     ["\n# One line while the last pruned-tree run is red.\n", "fi\n"],

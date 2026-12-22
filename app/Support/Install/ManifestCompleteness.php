@@ -5,12 +5,13 @@ declare(strict_types=1);
 namespace App\Support\Install;
 
 use Illuminate\Support\Facades\File;
+use Symfony\Component\Finder\SplFileInfo;
 
 /**
- * Finds the files a layer of `config/install.php` forgot: those naming one of
- * its `symbols` while the layer neither deletes nor edits them. What the `self`
- * layer deletes counts as covered, since it never outlives the install. The
- * match is a case-sensitive fixed string, as `rg -F` would do it.
+ * Finds the files a layer of `config/install.php` forgot: those still naming
+ * one of its `symbols` once the layer has deleted and cut what it lists. What
+ * the `self` layer deletes counts as covered, since it never outlives the
+ * install. The match is a case-sensitive fixed string, as `rg -F` would do it.
  */
 final readonly class ManifestCompleteness
 {
@@ -26,10 +27,32 @@ final readonly class ManifestCompleteness
     public function uncovered(string $root, array $layers, string $layer): array
     {
         $symbols = $this->strings(data_get($layers, "{$layer}.symbols"));
-        $edits = data_get($layers, "{$layer}.edit");
-        $edited = is_array($edits) ? array_keys($edits) : [];
-        $covered = [...self::GENERATED, ...$this->strings(data_get($layers, "{$layer}.delete")), ...$this->strings(data_get($layers, 'self.delete'))];
+        $pruner = new Pruner($root, $layers);
         $uncovered = [];
+
+        foreach ($this->remaining($root, $layers, $layer) as $path => $file) {
+            $contents = $pruner->preview($layer, $path, $file->getContents());
+
+            if (array_any($symbols, static fn (string $symbol): bool => str_contains($contents, $symbol))) {
+                $uncovered[] = $path;
+            }
+        }
+
+        sort($uncovered);
+
+        return $uncovered;
+    }
+
+    /**
+     * The source files the layer leaves in place, keyed by relative path.
+     *
+     * @param  array<mixed>  $layers
+     * @return array<string, SplFileInfo>
+     */
+    private function remaining(string $root, array $layers, string $layer): array
+    {
+        $remaining = [];
+        $covered = [...self::GENERATED, ...$this->strings(data_get($layers, "{$layer}.delete")), ...$this->strings(data_get($layers, 'self.delete'))];
 
         foreach (self::ROOTS as $directory) {
             if (! is_dir("{$root}/{$directory}")) {
@@ -39,25 +62,13 @@ final readonly class ManifestCompleteness
             foreach (File::allFiles("{$root}/{$directory}") as $file) {
                 $path = "{$directory}/".str_replace('\\', '/', $file->getRelativePathname());
 
-                if (in_array($path, $edited, true)) {
-                    continue;
-                }
-
-                if (array_any($covered, static fn (string $prefix): bool => $path === $prefix || str_starts_with($path, $prefix.'/'))) {
-                    continue;
-                }
-
-                $contents = $file->getContents();
-
-                if (array_any($symbols, static fn (string $symbol): bool => str_contains($contents, $symbol))) {
-                    $uncovered[] = $path;
+                if (! array_any($covered, static fn (string $prefix): bool => $path === $prefix || str_starts_with($path, $prefix.'/'))) {
+                    $remaining[$path] = $file;
                 }
             }
         }
 
-        sort($uncovered);
-
-        return $uncovered;
+        return $remaining;
     }
 
     /**

@@ -67,8 +67,11 @@ it('lists the steps of a dry run and changes nothing', function (): void {
 
 it('keeps every layer by default and still removes itself and the marker', function (): void {
     $root = freshInstall();
+    Process::fake();
 
     $this->artisan('starter:install', ['--no-interaction' => true])->assertSuccessful();
+
+    Process::assertNothingRan();
 
     expect(is_dir($root.'/app/Layer'))->toBeTrue()
         ->and(is_file($root.'/self.txt'))->toBeFalse()
@@ -94,6 +97,7 @@ it('removes the AI layer, sets the resolver and drops its package through compos
 
 it('asks about the layers when it is interactive', function (): void {
     $root = freshInstall();
+    Process::fake();
 
     $this->artisan('starter:install', ['--skip-composer' => true])
         ->expectsChoice('How do organizations resolve?', 'subdomain', ['session', 'subdomain', 'single'])
@@ -109,6 +113,7 @@ it('asks about the layers when it is interactive', function (): void {
 
 it('layers apply in the order ai, billing, self', function (): void {
     $root = freshInstall();
+    Process::fake();
 
     $this->withoutMockingConsoleOutput();
     // Options given backwards: the order is the command's, not the caller's.
@@ -149,3 +154,20 @@ it('no-billing removes the cashier package', function (): void {
 
     File::deleteDirectory($root);
 });
+
+it('regenerates the types after a prune and says how to when that fails', function (int $exitCode, bool $hinted): void {
+    $root = freshInstall();
+    Process::fake(['*typescript:transform*' => Process::result(exitCode: $exitCode), '*' => Process::result()]);
+
+    $this->withoutMockingConsoleOutput();
+    $status = Artisan::call('starter:install', ['--no-ai' => true, '--no-interaction' => true]);
+
+    expect($status)->toBe(0)
+        ->and(str_contains(Artisan::output(), 'php artisan typescript:transform'))->toBe($hinted);
+    Process::assertRan(fn ($process): bool => $process->command === [PHP_BINARY, 'artisan', 'typescript:transform']);
+
+    File::deleteDirectory($root);
+})->with([
+    'it works' => [0, false],
+    'it fails' => [1, true],
+]);

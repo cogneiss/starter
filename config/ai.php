@@ -125,7 +125,8 @@ return [
     | Integer micros posted to the ledger of every new organization, so 5_000_000
     | is five dollars. Blank or zero grants nothing. `enforce_balance` refuses a run
     | that the balance, less held reservations and the estimate, cannot cover;
-    | null follows `billing.enabled`, true or false forces it.
+    | null applies it only to an organization that billing can charge (billing
+    | is on and the organization is not exempt), true or false forces it.
     |
     */
 

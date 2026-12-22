@@ -38,7 +38,7 @@ read them.
 
 ## A zero balance stops a run
 
-`AiQuota` refuses a run when the credit balance minus held reservations minus the estimate would go below zero, while `ai.credits.enforce_balance` is true or (null) billing is on. Never read the balance in a tool or agent to decide this yourself, and never lift the monthly budget cap because credit exists.
+`AiQuota` refuses a run when the credit balance minus held reservations minus the estimate would go below zero, while `ai.credits.enforce_balance` is true, or is null and billing applies to the organization (billing on, organization not exempt). Never read the balance in a tool or agent to decide this yourself, and never lift the monthly budget cap because credit exists.
 
 ## Fence untrusted content
 

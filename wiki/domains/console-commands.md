@@ -132,8 +132,8 @@ and ends on text the `ai` layer leaves alone.
 The `self` layer also deletes the kit's own docs tests (`tests/Feature/Docs`,
 the FEATURES tests and `AgentDocPathsTest`), because a pruned project's docs
 still name files it no longer has. Each prunable layer lists `symbols`, and
-`tests/Unit/Support/InstallManifestCompletenessTest.php` fails when a file names
-one and the layer neither deletes nor edits it, using
+`tests/Unit/Support/InstallManifestCompletenessTest.php` fails when a file still
+names one after the layer's deletes and cuts, using
 `app/Support/Install/ManifestCompleteness.php`.
 
 `App\Support\Install\Pruner` does the work for one layer of that manifest:
@@ -142,7 +142,9 @@ delete paths, cut text ranges out of files, drop env keys from `.env.example` an
 once and its end is found, throwing otherwise. A path an earlier layer of the same
 run deleted is skipped. `apply()` calls `plan()` first, so a manifest that drifted
 from the source stops the run before that layer touches anything. Composer packages are only listed by the Pruner; the command runs
-`composer remove` itself unless `--skip-composer` is passed.
+`composer remove` itself unless `--skip-composer` is passed. After a layer is
+removed the command runs `typescript:transform` in a new process, so the
+committed types match what is left, and prints that command if it fails.
 
 ## ai:install and ai:usage
 
