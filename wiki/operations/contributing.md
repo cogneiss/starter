@@ -42,7 +42,7 @@ code_refs:
     - tests/Feature/Docs/AgentKitIsSelfContainedTest.php
     - tests/Fixtures/mcp-allowlist.json
     - tests/Unit/Conventions/InstructionIntegrityTest.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Contributing

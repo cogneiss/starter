@@ -9,7 +9,7 @@ code_refs:
     - composer.json
     - todo/specs/adonis-adoption.md
     - FEATURES.md
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Stale-path lint for agent docs

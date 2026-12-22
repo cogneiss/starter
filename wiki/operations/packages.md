@@ -15,7 +15,7 @@ code_refs:
     - config/inertia.php
     - composer.json
     - bin/tamper-guard
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Packages
@@ -108,7 +108,10 @@ Composer holds back any release younger than a day through its own setting,
 `config.policy.cooldown.period` (`"1 day"`) in `composer.json`, and
 `composer audit` runs on install by default. `laravel/vet`, which did both, was
 abandoned upstream and is gone. `composer update --no-cooldown` bypasses the
-cooldown for one run.
+cooldown for one run. A package whose security fix is still inside the window
+gets its own entry in `config.policy.cooldown.ignore`, with the advisory it
+fixes and the date the owner approved it (`phpseclib/phpseclib` and
+`league/commonmark`, both December 2026).
 
 ## JavaScript runtime
 
