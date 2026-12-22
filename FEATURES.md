@@ -1227,8 +1227,8 @@ the vulnerable version of X" without cloning the repo.
 
 Deliberately absent, so you add what your product actually needs. Billing, a
 write API and a media library used to sit on this list and have shipped, each
-in a narrow form: Stripe billing through Cashier with a plan catalog and seat
-limits, writes at `/api/v1` for organization invitations only (with idempotency
+in a narrow form: Stripe billing through Cashier with a plan catalog, seat
+limits and AI credits (a grant per plan period plus Checkout credit packs), writes at `/api/v1` for organization invitations only (with idempotency
 keys), and a scanned media library whose first consumer is member avatars. The
 B2B work also moved custom domains with the host classifier, the self-serve
 role builder and email-domain join with access requests out of the skipped
