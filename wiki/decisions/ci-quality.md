@@ -13,7 +13,7 @@ code_refs:
     - .github/workflows/auditor.yml
     - .github/pull_request_template.md
     - bin/prove-contract-hook.sh
-updated: 2026-12-20
+updated: 2026-12-23
 ---
 
 # Decision log, CI and quality gates
@@ -69,6 +69,9 @@ The stamp is by tree, not by commit, so it cannot excuse a content change, and i
 is written only after a green gate on a clean working tree. A failed run deletes
 it first. The cost is that a source change with no mirrored test reaches the push
 gate before any test sees it. That is accepted: the push still runs everything.
+The one later addition is the `prune` group: `.githooks/pre-push` starts it in
+the background when a push changes the install manifest and never blocks on it
+([[operations/testing]]).
 
 The only local bypass is skipping the hooks, and `guard-gates.sh` refuses it for
 an agent; the real gate is CI, which runs `composer verify` on every pull request

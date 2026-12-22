@@ -6,7 +6,7 @@ code_refs:
     - SETUP.md
     - .env.example
     - app/Console/Commands/DoctorCommand.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Setting up a clone
@@ -34,8 +34,10 @@ coverage driver, `.env` and `APP_KEY`, database reachability, pending migrations
 writable `storage`/`bootstrap/cache`. It also runs the same six checks
 `GET /health` answers with — database, cache, queue round-trip, schedule
 heartbeat, disk headroom, debug mode — failing only on a hard failure, since a
-degraded check still passes doctor. Every failure prints its fix
-([[domains/console-commands]]).
+degraded check still passes doctor. While `prune-check.failed` is in the git
+directory, left by a red `bin/prune-check` run, doctor also fails a "Pruned-tree
+run" check (`app/Console/Commands/DoctorCommand.php`). Every failure prints its
+fix ([[domains/console-commands]]).
 
 Below the failures it prints an optional section — mail transport, the pgvector
 extension, AI provider keys, the AI gateway, and the file scanner, plus two PHP

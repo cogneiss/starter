@@ -25,7 +25,7 @@ code_refs:
     - tests/Feature/ImpersonationRequiresGrantTest.php
     - tests/Feature/AttackReviewRegressionsTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Support access grants and impersonation
@@ -68,7 +68,7 @@ keeps it on (`config/impersonation.php`).
 
 ## The grant is checked against the organization the request resolved
 
-`EndImpersonationWithoutGrant` runs in the `web` group right after
+`EndImpersonationWithoutGrant` runs in the `web` group after
 `ResolveOrganization` (`bootstrap/app.php`). On each impersonated request it
 ends the session when the log's grant is expired or revoked, or when the grant's
 `organization_id` differs from `OrganizationContext::id()`.

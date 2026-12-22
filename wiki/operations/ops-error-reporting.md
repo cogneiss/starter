@@ -15,7 +15,7 @@ code_refs:
     - tests/Feature/ErrorReporterTest.php
     - app/Support/Reporting/ReportsErrors.php
     - app/Providers/AppServiceProvider.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # The error reporting seam

@@ -15,7 +15,7 @@ code_refs:
     - app/Console/Commands/AgentsContextCommand.php
     - tests/Feature/Docs/NestedAgentContextTest.php
     - .claude/hooks/guard-generated.sh
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Documentation
@@ -35,7 +35,7 @@ a specific kind of change. A fact belongs in exactly one of them
 Skills are authored in `.ai/skills/<name>/SKILL.md` and published into
 `.claude/skills/*/` alongside the vendor packs by
 `php artisan boost:install --skills`. Edit the source, not the published copy.
-Twelve are first-party (the directories in `.ai/skills`): `resource-spine`, `org-access`, `testing-gates`,
+Thirteen are first-party (the directories in `.ai/skills`): `billing`, `resource-spine`, `org-access`, `testing-gates`,
 `ai-layer`, `ux-kit`, `attack-review`, `platform-ops`, `database-design`, and the four workflow skills `contract`, `deepen`, `outcome`
 and `triage-errors` ([[operations/contributing]]). Publishing writes a symlink per agent directory, `.claude` and
 `.agents`, and both are committed, so a clone gets the pack without running
@@ -45,7 +45,7 @@ Boost first.
 load at all. A rule file with no row is a file nobody reads: `app/Ai/**`,
 `app/Mcp/**`, `config/ai.php` and `tests/Evals/**` route to `.ai/rules/ai.md`.
 
-The rows are paths, not subsystems, which is why `.ai/rules/ux.md` needs five of
+The rows are paths, not subsystems, which is why `.ai/rules/ux.md` needs six of
 them — `app/Support/ResourceQuery.php`, `app/Http/Controllers/Concerns/**`,
 `app/Onboarding/**`, `app/Imports/**` and the two frontend globs. A UX layer that
 reaches across the request cycle, the queue and the browser has no single

@@ -16,7 +16,7 @@ code_refs:
     - tests/Feature/HealthTest.php
     - app/Enums/HealthStatus.php
     - app/Jobs/QueueHeartbeat.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # The health endpoint

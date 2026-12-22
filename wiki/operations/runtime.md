@@ -9,7 +9,7 @@ code_refs:
     - config/queue.php
     - config/mail.php
     - config/ai.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Runtime
@@ -72,3 +72,8 @@ New environment keys (`.env.example`): `AI_MCP_REMOTE` (default false),
 the `DB_OWNER_*` variables (`config/database.php`). See
 [[domains/password-breach-check]], [[domains/ai-kill-switch-and-reservations]],
 [[domains/organization-network-policy]] and [[operations/ops-row-level-security]].
+
+`.env.example` also carries `API_DOCS_ENABLED` (default true;
+[[operations/ops-read-api]]), `BILLING_PRO_TRIAL_DAYS` (blank, meaning no trial;
+otherwise 3 or more) and `BILLING_TAX_ENABLED` (default false;
+[[operations/ops-billing]]).

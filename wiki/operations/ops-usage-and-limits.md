@@ -14,7 +14,7 @@ code_refs:
     - tests/Feature/RateTierTest.php
     - app/Data/ApiUsageData.php
     - app/Data/ApiUsageRowData.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # API usage logging and rate tiers

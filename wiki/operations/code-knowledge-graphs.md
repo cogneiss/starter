@@ -5,7 +5,7 @@ supersedes: []
 code_refs:
     - .githooks/post-commit
     - .ai/rules/general.md
-updated: 2026-11-18
+updated: 2026-12-23
 ---
 
 # Code knowledge graphs

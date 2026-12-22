@@ -8,7 +8,7 @@ code_refs:
     - tests/Unit/Conventions/MassAssignmentBoundaryTest.php
     - tests/Feature/ListQueryBudgetTest.php
     - app/Resources/Definitions/OrganizationMemberResource.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Better defaults from Essentials
@@ -51,7 +51,8 @@ screen must send as many queries for a full page as for one row.
 Two of them shape how tests are written: stray HTTP is blocked and sleep is
 faked. `tests/Pest.php` extends that with frozen time and blocked stray process
 calls, so a test that reaches the network or the shell fails loudly rather than
-becoming flaky later. When a test genuinely needs a subprocess — rendering the
+becoming flaky later. Its `beforeEach` also sets `Cashier::$calculatesTaxes` to
+false before every test. When a test genuinely needs a subprocess — rendering the
 agent guideline files, for instance — it constructs the Symfony process directly
 rather than going through the facade the ban applies to.
 

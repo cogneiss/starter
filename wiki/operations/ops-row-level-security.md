@@ -34,7 +34,7 @@ code_refs:
     - app/Console/Commands/PruneUploadsCommand.php
     - app/Support/PurgeTempUploadFiles.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # PostgreSQL row-level security

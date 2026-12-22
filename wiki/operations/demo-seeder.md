@@ -7,7 +7,7 @@ code_refs:
     - tests/Feature/DemoSeederTest.php
     - app/Actions/CreateUser.php
     - app/Console/Commands/VerifyAuditChainCommand.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Demo seeder

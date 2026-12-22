@@ -8,7 +8,8 @@ code_refs:
     - app/Http/Middleware/ResolveOrganization.php
     - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - .ai/rules/bootstrap.md
-updated: 2026-12-21
+    - app/Http/Middleware/EnsureApiDocsEnabled.php
+updated: 2026-12-23
 ---
 
 # Why the organization resolves before route model binding
@@ -35,12 +36,12 @@ relative to yours, and `SubstituteBindings` comes from the framework.
 
 ## What is safe to change
 
-Appending middleware to the `web` group is routine. The current order in
-`bootstrap/app.php` is:
+Appending middleware to the `web` group is routine. `bootstrap/app.php` prepends
+`RedirectCustomDomainToApex` to the group, and the appended order is:
 
 `SetContentSecurityPolicy`, `AuthenticateSession`, `EnsureUserIsActive`,
 `ReadOnlyWhileImpersonating`, `HandleAppearance`, `SetLocale`, `HonorDoNotTrack`, `ResolveOrganization`,
-`EndImpersonationWithoutGrant`, `EnforceOrganizationNetworkPolicy`, `EnforceOrganizationIdleTimeout`,
+`EnsureOrganizationInGoodStanding`, `EndImpersonationWithoutGrant`, `EnforceOrganizationNetworkPolicy`, `EnforceOrganizationIdleTimeout`,
 `HandleBrand`, `HandleInertiaRequests`, `AddLinkHeadersForPreloadedAssets`.
 `ReadOnlyWhileImpersonating` refuses writes during an impersonated session, and
 sits right after the active-user check. It also stamps the impersonation log's
@@ -51,7 +52,7 @@ organization. `EnsureOrganizationInGoodStanding` reads its subscription to make
 a non-paying organization read-only ([[operations/ops-billing]]). The grant check compares the grant with it
 ([[operations/ops-support-access]]), and the allowlist and idle timeout read
 their settings off it ([[domains/organization-network-policy]]).
-`SetContentSecurityPolicy` sits first because it only mints the per-request
+`SetContentSecurityPolicy` sits first of the appended ones because it only mints the per-request
 nonce the response's headers and inline scripts share; it has no organization
 to read and nothing later in the stack depends on it running after anything
 else ([[operations/ops-csp]]).
@@ -63,17 +64,25 @@ message is written in the language the request asked for
 because the palette it injects is the current organization's and there is no
 palette to derive before one is bound ([[domains/ux-branding]]).
 
-Reordering or removing the priority-list entry is not safe, and there is no
+Reordering or removing the `ResolveOrganization` priority-list entry is not safe, and there is no
 version of that change that only breaks a little. `.ai/rules/bootstrap.md` says
 the same thing in one line to anyone editing the file.
 
-`bootstrap/app.php` also names the route middleware aliases — `organization`
+`bootstrap/app.php` also names the route middleware aliases: `organization`
 (`RequireOrganization`), `not-impersonating` (`ForbiddenDuringImpersonation`),
 `two-factor` (`EnsureTwoFactorEnabled`), `onboarded`
-(`RedirectIfNotOnboarded`, [[domains/ux-onboarding]]) and `friction`
-(`ProtectPublicForm`, [[operations/ops-csp]]) — and leaves the `appearance`
+(`RedirectIfNotOnboarded`, [[domains/ux-onboarding]]), `friction`
+(`ProtectPublicForm`, [[operations/ops-csp]]), `billing-webhook`
+(`EnsureStripeWebhookConfigured`), `billing-standing`
+(`EnsureOrganizationInGoodStanding`) and `api-docs`
+(`EnsureApiDocsEnabled`). It also leaves the `appearance`
 and `sidebar_state` cookies out of encryption so the server can read them
 before hydration.
+
+A second priority-list entry puts `EnsureApiDocsEnabled` before the
+authentication middleware, so a disabled API docs page answers a guest with 404
+rather than a sign-in redirect (`bootstrap/app.php`,
+`app/Http/Middleware/EnsureApiDocsEnabled.php`).
 
 `withRouting()` also passes `health: '/up'`, which registers the framework's
 built-in health route; the kit's own `GET /health` is a separate route added in

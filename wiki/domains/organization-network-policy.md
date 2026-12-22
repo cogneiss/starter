@@ -21,7 +21,7 @@ code_refs:
     - tests/Feature/OrganizationIdleTimeoutTest.php
     - tests/Feature/TrustedProxiesTest.php
     - tests/Unit/Rules/IpRangeTest.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Organization IP allowlist and idle timeout
