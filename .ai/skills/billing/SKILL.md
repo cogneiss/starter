@@ -37,5 +37,8 @@ needs an audit entry, and keep the entry to type, price, status and quantity.
 
 ## Add a plan
 
-Plans are not part of this layer yet. When the plan catalog lands it names the
-Stripe price ids; the webhook already stores whatever price the subscription has.
+Add an entry to `plans` in `config/billing.php` with its Stripe price ids from
+env, seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
+(null for no trial, else 3 or more; `ai_credit_micros.trial` overrides the
+prorated trial credit). `App\Billing\TrialEligibility` decides who gets the
+trial.

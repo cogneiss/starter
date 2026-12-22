@@ -15,12 +15,20 @@ final class CashierBillingGateway implements BillingGateway
 {
     public const string SUBSCRIPTION = 'default';
 
-    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl): string
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null): string
     {
-        $checkout = $organization
+        $subscription = $organization
             ->newSubscription(self::SUBSCRIPTION, $price)
-            ->quantity($quantity)
-            ->checkout(['success_url' => $successUrl, 'cancel_url' => $cancelUrl]);
+            ->quantity($quantity);
+        $options = ['success_url' => $successUrl, 'cancel_url' => $cancelUrl];
+
+        if ($trialDays !== null) {
+            $subscription->trialDays($trialDays);
+            // Never `pause`: Cashier would count a paused trial as active.
+            $options['subscription_data'] = ['trial_settings' => ['end_behavior' => ['missing_payment_method' => 'cancel']]];
+        }
+
+        $checkout = $subscription->checkout($options);
 
         return (string) $checkout->asStripeCheckoutSession()->url;
     }

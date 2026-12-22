@@ -54,6 +54,11 @@ return [
     | config/api.php; null means the default tier. `ai_credit_micros` is the AI
     | credit granted per paid billing period, by interval.
     |
+    | `trial_days` is the free trial a first-time subscriber gets at Checkout;
+    | null or 0 means none, and anything else must be 3 or more. The optional
+    | `ai_credit_micros.trial` is the AI credit a trial grants; without it the
+    | monthly amount is prorated to the trial length.
+    |
     */
 
     'plans' => [
@@ -68,6 +73,7 @@ return [
             'features' => [],
             'api_rate_tier' => null,
             'ai_credit_micros' => ['monthly' => 0, 'yearly' => 0],
+            'trial_days' => null,
         ],
         'pro' => [
             'name' => 'Pro',
@@ -86,6 +92,7 @@ return [
                 'monthly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 20_000_000),
                 'yearly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 240_000_000),
             ],
+            'trial_days' => env('BILLING_PRO_TRIAL_DAYS'),
         ],
     ],
 

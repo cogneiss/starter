@@ -24,9 +24,11 @@ final class BillingPlanData extends Data
         public int $includedSeats,
         public ?int $maxSeats,
         public array $intervals,
+        public ?int $trialDays,
+        public bool $trialEligible,
     ) {}
 
-    public static function fromPlan(Plan $plan): self
+    public static function fromPlan(Plan $plan, bool $trialEligible): self
     {
         return new self(
             key: $plan->key,
@@ -34,6 +36,8 @@ final class BillingPlanData extends Data
             includedSeats: $plan->includedSeats,
             maxSeats: $plan->maxSeats,
             intervals: $plan->intervals(),
+            trialDays: $plan->trialDays,
+            trialEligible: $trialEligible,
         );
     }
 }

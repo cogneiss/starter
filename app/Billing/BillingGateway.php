@@ -13,9 +13,10 @@ use App\Models\Organization;
 interface BillingGateway
 {
     /**
-     * A hosted Checkout URL that starts a subscription on the price.
+     * A hosted Checkout URL that starts a subscription on the price, with a free
+     * trial of `$trialDays` when given.
      */
-    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl): string;
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null): string;
 
     /**
      * A hosted Checkout URL for a one-off payment of one unit of the price. The

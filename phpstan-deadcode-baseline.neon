@@ -62,3 +62,7 @@ parameters:
             message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleCheckoutSessionAsyncPaymentSucceeded$#'
             identifier: shipmonk.deadMethod
             reportUnmatched: false
+        -
+            message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleCustomerSubscriptionTrialWillEnd$#'
+            identifier: shipmonk.deadMethod
+            reportUnmatched: false

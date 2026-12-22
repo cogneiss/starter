@@ -595,6 +595,17 @@ seats than are in use is refused. `organization-billing.portal` runs
 and opens Stripe's customer portal. Both write an audit
 entry, and both return to the page through a named route, never a request value.
 
+**Free trials** — a plan with `trial_days` (`config/billing.php`; Pro reads
+`BILLING_PRO_TRIAL_DAYS`, blank by default, 3 or more) starts its Checkout with
+a free trial, card up front, for an organization that has never had a
+subscription (`app/Billing/TrialEligibility.php`). A trial that loses its
+payment method is cancelled. During it the organization has the paid plan, and
+`app/Actions/GrantTrialCredits.php` grants `ai_credit_micros.trial`, or the
+monthly AI credit prorated to the trial length, once per subscription; the
+zero-subtotal first invoice grants nothing. `customer.subscription.trial_will_end`
+mails the owners (`app/Notifications/TrialEndingNotification.php`). The billing
+page shows the trial's end date, and the trial length on an eligible plan.
+
 **AI credit in billing** — a paid plan grants AI credit each billing period: on
 `invoice.payment_succeeded` for a `subscription_create` or `subscription_cycle`
 invoice (or a `subscription_update` with a positive non-proration line), `app/Actions/GrantPlanCredits.php` reads the plan from the invoice

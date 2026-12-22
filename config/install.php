@@ -256,7 +256,9 @@ return [
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
+                'app/Actions/GrantTrialCredits.php',
                 'app/Actions/OpenBillingPortal.php',
+                'app/Notifications/TrialEndingNotification.php',
                 'app/Actions/StartBillingCheckout.php',
                 'app/Data/BillingPlanData.php',
                 'app/Data/BillingSummaryData.php',
@@ -289,10 +291,11 @@ return [
                 'tests/Support/FakeBillingGateway.php',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'CASHIER_CURRENCY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'BILLING_PRO_TRIAL_DAYS', 'CASHIER_CURRENCY'],
             'edit' => [
                 'app/Models/Organization.php' => [
                     ["use App\\Enums\\MembershipStatus;\n"],
+                    ["use Illuminate\\Database\\Eloquent\\Builder;\n"],
                     ["use Illuminate\\Support\\Facades\\DB;\n"],
                     ["use Laravel\\Cashier\\Billable;\n"],
                     [" * @property string|null \$stripe_id\n"],

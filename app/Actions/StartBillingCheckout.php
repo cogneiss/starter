@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Billing\BillingGateway;
 use App\Billing\Plan;
 use App\Billing\PlanSeatGuard;
+use App\Billing\TrialEligibility;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\User;
@@ -14,7 +15,7 @@ use Illuminate\Validation\ValidationException;
 
 final readonly class StartBillingCheckout
 {
-    public function __construct(private BillingGateway $gateway, private PlanSeatGuard $seats) {}
+    public function __construct(private BillingGateway $gateway, private PlanSeatGuard $seats, private TrialEligibility $trials) {}
 
     /**
      * Ask Stripe for a hosted Checkout page and write one audit entry. The
@@ -46,7 +47,9 @@ final readonly class StartBillingCheckout
 
         $quantity = max($this->seats->activeMembers($organization), 1);
 
-        $url = $this->gateway->checkoutUrl($organization, $price, $quantity, $returnUrl, $returnUrl);
+        $trialDays = $this->trials->for($organization, $plan) ? $plan->trialDays : null;
+
+        $url = $this->gateway->checkoutUrl($organization, $price, $quantity, $returnUrl, $returnUrl, $trialDays);
 
         Activity::query()->create([
             'organization_id' => $organization->id,

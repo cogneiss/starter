@@ -9,6 +9,10 @@ code_refs:
     - app/Billing/CurrentPlan.php
     - app/Billing/CreditPackCatalog.php
     - app/Actions/GrantPlanCredits.php
+    - app/Actions/GrantTrialCredits.php
+    - app/Billing/TrialEligibility.php
+    - app/Billing/CashierBillingGateway.php
+    - tests/Feature/Billing/TrialTest.php
     - app/Enums/KnownFeatures.php
     - tests/Feature/Billing/PlanFeatureResolutionTest.php
     - tests/Feature/Billing/PlanGateTest.php
@@ -33,6 +37,33 @@ interval; `app/Actions/GrantPlanCredits.php` grants it when a
 the ledger reference. `credit_packs` lists one-off top-ups, read by
 `app/Billing/CreditPackCatalog.php`; a pack without a Stripe price is hidden. Credit
 never expires, and a pack does not lift the monthly AI budget cap.
+
+## Trials
+
+`trial_days` on a plan is a free trial taken through Checkout, with the card up
+front. Null, blank and 0 mean none; 1, 2 and negative values are refused when
+the catalog is read (`app/Billing/Plan.php`), because Checkout moves any trial
+end to at least 48 hours ahead. `pro` reads `BILLING_PRO_TRIAL_DAYS`, blank by
+default (`config/billing.php`).
+
+`app/Billing/TrialEligibility.php` allows one trial per organization: billing
+applies to it, the plan has trial days and it has no `subscriptions` row of any
+status. So an organization that once paid without a trial never gets one. It is
+asked when the Checkout session is created, so two sessions opened before either
+completes both carry the trial. `app/Billing/CashierBillingGateway.php` sets
+`missing_payment_method` to `cancel`, never `pause`, which Cashier would count
+as active. A trialing subscription is valid, so plan, features, seats and API
+tier are the paid plan's, and the standing is good.
+
+The first invoice of a trial has a subtotal of 0 and
+`app/Actions/GrantPlanCredits.php` grants nothing for it; `amount_paid` is not
+read, so a fully discounted invoice still grants. A plan priced at zero grants
+nothing for the same reason. `app/Actions/GrantTrialCredits.php` grants on a
+`trialing` `customer.subscription.created`: `ai_credit_micros.trial` when set,
+else the monthly amount times `trial_days` / 30, rounded down, for both
+intervals. The subscription id is the ledger reference. Not checked against
+Stripe test mode: the zero subtotal and the billing reason of the first paid
+invoice after a trial. `tests/Feature/Billing/TrialTest.php` covers the paths.
 
 ## The free default plan
 

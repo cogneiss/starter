@@ -41,6 +41,8 @@ final class BillingSummaryData extends Data
         public bool $subscribed,
         public bool $hasOpenSubscription,
         public int $creditBalanceMicros,
+        public bool $onTrial,
+        public ?string $trialEndsAt,
     ) {}
 
     public static function fromOrganization(Organization $organization): self
@@ -66,6 +68,8 @@ final class BillingSummaryData extends Data
             subscribed: $subscription?->valid() ?? false,
             hasOpenSubscription: $organization->hasOpenSubscription(),
             creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),
+            onTrial: $subscription?->onTrial() ?? false,
+            trialEndsAt: $subscription?->onTrial() ? $subscription->trial_ends_at?->toIso8601String() : null,
         );
     }
 }

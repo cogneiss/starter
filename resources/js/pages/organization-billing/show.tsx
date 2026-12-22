@@ -67,6 +67,18 @@ function CheckoutForm({ plans }: { plans: BillingPlan[] }) {
                     ))}
                 </select>
 
+                {chosen?.trialEligible && (
+                    <p
+                        className="text-sm text-muted-foreground"
+                        data-test="billing-trial-days"
+                    >
+                        {t('billing.trial_days').replace(
+                            ':days',
+                            String(chosen.trialDays),
+                        )}
+                    </p>
+                )}
+
                 <InputError message={form.errors.plan} />
             </div>
 
@@ -261,6 +273,17 @@ export default function OrganizationBillingShow({
                             </div>
                         ))}
                     </dl>
+
+                    {summary.onTrial && summary.trialEndsAt !== null && (
+                        <Badge variant="secondary">
+                            {t('billing.trial_badge').replace(
+                                ':date',
+                                new Date(
+                                    summary.trialEndsAt,
+                                ).toLocaleDateString(),
+                            )}
+                        </Badge>
+                    )}
 
                     {summary.onGracePeriod && (
                         <Badge variant="secondary">{t('billing.grace')}</Badge>

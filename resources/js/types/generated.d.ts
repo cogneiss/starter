@@ -153,6 +153,8 @@ name: string,
 includedSeats: number,
 maxSeats: number | null,
 intervals: string[],
+trialDays: number | null,
+trialEligible: boolean,
 };
 export type BillingStanding = 'good' | 'grace' | 'restricted';
 export type BillingStandingShared = {
@@ -173,6 +175,8 @@ pastDue: boolean,
 subscribed: boolean,
 hasOpenSubscription: boolean,
 creditBalanceMicros: number,
+onTrial: boolean,
+trialEndsAt: string | null,
 };
 export type BrowserSession = {
 id: string,

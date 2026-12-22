@@ -4,11 +4,16 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use InvalidArgumentException;
+
 /**
  * One entry of the plan catalog in config/billing.php.
  */
 final readonly class Plan
 {
+    /** Stripe Checkout needs a trial to end at least 48 hours ahead. */
+    private const int MINIMUM_TRIAL_DAYS = 3;
+
     /**
      * @param  array{monthly: string|null, yearly: string|null}  $stripePrices
      * @param  array<string, bool>  $features
@@ -23,6 +28,8 @@ final readonly class Plan
         public array $features,
         public ?string $apiRateTier,
         public array $aiCreditMicros = ['monthly' => 0, 'yearly' => 0],
+        public ?int $trialDays = null,
+        public ?int $trialCreditMicros = null,
     ) {}
 
     /**
@@ -36,7 +43,7 @@ final readonly class Plan
         $features = is_array($definition['features'] ?? null) ? $definition['features'] : [];
         $maxSeats = $definition['max_seats'] ?? null;
         $tier = $definition['api_rate_tier'] ?? null;
-        /** @var array{monthly?: mixed, yearly?: mixed} $credit */
+        /** @var array{monthly?: mixed, yearly?: mixed, trial?: mixed} $credit */
         $credit = is_array($definition['ai_credit_micros'] ?? null) ? $definition['ai_credit_micros'] : [];
 
         return new self(
@@ -54,6 +61,8 @@ final readonly class Plan
                 'monthly' => is_numeric($credit['monthly'] ?? null) ? max(0, (int) $credit['monthly']) : 0,
                 'yearly' => is_numeric($credit['yearly'] ?? null) ? max(0, (int) $credit['yearly']) : 0,
             ],
+            trialDays: self::trialDaysFrom($key, $definition['trial_days'] ?? null),
+            trialCreditMicros: is_numeric($credit['trial'] ?? null) ? max(0, (int) $credit['trial']) : null,
         );
     }
 
@@ -97,6 +106,26 @@ final readonly class Plan
     public function purchasable(): bool
     {
         return $this->intervals() !== [];
+    }
+
+    /**
+     * Null, a blank string and 0 mean no trial.
+     */
+    private static function trialDaysFrom(string $key, mixed $value): ?int
+    {
+        if (blank($value) || $value === 0 || $value === '0') {
+            return null;
+        }
+
+        $days = filter_var($value, FILTER_VALIDATE_INT);
+
+        throw_if(
+            $days === false || $days < self::MINIMUM_TRIAL_DAYS,
+            InvalidArgumentException::class,
+            "billing.plans.{$key}.trial_days must be at least ".self::MINIMUM_TRIAL_DAYS.' days, or blank for no trial.',
+        );
+
+        return $days;
     }
 
     private function isSet(?string $price): bool

@@ -46,6 +46,10 @@ Seat counts come from `PlanSeatGuard`; never count memberships by hand. It owns 
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
 
+## Trial eligibility comes from `TrialEligibility`
+
+Trial eligibility comes from `TrialEligibility` (`app/Billing/TrialEligibility.php`): one trial per organization, only before its first `subscriptions` row. Never work it out elsewhere. A trial's AI credit comes from `GrantTrialCredits`, never from the zero-subtotal first invoice.
+
 ## Return URLs are named routes, never request input
 
 `success_url`, `cancel_url` and the portal's `return_url` are `route('organization-billing.show')`, built in `OrganizationBillingController`. Never pass a request value to Stripe as an address.

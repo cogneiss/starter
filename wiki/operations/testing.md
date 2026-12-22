@@ -14,7 +14,7 @@ code_refs:
     - config/install.php
     - phpunit.xml
     - tests/bootstrap.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Testing

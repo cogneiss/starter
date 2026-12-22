@@ -31,6 +31,9 @@ code_refs:
     - app/Billing/CreditPackCatalog.php
     - app/Actions/StartCreditPackCheckout.php
     - app/Actions/GrantPlanCredits.php
+    - app/Actions/GrantTrialCredits.php
+    - app/Billing/TrialEligibility.php
+    - app/Notifications/TrialEndingNotification.php
     - app/Http/Controllers/OrganizationBillingCreditPackController.php
     - tests/Feature/Billing/CreditPackTest.php
     - resources/js/pages/organization-billing/show.tsx
@@ -47,7 +50,7 @@ code_refs:
     - app/Http/Requests/StartBillingCheckoutRequest.php
     - app/Billing/AGENTS.md
     - config/billing.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Billing core
@@ -92,13 +95,18 @@ changes nothing and counts as handled, which lets the audit listener see it.
 In the Stripe dashboard the webhook endpoint needs these events, all handled in
 `app/Http/Controllers/StripeWebhookController.php`: `customer.subscription.created`,
 `customer.subscription.updated`, `customer.subscription.deleted`,
+`customer.subscription.trial_will_end` (mails every holder of a protected role
+`app/Notifications/TrialEndingNotification.php`, once per subscription, deduped
+for 7 days under the organization's cache key; a created event that is
+`trialing` also grants trial AI credit, `app/Actions/GrantTrialCredits.php`,
+see [[domains/billing-plans]]),
 `customer.updated`, `customer.deleted`, `invoice.payment_succeeded` (also grants the
 plan's AI credit via `app/Actions/GrantPlanCredits.php`, for a create, a cycle, or an
 update invoice with a positive non-proration line such as a monthly-to-yearly switch;
 seat-change prorations grant nothing), `invoice.payment_failed`, `checkout.session.completed` and
 `checkout.session.async_payment_succeeded` (both grant a paid credit pack).
 
-Env keys in `.env.example`, read by `config/billing.php`: `STRIPE_PRICE_PRO_MONTHLY`,
+Env keys in `.env.example`, read by `config/billing.php`: `BILLING_PRO_TRIAL_DAYS`, `STRIPE_PRICE_PRO_MONTHLY`,
 `STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
 (a pack with a blank price is hidden and cannot be bought), plus the optional
 `BILLING_PRO_AI_CREDIT_MICROS_MONTHLY` and `_YEARLY`.
@@ -116,7 +124,7 @@ ledger reference; `tests/Feature/Billing/CreditPackTest.php` covers the paths.
 ## Audit entries
 
 `app/Listeners/RecordBillingEvent.php` listens to Cashier's `WebhookHandled`. For
-subscription created, updated and deleted, for invoice payment failed and
+subscription created, updated, deleted and trial ending, for invoice payment failed and
 succeeded and for a completed or async-paid checkout session it writes one `audit` entry (`billing_event`) on the organization with
 the event type, price id, status and quantity. It never stores the payload,
 customer id, email or card data. It also forgets `$organization->cacheKey('plan')`
@@ -190,12 +198,13 @@ at the CRUD verbs), sharing the two gates through
   navigation hides the link on the same condition through the shared
   `organization.billing_enabled` flag (`app/Data/OrganizationData.php`).
 - **Data objects.** `app/Data/BillingPlanData.php` lists each plan a checkout can
-  start (key, name, seats, and which intervals have a price; the Stripe price ids
-  never leave the server). `app/Data/BillingStandingData.php` is the shared
+  start (key, name, seats, which intervals have a price, the trial days and
+  whether this organization may still use them; the Stripe price ids never leave
+  the server). `app/Data/BillingStandingData.php` is the shared
   `billing_standing` prop the read-only banner reads.
 - **What it shows.** `app/Data/BillingSummaryData.php`: plan, Stripe status, seats in
   use against the plan's included and maximum seats, card brand and last four, the
-  end date of a cancelled subscription, and the grace-period and past-due flags.
+  end date of a cancelled subscription, the trial end date while trialing, and the grace-period, past-due and trial flags.
   Seats in use come from `PlanSeatGuard::used()` (active members plus pending
   invitations), the same number the invite page shows. No renewal date is shown: the schema stores no period
   end, so the portal is where the next invoice date lives.

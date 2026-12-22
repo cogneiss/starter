@@ -8,6 +8,7 @@ use App\Billing\CashierBillingGateway;
 use App\Enums\MembershipStatus;
 use Carbon\CarbonInterface;
 use Database\Factories\OrganizationFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
@@ -55,6 +56,19 @@ final class Organization extends Model
      */
     public function stripeEmail(): ?string
     {
+        $owner = $this->owners()->oldest()->first();
+        $member = $owner ?? $this->users()->wherePivot('status', MembershipStatus::Active->value)->oldest('organization_memberships.created_at')->first();
+
+        return $member?->email;
+    }
+
+    /**
+     * Everyone holding a protected role in this organization.
+     *
+     * @return Builder<User>
+     */
+    public function owners(): Builder
+    {
         $ownerIds = DB::table('model_has_roles')
             ->join('roles', 'roles.id', '=', 'model_has_roles.role_id')
             ->where('roles.organization_id', $this->id)
@@ -62,10 +76,7 @@ final class Organization extends Model
             ->where('model_has_roles.model_type', new User()->getMorphClass())
             ->select('model_has_roles.model_id');
 
-        $owner = User::query()->whereIn('id', $ownerIds)->oldest()->first();
-        $member = $owner ?? $this->users()->wherePivot('status', MembershipStatus::Active->value)->oldest('organization_memberships.created_at')->first();
-
-        return $member?->email;
+        return User::query()->whereIn('id', $ownerIds);
     }
 
     /**

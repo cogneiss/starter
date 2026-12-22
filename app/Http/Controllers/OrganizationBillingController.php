@@ -8,6 +8,7 @@ use App\Billing\CreditPack;
 use App\Billing\CreditPackCatalog;
 use App\Billing\Plan;
 use App\Billing\PlanCatalog;
+use App\Billing\TrialEligibility;
 use App\Data\BillingCreditPackData;
 use App\Data\BillingPlanData;
 use App\Data\BillingSummaryData;
@@ -24,7 +25,7 @@ final readonly class OrganizationBillingController
 {
     use ResolvesBillableOrganization;
 
-    public function show(OrganizationContext $context): Response
+    public function show(OrganizationContext $context, TrialEligibility $trials): Response
     {
         $organization = $this->billable($context);
 
@@ -32,7 +33,7 @@ final readonly class OrganizationBillingController
             'summary' => BillingSummaryData::fromOrganization($organization),
             'plans' => collect(resolve(PlanCatalog::class)->all())
                 ->filter(fn (Plan $plan): bool => $plan->purchasable())
-                ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan))
+                ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan, $trials->for($organization, $plan)))
                 ->values()
                 ->all(),
             'creditPacks' => collect(resolve(CreditPackCatalog::class)->all())

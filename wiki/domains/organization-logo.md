@@ -13,7 +13,7 @@ code_refs:
     - config/organizations.php
     - database/migrations/2026_12_23_000300_add_logo_path_to_organizations_table.php
     - tests/Feature/OrganizationLogoTest.php
-updated: 2026-12-21
+updated: 2026-12-23
 ---
 
 # Organization logo

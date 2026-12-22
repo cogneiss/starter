@@ -6,12 +6,16 @@ namespace App\Http\Controllers;
 
 use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
+use App\Actions\GrantTrialCredits;
 use App\Billing\CreditPackCatalog;
 use App\Models\Organization;
+use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Notification;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -28,6 +32,8 @@ use Throwable;
 final class StripeWebhookController extends WebhookController
 {
     private const int REPLAY_WINDOW_HOURS = 24;
+
+    private const int TRIAL_NOTICE_DAYS = 7;
 
     public function handleWebhook(Request $request): Response
     {
@@ -63,6 +69,55 @@ final class StripeWebhookController extends WebhookController
 
             throw $throwable;
         }
+    }
+
+    /**
+     * Cashier stores the subscription first; a trialing one then gets its trial
+     * AI credit, once per subscription id.
+     *
+     * @param  array<mixed>  $payload
+     */
+    protected function handleCustomerSubscriptionCreated(array $payload): Response
+    {
+        $response = parent::handleCustomerSubscriptionCreated($payload);
+        $subscription = data_get($payload, 'data.object');
+        $customer = data_get($subscription, 'customer');
+        $organization = is_string($customer) ? $this->findOrganization($customer) : null;
+
+        if (is_array($subscription) && $organization instanceof Organization) {
+            /** @var array<string, mixed> $subscription */
+            resolve(GrantTrialCredits::class)->handle($organization, $subscription);
+        }
+
+        return $response;
+    }
+
+    /**
+     * Tell the owners the trial is about to end, once per subscription.
+     *
+     * @param  array<string, mixed>  $payload
+     */
+    protected function handleCustomerSubscriptionTrialWillEnd(array $payload): Response
+    {
+        $customer = data_get($payload, 'data.object.customer');
+        $subscriptionId = data_get($payload, 'data.object.id');
+        $trialEnd = data_get($payload, 'data.object.trial_end');
+        $organization = is_string($customer) ? $this->findOrganization($customer) : null;
+
+        if (! $organization instanceof Organization || ! is_string($subscriptionId) || ! is_int($trialEnd)
+            || Cache::has($organization->cacheKey("trial-ending:{$subscriptionId}"))) {
+            return $this->successMethod();
+        }
+
+        Notification::send(
+            $organization->owners()->get(),
+            new TrialEndingNotification($organization->name, CarbonImmutable::createFromTimestamp($trialEnd)),
+        );
+
+        // Written after the send: a failed send is retried by Stripe.
+        Cache::put($organization->cacheKey("trial-ending:{$subscriptionId}"), true, now()->addDays(self::TRIAL_NOTICE_DAYS));
+
+        return $this->successMethod();
     }
 
     /**
