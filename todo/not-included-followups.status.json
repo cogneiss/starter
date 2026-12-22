@@ -1,7 +1,7 @@
 {
   "plan": "Not-included follow-ups: generated API docs (Scramble), trials, Stripe Tax, billing prune and pruned-tree gate, Not-included split (todo/specs/not-included-followups.md)",
   "created": "2026-12-22",
-  "order_note": "Wave 0: owner approves dedoc/scramble (1b), defaults (section 10; D-P4 and D-T6 need an explicit yes) and worker count; commits plan files. A1 and A2 may build at once in worktrees but merge only on a clean main: the AI-credits session has uncommitted edits to FEATURES.md and .env.example. T1, X1, P1, P2 and D1 wait for G1: todo/ai-credits-billing.status.json all passing. The other branch, that session idle and off config/billing.php, app/Billing/BillingGateway.php, StripeWebhookController, RecordBillingEvent, config/install.php and FEATURES.md, is the owner's call, recorded here by hand. Merge order is phase order. Every build command includes the docs gate. Stripe items in V1 need the owner's sk_test_ key. Written against e8613a7; AI-credits interplay re-verified at c513068.",
+  "order_note": "Owner approved the plan, dedoc/scramble and the section 10 defaults on 2026-12-23. Built serially in the linked worktree ni (branch not-included-followups, test database testing_ni) and merged into main at wave ends. Frozen criteria: .work/contract.md in that worktree. G1 is decided by todo/ai-credits-billing.status.json, which a recheck on a clean main rewrites. Merge order is phase order. Stripe items in V1 need the owner sk_test_ key. Written against e8613a7; rebased on c3a886d.",
   "phases": [
     {
       "id": "A1",
@@ -37,7 +37,7 @@
         "G1"
       ],
       "status": "failing",
-      "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Billing tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+      "command": "vendor/bin/pest tests/Feature/Billing/TrialTest.php tests/Feature/Billing tests/Unit/Billing tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
     },
     {
       "id": "X1",
@@ -47,7 +47,7 @@
         "T1"
       ],
       "status": "failing",
-      "command": "vendor/bin/pest tests/Feature/Billing tests/Feature/ZeroKeyBootTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+      "command": "vendor/bin/pest tests/Feature/Billing/TaxTest.php tests/Feature/Billing tests/Feature/ZeroKeyBootTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
     },
     {
       "id": "P1",
@@ -77,7 +77,7 @@
         "P2"
       ],
       "status": "failing",
-      "command": "vendor/bin/pest tests/Feature/Docs tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
+      "command": "vendor/bin/pest tests/Feature/Docs/NotIncludedParityTest.php tests/Feature/Docs tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
     },
     {
       "id": "V1",
@@ -88,7 +88,7 @@
         "D1"
       ],
       "status": "failing",
-      "command": "COMPOSER_PROCESS_TIMEOUT=0 composer verify && composer test:prune && php artisan scramble:export --path=/tmp/openapi.json && jq -e '.openapi == \"3.1.0\" and (.paths | length) > 6' /tmp/openapi.json"
+      "command": "[ -x bin/prune-check ] && COMPOSER_PROCESS_TIMEOUT=0 composer verify && composer test:prune && php artisan scramble:export --path=/tmp/openapi.json && jq -e '.openapi == \"3.1.0\" and (.paths | length) > 6' /tmp/openapi.json"
     }
   ]
 }

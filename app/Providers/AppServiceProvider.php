@@ -53,6 +53,7 @@ use App\Support\Scanners\NullScanner;
 use App\Support\UserFriendlyExceptionRegistrar;
 use App\Webhooks\NativeHostnameResolver;
 use App\Webhooks\ResolvesHostnames;
+use Dedoc\Scramble\Scramble;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Contracts\Validation\UncompromisedVerifier;
 use Illuminate\Database\Events\TransactionRolledBack;
@@ -193,6 +194,13 @@ final class AppServiceProvider extends ServiceProvider
         // Platform staff only. A flag on the user record rather than a
         // permission, so no organization role — however complete — grants it.
         Gate::define('platform', fn (User $user): bool => $user->is_super_admin);
+
+        // The docs show only what `GET /api/v1` already tells a token holder, so
+        // every active account may read them. A guest is sent to sign in by the
+        // `auth` middleware in config/scramble.php.
+        Gate::define('viewApiDocs', fn (User $user): bool => $user->is_active);
+
+        Scramble::configure()->expose(ui: '/docs/api', document: '/docs/api.json');
 
         Event::listen(
             ['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *'],

@@ -450,7 +450,13 @@ credential resolves, never to a header or a route parameter.
    role of a pending one). Writes run `EnforceIdempotencyKey`, check the policy
    of the token's user, refuse a role above that user's own, and answer a full
    organization with a 422 carrying `code: seat_limit_reached`
-   (`app/Exceptions/SeatLimitReached.php`).
+   (`app/Exceptions/SeatLimitReached.php`). Generated docs: `GET /docs/api`
+   (Stoplight Elements) and `GET /docs/api.json` (OpenAPI 3.1), built by
+   `dedoc/scramble` on each request (`config/scramble.php`,
+   `app/Providers/AppServiceProvider.php`). Both need a signed-in, active
+   account, with two-factor set up where the organization requires it. The
+   `viewApiDocs` gate decides who may read them, in every environment. `API_DOCS_ENABLED=false` makes
+   both a 404 (`app/Http/Middleware/EnsureApiDocsEnabled.php`).
 3. **Usage and rate tiers** — every API request logged, per-plan rate tiers
    from config, and a tenant usage dashboard reading the same rows
    (`app/Http/Middleware/ApplyRateTier.php`, `config/api.php`).

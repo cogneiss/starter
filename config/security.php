@@ -15,6 +15,12 @@ return [
             [env('POSTHOG_HOST')],
             explode(',', (string) env('CSP_CONNECT_SRC', '')),
         ), static fn (mixed $value): bool => (bool) $value)),
+
+        // Stylesheets the API docs renderer injects without a nonce, allowed
+        // by hash on `/docs/api` alone. It changes with the Elements version
+        // pinned in resources/views/vendor/scramble/docs.blade.php, and
+        // tests/Browser/ApiDocsTest.php fails until it matches.
+        'docs_style_hashes' => ["'sha256-MBVp6JYxbC/wICelYC6eULCRpgi9kGezXXSaq/TS2+I='"],
     ],
 
     /**

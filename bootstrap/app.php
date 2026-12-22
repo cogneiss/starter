@@ -7,6 +7,7 @@ use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EndImpersonationWithoutGrant;
 use App\Http\Middleware\EnforceOrganizationIdleTimeout;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
+use App\Http\Middleware\EnsureApiDocsEnabled;
 use App\Http\Middleware\EnsureOrganizationInGoodStanding;
 use App\Http\Middleware\EnsureStripeWebhookConfigured;
 use App\Http\Middleware\EnsureTwoFactorEnabled;
@@ -97,6 +98,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'friction' => ProtectPublicForm::class,
             'billing-webhook' => EnsureStripeWebhookConfigured::class,
             'billing-standing' => EnsureOrganizationInGoodStanding::class,
+            'api-docs' => EnsureApiDocsEnabled::class,
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {

@@ -14,7 +14,10 @@ code_refs:
     - vite.config.ts
     - app/Support/FormFriction.php
     - config/security.php
-updated: 2026-12-21
+    - resources/views/vendor/scramble/docs.blade.php
+    - tests/Browser/ApiDocsTest.php
+    - tests/Feature/Api/ApiDocsAccessTest.php
+updated: 2026-12-23
 ---
 
 # Content Security Policy and form friction
@@ -41,6 +44,19 @@ through `resources/css/app.css`, and a small plugin in `vite.config.ts` strips
 the un-nonced `<style>` sonner would otherwise inject on import. The plugin fails
 the build if a sonner release stops making that call, and `optimizeDeps` leaves
 sonner out of pre-bundling so the strip also runs under the dev server.
+
+### The API docs page
+
+`/docs/api` loads Stoplight Elements from unpkg. No source was added for it: the
+two tags in `resources/views/vendor/scramble/docs.blade.php` carry the request
+nonce and an integrity hash, which is enough for the browser to load them.
+Elements then injects one `<style>` element of its own, without a nonce. Its
+`sha256-` hash is in `security.csp.docs_style_hashes` (`config/security.php`),
+and `SetContentSecurityPolicy` adds it to `style-src` for the path `docs/api`
+and no other. A new Elements version changes the hash and the integrity values
+together; `tests/Browser/ApiDocsTest.php` reads the browser's violation reports
+and fails until they match, and `tests/Feature/Api/ApiDocsAccessTest.php` holds
+the policy to script and style directives only.
 
 ## Public form friction
 

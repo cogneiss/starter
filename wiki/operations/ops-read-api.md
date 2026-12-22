@@ -10,7 +10,14 @@ code_refs:
     - app/Http/Middleware/EnsureTokenMatchesOrganization.php
     - tests/Feature/ApiResourceTest.php
     - tests/Feature/ApiCatalogueTest.php
-updated: 2026-12-21
+    - config/scramble.php
+    - config/api.php
+    - app/Providers/AppServiceProvider.php
+    - app/Http/Middleware/EnsureApiDocsEnabled.php
+    - resources/views/vendor/scramble/docs.blade.php
+    - tests/Feature/Api/ApiDocsAccessTest.php
+    - tests/Browser/ApiDocsTest.php
+updated: 2026-12-23
 ---
 
 # The registry-driven read API
@@ -54,3 +61,34 @@ Every request lands in the usage log — [[operations/ops-usage-and-limits]].
 The `/api/v1` group now also runs `EnforceOrganizationNetworkPolicy`, after the
 token-organization check and before logging, so an organization's IP allowlist
 applies to API calls with no exemption ([[domains/organization-network-policy]]).
+
+## Generated docs
+
+`dedoc/scramble` reads the `api/v1` routes and serves an OpenAPI 3.1 document at
+`GET /docs/api.json` and a Stoplight Elements page at `GET /docs/api`
+(`app/Providers/AppServiceProvider.php`, `config/scramble.php`). The routes
+above are generic, so the document describes `{resource}` and not each
+registered resource.
+
+Both routes run `web`, `auth`, `two-factor`, `can:viewApiDocs` and Scramble's
+`RestrictedDocsAccess`. The gate `viewApiDocs` allows any active account.
+`RestrictedDocsAccess` skips the gate in the `local` environment, which is why
+`can:viewApiDocs` sits in front of it: the gate is asked in every environment
+(`config/scramble.php`).
+`API_DOCS_ENABLED=false` turns both into a 404
+(`app/Http/Middleware/EnsureApiDocsEnabled.php`, `config/api.php`,
+`tests/Feature/Api/ApiDocsAccessTest.php`).
+
+Choices in `config/scramble.php` that differ from the package's defaults:
+
+- No document cache store. The package reads a cached document on each request
+  but writes one only from `scramble:cache`, with no expiry, so a warmed entry
+  would outlive a change to the registry. Generation runs per request instead.
+- Dev tools stay off unless `SCRAMBLE_DEV_TOOLS` is set. The package's default
+  follows `APP_DEBUG`.
+- "Try it" sends no cookies, so it calls the API with the token typed into the
+  page and never with the reader's session.
+
+The published view (`resources/views/vendor/scramble/docs.blade.php`) pins
+Elements 8.4.2 from unpkg with integrity hashes; [[operations/ops-csp]] covers
+what the policy needs for it.

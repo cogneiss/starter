@@ -4,6 +4,12 @@ declare(strict_types=1);
 
 return [
     /**
+     * Whether the generated API docs (`/docs/api` and `/docs/api.json`) are
+     * served. Off, both answer 404.
+     */
+    'docs_enabled' => (bool) env('API_DOCS_ENABLED', true),
+
+    /**
      * Days a revoked or expired token, or a usage log row, is kept before the
      * prune commands delete it.
      */

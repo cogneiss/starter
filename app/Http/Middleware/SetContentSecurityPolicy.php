@@ -33,16 +33,20 @@ final readonly class SetContentSecurityPolicy
             ? 'Content-Security-Policy-Report-Only'
             : 'Content-Security-Policy';
 
-        $response->headers->set($header, $this->policy($nonce));
+        $response->headers->set($header, $this->policy($nonce, $request->is('docs/api')));
 
         return $response;
     }
 
-    private function policy(string $nonce): string
+    private function policy(string $nonce, bool $isApiDocs): string
     {
         $scripts = ["'self'", "'nonce-{$nonce}'"];
         $styles = ["'self'", "'nonce-{$nonce}'", 'https://fonts.bunny.net'];
         $connect = ["'self'", ...$this->reverbOrigins(), ...array_values(array_filter(config()->array('security.csp.connect'), is_string(...)))];
+
+        if ($isApiDocs) {
+            array_push($styles, ...array_values(array_filter(config()->array('security.csp.docs_style_hashes'), is_string(...))));
+        }
 
         // The Vite dev server serves the modules and holds the HMR websocket
         // open, so its origin joins the policy only while it is running.

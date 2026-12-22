@@ -11,6 +11,7 @@ code_refs:
     - config/pennant.php
     - config/fortify.php
     - config/boost.php
+    - config/scramble.php
     - config/ai.php
     - config/inertia.php
     - composer.json
@@ -53,6 +54,7 @@ boots the app with the keys empty and fails a change that makes one required.
 
 | Package | What it does here | Configured in | Read more |
 | --- | --- | --- | --- |
+| `dedoc/scramble` | Generates the OpenAPI document and docs page for `/api/v1`. | `config/scramble.php` | [[operations/ops-read-api]] |
 | `laravel/framework` | The framework. | `config/app.php` and the other framework files | [[operations/runtime]] |
 | `inertiajs/inertia-laravel` | Server half of the Inertia React app. | `config/inertia.php` | [[features/interface]] |
 | `laravel/ai` | Agents, tools, embeddings and the MCP server. | `config/ai.php` | [[domains/ai-layer-overview]] |
