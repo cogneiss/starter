@@ -70,6 +70,13 @@ it('the docs routes are gone when api docs are disabled', function (): void {
     $this->get('/docs/api.json')->assertNotFound();
 });
 
+it('a guest gets 404 when api docs are disabled', function (): void {
+    config(['api.docs_enabled' => false]);
+
+    $this->get('/docs/api')->assertNotFound();
+    $this->get('/docs/api.json')->assertNotFound();
+});
+
 it('the docs routes carry web, auth, two-factor and the docs gate', function (): void {
     foreach (['docs/api', 'docs/api.json'] as $uri) {
         $route = collect(resolve(Router::class)->getRoutes()->getRoutes())
@@ -161,4 +168,16 @@ it('try it sends no cookies', function (): void {
     expect(config('scramble.renderers.elements.tryItCredentialsPolicy'))->toBe('omit');
 
     $this->actingAs(docsReader())->get('/docs/api')->assertOk()->assertSee('tryItCredentialsPolicy="omit"', false);
+});
+
+it('the docs page keeps try it tokens out of local storage', function (): void {
+    $html = (string) $this->actingAs(docsReader())->get('/docs/api')->assertOk()->getContent();
+
+    $guard = mb_strpos($html, "const prefix = 'TryIt_';");
+    $bundle = mb_strpos($html, '<script src="https://unpkg.com/');
+
+    expect($guard)->toBeInt()
+        ->and($bundle)->toBeInt()
+        ->and($guard)->toBeLessThan($bundle)
+        ->and($html)->toContain('Storage.prototype.setItem = function');
 });

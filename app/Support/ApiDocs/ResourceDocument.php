@@ -10,6 +10,7 @@ use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
 use App\Resources\WritableResource;
 use App\Support\ResourceFilter;
+use App\Support\ResourceQuery;
 use Dedoc\Scramble\Contracts\DocumentTransformer;
 use Dedoc\Scramble\OpenApiContext;
 use Dedoc\Scramble\Support\Generator\Header;
@@ -29,6 +30,7 @@ use Dedoc\Scramble\Support\Generator\Types\StringType;
 use Dedoc\Scramble\Support\Generator\Types\Type;
 use Dedoc\Scramble\Support\Generator\TypeTransformer;
 use Dedoc\Scramble\Support\RuleTransforming\RuleSetToSchemaTransformer;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Spatie\LaravelData\Support\DataConfig;
 
 /**
@@ -51,6 +53,8 @@ final readonly class ResourceDocument implements DocumentTransformer
         429 => 'Too many requests.',
         500 => 'Something went wrong. `reference` identifies the error report.',
     ];
+
+    private const string REUSED_KEY = 'An Idempotency-Key reused with a different request is also a 422, with `message` and no `errors`.';
 
     public function __construct(private TypeTransformer $typeTransformer) {}
 
@@ -135,7 +139,7 @@ final readonly class ResourceDocument implements DocumentTransformer
     private function show(ResourceContract $resource, Reference $row, Reference $error): Operation
     {
         $operation = $this->operation('get', 'read', $resource, 'Read one record of '.$resource->label().'.')
-            ->addParameters([$this->id(), $this->includeParameter($resource)])
+            ->addParameters([$this->id($resource), $this->includeParameter($resource)])
             ->addResponse($this->success(200, 'The record.', $row));
 
         return $this->errors($operation, $error, [404]);
@@ -154,7 +158,7 @@ final readonly class ResourceDocument implements DocumentTransformer
     private function update(WritableResource $resource, RuleSchema $rules, Reference $row, Reference $error): Operation
     {
         $operation = $this->operation('patch', 'write', $resource, 'Change a record of '.$resource->label().'.')
-            ->addParameters([$this->id(), $this->idempotencyKey(false)])
+            ->addParameters([$this->id($resource), $this->idempotencyKey(false)])
             ->addRequestBodyObject($this->body($rules->object($resource->updateRules())))
             ->addResponse($this->success(200, 'The record after the change.', $row));
 
@@ -164,7 +168,7 @@ final readonly class ResourceDocument implements DocumentTransformer
     private function destroy(WritableResource $resource, Reference $error): Operation
     {
         $operation = $this->operation('delete', 'write', $resource, 'Delete a record of '.$resource->label().'.')
-            ->addParameters([$this->id(), $this->idempotencyKey(false)])
+            ->addParameters([$this->id($resource), $this->idempotencyKey(false)])
             ->addResponse($this->success(204, 'Deleted.'));
 
         return $this->errors($operation, $error, [400, 404, 409, 422]);
@@ -193,7 +197,13 @@ final readonly class ResourceDocument implements DocumentTransformer
         sort($statuses);
 
         foreach ($statuses as $status) {
-            $operation->addResponse($this->error($status, $error));
+            $response = $this->error($status, $error);
+
+            if ($status === 422 && $operation->method !== 'get') {
+                $response->setDescription(self::ERRORS[422].' '.self::REUSED_KEY);
+            }
+
+            $operation->addResponse($response);
         }
 
         return $operation;
@@ -271,9 +281,15 @@ final readonly class ResourceDocument implements DocumentTransformer
         return $parameter;
     }
 
-    private function id(): Parameter
+    private function id(ResourceContract $resource): Parameter
     {
-        return $this->parameter('id', 'path', new StringType());
+        $type = new StringType();
+
+        if (in_array(HasUuids::class, class_uses_recursive($resource->model()), true)) {
+            $type->format('uuid');
+        }
+
+        return $this->parameter('id', 'path', $type);
     }
 
     private function idempotencyKey(bool $required): Parameter
@@ -305,7 +321,7 @@ final readonly class ResourceDocument implements DocumentTransformer
             $this->parameter('sort', 'query', new StringType()->enum($resource->sortable())),
             $this->parameter('dir', 'query', new StringType()->enum(['asc', 'desc'])),
             $this->parameter('page', 'query', $page),
-            $this->parameter('per', 'query', $per, 'Rows per page, rounded down to 10, 25, 50 or 100.'),
+            $this->parameter('per', 'query', $per, $this->perDescription()),
             $this->includeParameter($resource),
         ];
 
@@ -314,6 +330,13 @@ final readonly class ResourceDocument implements DocumentTransformer
         }
 
         return $parameters;
+    }
+
+    private function perDescription(): string
+    {
+        $sizes = ResourceQuery::PER_OPTIONS;
+
+        return 'Rows per page: '.implode(', ', $sizes).'. Another value is rounded down to one of these, and a value below '.$sizes[0].' becomes '.$sizes[0].'.';
     }
 
     private function includeParameter(ResourceContract $resource): Parameter
@@ -335,7 +358,9 @@ final readonly class ResourceDocument implements DocumentTransformer
 
         return match ($filter->type) {
             FilterType::Select => $this->parameter($name, 'query', new StringType()),
-            FilterType::MultiSelect => $this->parameter($name, 'query', DataSchema::listOf(new StringType()), 'Send each value as `'.$name.'[]=value`.'),
+            FilterType::MultiSelect => $this->parameter($name.'[]', 'query', DataSchema::listOf(new StringType()), 'Repeat the parameter for each value.')
+                ->setStyle('form')
+                ->setExplode(true),
             FilterType::Boolean => $this->parameter($name, 'query', new StringType()->enum(['1', '0', 'true', 'false'])),
             FilterType::Range, FilterType::DateRange => $this->boundsParameter($name, $filter->type === FilterType::DateRange),
         };

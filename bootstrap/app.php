@@ -26,6 +26,7 @@ use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\SetContentSecurityPolicy;
 use App\Http\Middleware\SetLocale;
 use App\Support\UserFriendlyExceptionRegistrar;
+use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -85,6 +86,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: SubstituteBindings::class,
             prepend: ResolveOrganization::class,
+        );
+
+        // A disabled docs page is a 404 for a guest too, not a sign-in redirect.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: EnsureApiDocsEnabled::class,
         );
 
         // Stripe cannot send a CSRF token; the signature is the proof.

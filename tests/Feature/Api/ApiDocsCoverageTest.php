@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Enums\FilterType;
 use App\Models\Organization;
 use App\Models\User;
 use App\Resources\ResourceContract;
@@ -10,6 +11,7 @@ use App\Resources\WritableResource;
 use App\Support\ApiAbilities;
 use App\Support\OrganizationContext;
 use App\Support\ResourceFilter;
+use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Support\Facades\Schema;
 
 /**
@@ -216,7 +218,10 @@ it('list parameters follow the resource definition', function (): void {
 
     foreach (documentedResources() as $key => $resource) {
         $parameters = openApiParameters($paths['/'.$key]['get']);
-        $filters = array_map(fn (ResourceFilter $filter): string => 'f['.$filter->key.']', $resource->filters());
+        $filters = array_map(
+            fn (ResourceFilter $filter): string => 'f['.$filter->key.']'.($filter->type === FilterType::MultiSelect ? '[]' : ''),
+            $resource->filters(),
+        );
 
         expect(array_keys($parameters))->toEqualCanonicalizing(['q', 'sort', 'dir', 'page', 'per', 'include', ...$filters])
             ->and(array_unique(array_column($parameters, 'in')))->toBe(['query'])
@@ -225,6 +230,90 @@ it('list parameters follow the resource definition', function (): void {
             ->and($parameters['page']['schema']['minimum'])->toBe(1)
             ->and($parameters['per']['schema'])->toMatchArray(['minimum' => 1, 'maximum' => 100])
             ->and($parameters['include']['schema']['items']['enum'] ?? [])->toBe($resource->includes());
+    }
+});
+
+it('documented filter parameters are accepted by the api', function (): void {
+    $paths = openApiDocument($this->member)['paths'];
+    $sent = 0;
+
+    foreach (documentedResources() as $key => $resource) {
+        apiListResponse($resource, $this->organization, $this->member);
+
+        auth()->setUser($this->member);
+
+        $options = resolve(OrganizationContext::class)->runAs($this->organization, function () use ($resource): array {
+            // The audit log offers only members who have done something.
+            activity()->causedBy($this->member)->log('seen');
+
+            return array_column(array_map(
+                fn (ResourceFilter $filter): array => [$filter->key, $filter->options],
+                $resource->filters(),
+            ), 1, 0);
+        });
+
+        auth()->forgetGuards();
+
+        [, $bearer] = apiBearer($this->organization, abilities: ApiAbilities::all(), user: $this->member);
+
+        foreach (openApiParameters($paths['/'.$key]['get']) as $name => $parameter) {
+            if (preg_match('/^f\[([^\]]+)\]/', $name, $match) !== 1) {
+                continue;
+            }
+
+            $filter = $match[1];
+            $schema = $parameter['schema'];
+
+            if (($parameter['style'] ?? null) === 'deepObject') {
+                $bound = array_key_first($schema['properties']);
+                $value = ($schema['properties'][$bound]['format'] ?? null) === 'date' ? '2026-01-01' : '1';
+                $pair = $name.'['.$bound.']';
+            } else {
+                $value = $schema['enum'][0] ?? $options[$filter][0] ?? null;
+                $pair = $name;
+            }
+
+            expect($value)->not->toBeNull('No valid value for '.$key.' '.$name);
+
+            $echoed = $this->withHeader('Authorization', $bearer)
+                ->getJson('/api/v1/'.$key.'?'.rawurlencode($pair).'='.rawurlencode((string) $value))
+                ->assertOk()
+                ->json('query.filters');
+
+            auth()->forgetGuards();
+            $sent++;
+
+            expect($echoed)->toHaveKey($filter);
+
+            if (($schema['type'] ?? null) === 'array') {
+                expect($echoed[$filter])->toBe([$value]);
+            }
+        }
+    }
+
+    expect($sent)->toBeGreaterThan(0);
+});
+
+it('id parameters are uuids where the model uses them', function (): void {
+    $paths = openApiDocument($this->member)['paths'];
+
+    foreach (documentedResources() as $key => $resource) {
+        $uuid = in_array(HasUuids::class, class_uses_recursive($resource->model()), true);
+        $schema = openApiParameters($paths['/'.$key.'/{id}']['get'])['id']['schema'];
+
+        expect($schema['format'] ?? null)->toBe($uuid ? 'uuid' : null);
+    }
+});
+
+it('the write 422 and the per description say what the api does', function (): void {
+    $paths = openApiDocument($this->member)['paths'];
+
+    foreach (documentedResources() as $key => $resource) {
+        expect(openApiParameters($paths['/'.$key]['get'])['per']['description'])->toContain('below 10 becomes 10');
+
+        if ($resource instanceof WritableResource) {
+            expect($paths['/'.$key]['post']['responses'][422]['description'])->toContain('reused with a different request');
+        }
     }
 });
 

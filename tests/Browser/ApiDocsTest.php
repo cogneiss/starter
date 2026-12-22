@@ -41,3 +41,23 @@ it('renders the api docs under the enforced policy', function (): void {
         ->assertNoJavaScriptErrors()
         ->assertSee('/organizations');
 });
+
+it('try it values are not persisted', function (): void {
+    $organization = Organization::factory()->create();
+
+    $this->actingAs(User::factory()->forOrganization($organization)->create());
+
+    $page = visit('/docs/api')->wait(3);
+
+    $stored = $page->script(<<<'JS'
+        () => {
+            localStorage.setItem('TryIt_securitySchemeValues', 'x');
+
+            return localStorage.getItem('TryIt_securitySchemeValues');
+        }
+        JS);
+
+    expect($stored)->toBeNull();
+
+    $page->assertSee('/organizations');
+});

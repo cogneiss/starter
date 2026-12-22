@@ -6,50 +6,28 @@
     <meta name="color-scheme" content="{{ $config->renderer()->get('theme', 'light') }}">
     <title>{{ $config->get('ui.title') ?? config('app.name') . ' - API Docs' }}</title>
 
+    {{-- Elements keeps the "try it" token in localStorage, where it would outlive sign-out. --}}
+    <script nonce="{{ Vite::cspNonce() }}">
+        (() => {
+            const prefix = 'TryIt_';
+            const setItem = Storage.prototype.setItem;
+
+            Object.keys(window.localStorage)
+                .filter((key) => key.startsWith(prefix))
+                .forEach((key) => window.localStorage.removeItem(key));
+
+            Storage.prototype.setItem = function (key, value) {
+                if (this !== window.localStorage || ! String(key).startsWith(prefix)) {
+                    setItem.call(this, key, value);
+                }
+            };
+        })();
+    </script>
+
     <script src="https://unpkg.com/@stoplight/elements@8.4.2/web-components.min.js" integrity="sha384-JQMvMNVvV8QXHXbrUyttKUojmPo2SI/3ztEsfv2seW/Gdqh8uvfVZSc/8rpCSYP4" crossorigin="anonymous" nonce="{{ Vite::cspNonce() }}"></script>
     <link rel="stylesheet" href="https://unpkg.com/@stoplight/elements@8.4.2/styles.min.css" integrity="sha384-4SEI8azIKLxyKQW9QIuPrsJaVzrXaKHhlf82/u3KR1Cw5T9lYqsgzg+4MWygH2N2" crossorigin="anonymous" nonce="{{ Vite::cspNonce() }}">
 
     @include('scramble::dev-tools', ['renderer' => 'elements'])
-
-    <script nonce="{{ Vite::cspNonce() }}">
-        const originalFetch = window.fetch;
-
-        // intercept TryIt requests and add the XSRF-TOKEN header,
-        // which is necessary for Sanctum cookie-based authentication to work correctly
-        window.fetch = (url, options) => {
-            const CSRF_TOKEN_COOKIE_KEY = "XSRF-TOKEN";
-            const CSRF_TOKEN_HEADER_KEY = "X-XSRF-TOKEN";
-            const getCookieValue = (key) => {
-                const cookie = document.cookie.split(';').find((cookie) => cookie.trim().startsWith(key));
-                return cookie?.split("=")[1];
-            };
-
-            const updateFetchHeaders = (
-                headers,
-                headerKey,
-                headerValue,
-            ) => {
-                if (headers instanceof Headers) {
-                    headers.set(headerKey, headerValue);
-                } else if (Array.isArray(headers)) {
-                    headers.push([headerKey, headerValue]);
-                } else if (headers) {
-                    headers[headerKey] = headerValue;
-                }
-            };
-            const csrfToken = getCookieValue(CSRF_TOKEN_COOKIE_KEY);
-            if (csrfToken) {
-                const { headers = new Headers() } = options || {};
-                updateFetchHeaders(headers, CSRF_TOKEN_HEADER_KEY, decodeURIComponent(csrfToken));
-                return originalFetch(url, {
-                    ...options,
-                    headers,
-                });
-            }
-
-            return originalFetch(url, options);
-        };
-    </script>
 
     <style nonce="{{ Vite::cspNonce() }}">
         body {

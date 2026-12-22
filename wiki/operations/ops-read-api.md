@@ -7,6 +7,8 @@ code_refs:
     - app/Http/Controllers/Api/CatalogueController.php
     - app/Http/Controllers/Api/ResourceController.php
     - app/Support/ResourceQuery.php
+    - app/Support/ResourceFilter.php
+    - bootstrap/app.php
     - app/Http/Middleware/EnsureTokenMatchesOrganization.php
     - tests/Feature/ApiResourceTest.php
     - tests/Feature/ApiCatalogueTest.php
@@ -87,7 +89,11 @@ other step, and a pruned one disappears.
 - Request bodies come from `storeRules()` and `updateRules()`, typed by
   Scramble's rule converter (`app/Support/ApiDocs/RuleSchema.php`).
 - Filter parameters document the shape of a value, not the choices, which differ
-  per organization.
+  per organization. A single-value filter is `f[<key>]`. A multi-select filter is
+  `f[<key>][]`, repeated once per value: the API ignores a bare `f[<key>]=value`
+  for it (`app/Support/ResourceFilter.php`).
+- An `id` path parameter has `format: uuid` when the resource's model uses
+  `HasUuids`.
 - Operations have no summary or `operationId`, so the page lists them by path.
 
 `tests/Feature/Api/ApiDocsCoverageTest.php` compares the document with the
@@ -100,6 +106,8 @@ Both routes run `web`, `auth`, `two-factor`, `can:viewApiDocs` and Scramble's
 `can:viewApiDocs` sits in front of it: the gate is asked in every environment
 (`config/scramble.php`).
 `API_DOCS_ENABLED=false` turns both into a 404
+for guests too: `bootstrap/app.php` puts that middleware ahead of
+authentication in the priority list, so a guest is not redirected to sign in
 (`app/Http/Middleware/EnsureApiDocsEnabled.php`, `config/api.php`,
 `tests/Feature/Api/ApiDocsAccessTest.php`).
 
@@ -112,6 +120,10 @@ Choices in `config/scramble.php` that differ from the package's defaults:
   follows `APP_DEBUG`.
 - "Try it" sends no cookies, so it calls the API with the token typed into the
   page and never with the reader's session.
+- "Try it" keeps the token in memory only. Elements would save it in
+  `localStorage`, where it would outlive sign-out, so the published view removes
+  any `TryIt_` keys and drops later writes to them
+  (`tests/Browser/ApiDocsTest.php`). A reload asks for the token again.
 
 The published view (`resources/views/vendor/scramble/docs.blade.php`) pins
 Elements 8.4.2 from unpkg with integrity hashes; [[operations/ops-csp]] covers
