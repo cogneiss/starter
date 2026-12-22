@@ -30,6 +30,7 @@ use Illuminate\Support\Sleep;
 use Illuminate\Support\Str;
 use Laravel\Ai\Ai;
 use Laravel\Ai\Contracts\Agent;
+use Laravel\Cashier\Cashier;
 use Pest\Evals\Drivers\LaravelAiJudge;
 use Symfony\Component\Finder\Finder;
 use Symfony\Component\Process\Process as SymfonyProcess;
@@ -55,6 +56,7 @@ pest()->extend(TestCase::class)
         Http::preventStrayRequests();
         Process::preventStrayProcesses();
         Sleep::fake();
+        Cashier::$calculatesTaxes = false;
 
         $this->freezeTime();
     })

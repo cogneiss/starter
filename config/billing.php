@@ -141,4 +141,19 @@ return [
 
     'prorate' => true,
 
+    /*
+    |--------------------------------------------------------------------------
+    | Tax
+    |--------------------------------------------------------------------------
+    |
+    | `enabled` turns on Stripe Tax and tax ID collection at Checkout. It needs
+    | a Stripe Tax registration and a `tax_behavior` on every price, both set in
+    | the Stripe dashboard.
+    |
+    */
+
+    'tax' => [
+        'enabled' => filter_var(env('BILLING_TAX_ENABLED', false), FILTER_VALIDATE_BOOLEAN),
+    ],
+
 ];

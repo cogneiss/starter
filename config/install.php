@@ -291,8 +291,12 @@ return [
                 'tests/Support/FakeBillingGateway.php',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'BILLING_PRO_TRIAL_DAYS', 'CASHIER_CURRENCY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY'],
             'edit' => [
+                'tests/Pest.php' => [
+                    ["use Laravel\\Cashier\\Cashier;\n"],
+                    ["        Cashier::\$calculatesTaxes = false;\n"],
+                ],
                 'app/Models/Organization.php' => [
                     ["use App\\Enums\\MembershipStatus;\n"],
                     ["use Illuminate\\Database\\Eloquent\\Builder;\n"],

@@ -520,3 +520,16 @@ it('the billing page asks once whether the organization ever subscribed', functi
 
     expect($queries(2))->toBe($withOnePlan);
 });
+
+it('a canceled subscription is not shown as subscribed', function (): void {
+    Subscription::factory()->withPrice('price_pro_m')->create([
+        'organization_id' => $this->organization->id,
+        'stripe_status' => 'canceled',
+        'trial_ends_at' => now()->addDays(10),
+    ]);
+
+    $this->actingAs($this->owner)
+        ->get(route('organization-billing.show'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('summary.subscribed', false));
+});

@@ -67,3 +67,7 @@ A plan-gated entry point checks `Feature::active`; pages 404, the API returns `p
 ## A credit grant from Stripe carries its Stripe id as `external_reference`
 
 A credit grant from Stripe carries its Stripe id as `external_reference` (`in_…` for a plan invoice, `cs_…` for a pack session); never grant without it. `GrantAiCredits` returns the existing row for a repeated reference, which is what makes a replayed event grant once. A pack grants only for a paid `payment` session.
+
+## Stripe Tax has one switch, `billing.tax.enabled`
+
+It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$calculatesTaxes` is what the adapter reads; do not add a second flag or a tax-ID key. Every Checkout the adapter starts sends `customer_update.address=auto` when it is on and nothing extra when it is off. The static is reset before each test in `tests/Pest.php`.

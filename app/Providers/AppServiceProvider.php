@@ -96,6 +96,10 @@ final class AppServiceProvider extends ServiceProvider
         Cashier::useSubscriptionModel(Subscription::class);
         Cashier::useSubscriptionItemModel(SubscriptionItem::class);
 
+        if (config()->boolean('billing.tax.enabled')) {
+            Cashier::calculateTaxes();
+        }
+
         $this->app->bind(BillingGateway::class, CashierBillingGateway::class);
 
         $this->app->bind(SeatGuard::class, UnlimitedSeatGuard::class);

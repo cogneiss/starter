@@ -6,6 +6,7 @@ namespace App\Billing;
 
 use App\Models\Organization;
 use App\Models\Subscription;
+use Laravel\Cashier\Cashier;
 
 /**
  * Thin Cashier adapter. The subscription type is always `default`: an
@@ -20,7 +21,7 @@ final class CashierBillingGateway implements BillingGateway
         $subscription = $organization
             ->newSubscription(self::SUBSCRIPTION, $price)
             ->quantity($quantity);
-        $options = ['success_url' => $successUrl, 'cancel_url' => $cancelUrl];
+        $options = ['success_url' => $successUrl, 'cancel_url' => $cancelUrl, ...$this->taxOptions()];
 
         if ($trialDays !== null) {
             $subscription->trialDays($trialDays);
@@ -39,6 +40,7 @@ final class CashierBillingGateway implements BillingGateway
             'success_url' => $successUrl,
             'cancel_url' => $cancelUrl,
             'metadata' => $metadata,
+            ...$this->taxOptions(),
         ]);
 
         return (string) $checkout->asStripeCheckoutSession()->url;
@@ -89,6 +91,17 @@ final class CashierBillingGateway implements BillingGateway
         if ($subscription instanceof Subscription && $subscription->onGracePeriod()) {
             $subscription->resume();
         }
+    }
+
+    /**
+     * Stripe taxes an existing customer on the address given in the session only
+     * when told to keep it. Cashier sends the name alone.
+     *
+     * @return array<string, mixed>
+     */
+    private function taxOptions(): array
+    {
+        return Cashier::$calculatesTaxes ? ['customer_update' => ['address' => 'auto']] : [];
     }
 
     private function subscription(Organization $organization): ?Subscription

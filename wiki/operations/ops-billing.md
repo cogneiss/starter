@@ -49,6 +49,8 @@ code_refs:
     - app/Policies/SubscriptionPolicy.php
     - app/Http/Requests/StartBillingCheckoutRequest.php
     - app/Billing/AGENTS.md
+    - app/Providers/AppServiceProvider.php
+    - tests/Feature/Billing/TaxTest.php
     - config/billing.php
 updated: 2026-12-23
 ---
@@ -122,6 +124,35 @@ session metadata and writes a `billing_pack_checkout_started` audit entry. The r
 URLs are the billing page's named route. The webhook grants the credit only for a session
 whose `mode` is `payment` and `payment_status` is `paid`, with the session id as the
 ledger reference; `tests/Feature/Billing/CreditPackTest.php` covers the paths.
+
+## Tax
+
+Off by default. `BILLING_TAX_ENABLED=true` (`config/billing.php`, `tax.enabled`) makes
+`app/Providers/AppServiceProvider.php` call `Cashier::calculateTaxes()`. The
+subscription Checkout and the credit-pack Checkout then send:
+
+- `automatic_tax[enabled]`, `tax_id_collection[enabled]`,
+  `billing_address_collection=required` and `customer_update[name]=auto`, all from
+  Cashier. Cashier ties tax ID collection to tax calculation, so there is no second
+  switch.
+- `customer_update[address]=auto`, from `app/Billing/CashierBillingGateway.php`. The
+  organization is already a Stripe customer at Checkout, and Stripe uses the address
+  given in the session for tax only when told to save it.
+
+With the switch off neither request carries any of these fields
+(`tests/Feature/Billing/TaxTest.php`). The application stores no address or tax ID,
+and the billing page shows none.
+
+Do these in the Stripe dashboard; the kit does none of them:
+
+- Register for Stripe Tax.
+- Set `tax_behavior` (exclusive or inclusive) on every price the kit sells.
+- Turn on address and tax ID editing in the customer portal configuration, so an
+  organization can change them later.
+
+Not checked, because no test reaches Stripe: what Stripe does with a price that has
+no `tax_behavior`, and whether tax applies to the proration invoices of a seat
+quantity change. Both need a run with a test-mode key.
 
 ## Audit entries
 

@@ -607,6 +607,14 @@ queues a mail to the active owners (`app/Notifications/TrialEndingNotification.p
 unless the trial is set to cancel. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
 
+**Stripe Tax** — off by default. With `BILLING_TAX_ENABLED=true`
+(`config/billing.php`, `tax.enabled`), `app/Providers/AppServiceProvider.php`
+turns on Cashier's tax calculation, so the plan and credit-pack Checkouts ask
+Stripe to calculate tax and collect a tax ID, and
+`app/Billing/CashierBillingGateway.php` lets Checkout save the address to the
+customer. It needs a Stripe Tax registration and a `tax_behavior` on each price.
+The application stores no address or tax ID, and the billing page shows none.
+
 **AI credit in billing** — a paid plan grants AI credit each billing period: on
 `invoice.payment_succeeded` for a `subscription_create` or `subscription_cycle`
 invoice (or a `subscription_update` with a positive non-proration line), `app/Actions/GrantPlanCredits.php` reads the plan from the invoice

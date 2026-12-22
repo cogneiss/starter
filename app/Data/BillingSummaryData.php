@@ -53,8 +53,10 @@ final class BillingSummaryData extends Data
 
         $onGracePeriod = $subscription?->onGracePeriod() ?? false;
 
-        // A canceled row can still carry a future trial end.
-        $onTrial = $subscription?->stripe_status !== 'canceled' && ($subscription?->onTrial() ?? false);
+        // A canceled row can still carry a future trial end, which Cashier
+        // counts as valid. CurrentPlan rules it out the same way.
+        $canceled = $subscription?->stripe_status === 'canceled';
+        $onTrial = ! $canceled && ($subscription?->onTrial() ?? false);
 
         return new self(
             plan: $plan->key,
@@ -68,7 +70,7 @@ final class BillingSummaryData extends Data
             cardLastFour: $organization->pm_last_four,
             onGracePeriod: $onGracePeriod,
             pastDue: $subscription?->pastDue() ?? false,
-            subscribed: $subscription?->valid() ?? false,
+            subscribed: ! $canceled && ($subscription?->valid() ?? false),
             hasOpenSubscription: $organization->hasOpenSubscription(),
             creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),
             onTrial: $onTrial,
