@@ -13,14 +13,28 @@ code_refs:
     - tests/Unit/Conventions/SchemaConventionTest.php
     - app/Concerns/LowercasesEmail.php
     - database/migrations/0001_01_01_000000_create_users_table.php
+    - tests/Feature/Docs/NotIncludedParityTest.php
+    - config/scramble.php
+    - app/Support/ApiDocs/ResourceDocument.php
+    - config/api.php
+    - config/billing.php
+    - config/install.php
+    - composer.json
+    - routes/web.php
+    - app/Support/ApiAbilities.php
+    - app/Ai/Agents/Assistant.php
+    - resources/js/lib/motion.ts
+    - tests/Feature/PrecognitionParityTest.php
 updated: 2026-12-23
 ---
 
 # Not included
 
 Absent on purpose, so a gap can be told from a decision. `FEATURES.md` carries the
-canonical list; this page is the same content with the reasoning kept next to the
-architecture it belongs to.
+canonical list. This page carries every one of its terms, adds the reasoning, and
+has extra rows of its own. `tests/Feature/Docs/NotIncludedParityTest.php` fails
+when a term there is missing here. The three groups below match its three lists:
+non-goals, recipes and optional layers.
 
 ## Product surfaces
 
@@ -47,22 +61,24 @@ Announcements are in, as banners rather than a messaging product: scheduled,
 per-organization or global, dismissed for good per member, and written from the
 admin area (`FEATURES.md`, [[operations/ops-admin-area]]).
 
-Backup and generated API docs are absent. The report lists them as optional
-modules for regulated or protocol surfaces, which the kit does not target.
+Generated API docs left this list too: they are served at `/docs/api`
+(`config/scramble.php`, `app/Support/ApiDocs/ResourceDocument.php`), with
+`API_DOCS_ENABLED` to switch them off (`config/api.php`). Backups were once listed
+as an optional module for regulated surfaces. The kit still ships no backup job,
+and they are now a recipe below.
 
-Filament is absent. The admin area already serves platform operations on the
-same Inertia stack ([[operations/ops-admin-area]]); a second UI framework would
-double the component layer to maintain.
+## Non-goals
 
-## Tenancy and access
+Decided against, with the reason.
+
+### Tenancy, access and admin
 
 | Skipped                                     | Why                                                                                          |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| On-demand TLS for custom domains            | The host resolver ships ([[domains/organization-domains]]), certificate issuance does not; it depends entirely on the deploy target |
-| SAML / OIDC drivers                         | Heavy dependencies and per-provider debugging; a new login flow follows the rules on `SocialAuthController` |
 | Cross-organization invitations              | Marketplace-shaped rather than universal; email-domain join and access requests shipped ([[domains/organization-domain-join]]) |
 | Device fingerprinting                       | Privacy-hostile, and in practice serves marketing attribution rather than authentication     |
-| SSO and SCIM                                | Optional module; the report points at a WorkOS driver, priced per connection                 |
+| Filament                                    | The admin area already serves platform operations on the same Inertia stack ([[operations/ops-admin-area]]); a second UI framework would double the component layer to maintain |
+| SCIM                                        | Provisioning stays out. Brokered sign-in is a recipe below |
 
 Postgres row-level security was on this list and is now built as an optional,
 off-by-default second layer behind the query-level scopes
@@ -70,7 +86,7 @@ off-by-default second layer behind the query-level scopes
 
 See [[decisions/org-access]] and [[features/authentication]].
 
-## CI
+### CI
 
 | Skipped                          | Why                                                                            |
 | -------------------------------- | ------------------------------------------------------------------------------ |
@@ -82,16 +98,35 @@ See [[decisions/org-access]] and [[features/authentication]].
 
 See [[decisions/ci-quality]].
 
-## The resource spine
+### Agent and documentation
+
+| Skipped                                         | Why |
+| ----------------------------------------------- | --- |
+| A `setup` script in `bin`, Sail, a devcontainer | A third way to start the app would have to be kept in step with the other two. `composer setup` handles a fresh clone (`composer.json`) |
+| A Scout-indexed, searchable wiki                | Forces the search-driver decision the resource spine does not make, for a few dozen files that `rg` reads in milliseconds |
+| A language model anywhere in the pipeline       | `/document` runs on a developer's machine. In CI it means an API key in the build, a cost on every push and a gate that is not deterministic |
+
+See [[operations/documentation]].
+
+### The resource spine
 
 Cut back because the pattern pays off with several consumers reading one adapter.
-Still out: `actions()`/`actionSchemas()`, the `ApiExposable` REST surface, the
-resource loom, the AI presentation manifest and cheatsheet parity CI. Each reason
-is in `FEATURES.md`; the shape is [[architecture/six-method-spine]] and
-[[decisions/resource-spine]].
+The shape is [[architecture/six-method-spine]] and [[decisions/resource-spine]].
 
-The UX layer supplied the consumers the cut was waiting for, so four of the
-entries above are now shipped rather than skipped:
+| Skipped                                              | Why |
+| ---------------------------------------------------- | --- |
+| Scout and a search driver                            | Scout forces a driver decision a starter should not make; the shipped search is driver-free (`app/Support/ResourceQuery.php`) |
+| `visibleTo()` / `scopeFilter()` / `find()`           | Policies already answer what a member may see, and an adapter copy is a second place to get it wrong |
+| `actions()` / `actionSchemas()`                      | Writes an agent may propose are listed by hand in `app/Ai/ConfirmableActions.php` |
+| `ApiExposable` / `ApiWritable` contracts             | The REST surface shipped through `ResourceContract` and `WritableResource`, with `read:<key>` and `write:<key>` abilities (`app/Support/ApiAbilities.php`); a second pair of contracts, a wider ability catalog and writes for every resource stayed out |
+| Resource loom (spec generator, archetypes, codemods) | It assumes a tenant kit, a resource kit and a branding kit underneath |
+| AI presentation manifest and drafter                 | Only meaningful once the loom generator is in |
+| Cheatsheet parity CI                                 | Machinery for a package that is not here |
+| Motion layer (`useLoomMotion`, `<CountUp>`)          | The package version stayed out; `resources/js/lib/motion.ts` is the token module the components read |
+| Guard G6 (precognition on form routes)               | Shipped as a test rather than a convention guard, `tests/Feature/PrecognitionParityTest.php` |
+
+The UX layer supplied the consumers the cut was waiting for, so some of what was
+cut has since shipped in another form:
 
 | Was skipped                                   | What shipped instead                                                                                                                                                  |
 | --------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -107,14 +142,13 @@ in an adapter is two places to get it wrong_, held, so search and lists got a
 scope at the query level and a policy check on top, and no third copy of the
 rule in an adapter method.
 
-## The AI layer
+### The AI layer
 
-Shipped as a layer, not a product. `FEATURES.md` lists what was left out and
-this is the reasoning:
+Shipped as a layer, not a product. This is the reasoning for what was left out:
 
 | Skipped                                              | Why                                                                                                         |
 | ---------------------------------------------------- | ----------------------------------------------------------------------------------------------------------- |
-| A chat product                                       | Threads, history, sharing and moderation are a product; blocks, tools and confirm tokens are its foundation |
+| A full chat product                                  | The assistant ships saved per-member conversations (`app/Ai/Agents/Assistant.php`). Sharing, moderation and a team inbox are a product; blocks, tools and confirm tokens are its foundation |
 | Images, speech, transcription, provider file storage | Supported by the SDK, but each brings storage, moderation and a second provider account                     |
 | Reranking                                            | Pays off against a tuned corpus, and there is no corpus here to tune                                        |
 | Provider-hosted vector stores                        | pgvector keeps the corpus inside the tenancy boundary the rest of the kit enforces                          |
@@ -127,19 +161,19 @@ this is the reasoning:
 | Provider-hosted agents                               | Beta and not zero-data-retention eligible, so tenant data would leave the boundary |
 | A2A, ACP, AP2, x402, WebMCP                          | No current need; watch only |
 
-The last row is the one with teeth. Every other control in the layer assumes the
+The vector store row is the one with teeth. Every other control in the layer assumes the
 data never leaves a database this application scopes, see
 [[domains/ai-retrieval]] and [[architecture/fail-closed-scoping]]. A hosted store
 puts the corpus somewhere `BelongsToOrganization` cannot reach, so the boundary
 would have to be re-implemented against someone else's filter API.
 
-An earlier cut in the resource spine, `actions()` / `actionSchemas()`, listed
-above as _only useful to an AI assistant layer that is not here_, is now half
+An earlier cut in the resource spine, `actions()` / `actionSchemas()`, was only
+useful to an AI assistant layer. That layer shipped, so the cut is now half
 answered: `app/Ai/ConfirmableActions.php` is the registry of writes an agent may
 propose ([[domains/ai-confirm-tokens]]). It is explicit rather than derived from
 an adapter, because a write an agent can reach is worth listing by hand.
 
-## Developer tooling
+### Developer tooling
 
 Three language-level code graphs (graphify, code-review-graph and gitnexus) were
 rebuilt after every commit until 2026-10-29. They were dropped for lack of
@@ -155,7 +189,7 @@ loading skeleton. Promptfoo, Braintrust and a Node
 sidecar are not part of the kit: the Pest evals plugin and `laravel/ai` cover
 what they would add.
 
-## Database design
+### Database design
 
 Four things a schema review might expect are absent. `.ai/rules/database.md`
 states each one as a rule.
@@ -219,6 +253,30 @@ capital. A database migrated before the constraint existed has none until it
 is rebuilt. `select count(*) from users where email <> lower(email)` counts
 the rows there that still hold a capital, and on PostgreSQL and SQLite such a
 row stops matching a sign-in until it is lower-cased.
+
+## Recipes
+
+Not in the kit, but the wiki has a written path to add each one.
+
+| Recipe | Where | Why it is a recipe |
+| ------ | ----- | ------------------ |
+| On-demand TLS for custom domains | [[operations/custom-domains]], "Certificates" | The host resolver and the ask endpoint ship (`routes/web.php`); issuing certificates depends on the deploy target |
+| Brokered SSO driver              | [[domains/auth-drivers]], "Brokered SSO driver" ([[features/authentication]]) | SAML and OIDC bring heavy dependencies and per-provider debugging, and a broker is priced per connection |
+| Tax beyond Stripe Tax            | [[operations/ops-billing]], "Tax beyond Stripe Tax" | Exemptions, invoice wording and manual rates depend on where a product sells |
+| Backups                          | [[operations/hosting]], "Backups" | The tool and the retention depend on the host |
+
+## Optional layers
+
+Ships in the kit, and can be switched off or removed at install.
+
+| Layer              | Switch | Notes |
+| ------------------ | ------ | ----- |
+| AI layer           | `--no-ai` | Removed by `starter:install` (`config/install.php`) |
+| Billing            | `--no-billing` | Removed by `starter:install`; inert until `STRIPE_SECRET` is set (`config/billing.php`) |
+| Stripe Tax         | `BILLING_TAX_ENABLED` | Off by default ([[operations/ops-billing]]) |
+| Trials             | `trial_days` | Per plan in `config/billing.php` ([[domains/billing-plans]]) |
+| Row-level security | `DB_RLS` | Off by default ([[operations/ops-row-level-security]]) |
+| API docs           | `API_DOCS_ENABLED` | On by default (`config/api.php`) |
 
 ## Drafted, not shipped
 

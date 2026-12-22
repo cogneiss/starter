@@ -10,7 +10,7 @@ code_refs:
     - routes/web.php
     - config/organizations.php
     - config/session.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Custom domains
@@ -49,14 +49,61 @@ with an intended URL limited to verified hosts.
 
 ## Certificates
 
-The application does not issue certificates. With a proxy that issues them on
-demand (Caddy `on_demand_tls`, or the custom domain feature of Forge or Laravel
-Cloud), point its `ask` URL at
+The application does not issue certificates. What ships is the ask endpoint,
 `/.well-known/starter-domain-check?domain=<host>` on the main host
-(`DomainCheckController`, route `well-known.domain-check`, 60 requests a minute).
-It answers 200 for a verified custom host and 404 for everything else, so a
-certificate is requested only for hosts an organization has proven it controls.
-The answer reveals nothing DNS and the public TXT record do not already show.
+(`app/Http/Controllers/DomainCheckController.php`, route `well-known.domain-check`
+in `routes/web.php`). It answers 200 for a verified custom host and 404 for
+everything else, so a certificate is requested only for hosts an organization has
+proven it controls. The answer reveals nothing DNS and the public TXT record do
+not already show. The route is throttled to 60 requests a minute. A proxy asks
+from one address, so that limit covers all its asks together.
+
+The steps below are not run here.
+
+### Caddy
+
+1. Put Caddy in front of the application and point each organization's CNAME at it.
+2. Turn on on-demand TLS with the ask URL. Caddy appends `?domain=<host>`.
+
+```text
+{
+    on_demand_tls {
+        ask https://app.example.com/.well-known/starter-domain-check
+    }
+}
+
+https:// {
+    tls {
+        on_demand
+    }
+    reverse_proxy 127.0.0.1:8000
+}
+```
+
+3. Replace `app.example.com` with the host of `app.url`, and the upstream with
+   your application. The main host needs its own certificate, or the ask URL
+   itself cannot be reached over HTTPS.
+4. Set `TRUSTED_PROXIES` so the application sees the client's address
+   ([[operations/hosting]]).
+
+### Laravel Forge
+
+A Forge server is yours, so you can run Caddy or another proxy with on-demand
+certificates in front of the site. Whether Forge itself can call an ask URL is not
+documented here.
+
+### Laravel Cloud
+
+Not documented here: whether Cloud's custom domain feature can call an ask URL,
+or whether it needs each domain registered with Cloud first. Check before you
+promise organizations their own hostname there.
+
+### What to test
+
+- The ask URL answers 200 for a verified host and 404 for an unverified one.
+- A first HTTPS request to a verified host gets a certificate.
+- A host that was never verified gets none.
+- A host whose TXT record was removed answers 404 after `domains:recheck`.
 
 ## What is not tested
 

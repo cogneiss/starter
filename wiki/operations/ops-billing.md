@@ -52,6 +52,9 @@ code_refs:
     - app/Providers/AppServiceProvider.php
     - tests/Feature/Billing/TaxTest.php
     - config/billing.php
+    - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
+    - vendor/laravel/cashier/src/Invoice.php
+    - vendor/laravel/cashier/src/SubscriptionBuilder.php
 updated: 2026-12-23
 ---
 
@@ -153,6 +156,55 @@ Do these in the Stripe dashboard; the kit does none of them:
 Not checked, because no test reaches Stripe: what Stripe does with a price that has
 no `tax_behavior`, and whether tax applies to the proration invoices of a seat
 quantity change. Both need a run with a test-mode key.
+
+## Tax beyond Stripe Tax
+
+What ships is Stripe Tax at Checkout, behind `BILLING_TAX_ENABLED` (above). The
+rest is yours to add. None of these steps were run here.
+
+### Tax-exempt customers and reverse charge
+
+Stripe keeps an exemption status on the customer. Cashier reads it with
+`isTaxExempt()` and `reverseChargeApplies()` on the billable model and on an
+invoice (`vendor/laravel/cashier/src/Concerns/ManagesCustomer.php`,
+`vendor/laravel/cashier/src/Invoice.php`).
+
+1. Set the status from a platform-admin action, not from organization input:
+   `$organization->updateStripeCustomer(['tax_exempt' => 'exempt'])`, or
+   `'reverse'` for reverse charge. The organization must already be a Stripe
+   customer.
+2. Put the reverse-charge wording your jurisdiction requires on the invoice. Where
+   Stripe lets you set that wording is not documented here.
+
+### Manual tax rates
+
+1. Create the rates in the Stripe dashboard.
+2. Override `taxRates()` on `app/Models/Organization.php` to return their ids for
+   that organization. Cashier then sends them as
+   `subscription_data.default_tax_rates` on subscription Checkout
+   (`vendor/laravel/cashier/src/SubscriptionBuilder.php`). `priceTaxRates()` does
+   the same per price.
+3. The credit-pack Checkout does not read either method. Pass the rates on its line
+   item in `app/Billing/CashierBillingGateway.php`; the Stripe field for that is
+   not documented here.
+
+Keep `BILLING_TAX_ENABLED` off while you use manual rates. What Stripe does when a
+request carries both is not documented here.
+
+### Tax IDs in the application
+
+Checkout collects a tax ID when Stripe Tax is on, and the app shows none.
+`$organization->taxIds()` lists the ids Stripe holds, and `createTaxId()` and
+`deleteTaxId()` change them (`ManagesCustomer.php`). Put them on the billing page
+behind the `billing.manage` gate, and do not write them to logs or audit entries.
+
+### What to test
+
+- Extend `tests/Feature/Billing/TaxTest.php` with `tests/Support/FakeStripeHttpClient.php`:
+  an organization with a manual rate sends it, one without sends none.
+- Only a platform admin can change the exemption status.
+- A member without `billing.manage` cannot read tax IDs.
+- In Stripe test mode, check one invoice for each exemption status.
 
 ## Audit entries
 

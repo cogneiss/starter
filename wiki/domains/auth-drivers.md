@@ -7,7 +7,9 @@ code_refs:
     - app/Http/Controllers/SocialAuthController.php
     - app/Actions/EnabledSocialProviders.php
     - config/services.php
-updated: 2026-11-20
+    - app/Actions/LinkSocialAccount.php
+    - .ai/rules/database.md
+updated: 2026-12-23
 ---
 
 # The auth driver seam
@@ -16,8 +18,9 @@ Superseded by [[features/authentication]]. The `AuthDriver` interface, its
 resolver and both drivers were removed: only the password driver was ever
 registered, so the seam had no second user. `SessionController` and
 `SocialAuthController` now do the work directly, and
-`app/Actions/EnabledSocialProviders.php` holds the provider list. The text below
-is kept for the record of what existed and why.
+`app/Actions/EnabledSocialProviders.php` holds the provider list. The text under
+this heading is kept for the record of what existed and why. The one current
+section is "Brokered SSO driver" at the end.
 
 `app/Auth/Contracts/AuthDriver.php` is a three-method interface — `key()`,
 `redirect()`, `authenticate()` — and `app/Auth/AuthDriverResolver.php` hands out
@@ -56,3 +59,46 @@ implementations ([[domains/organization-resolvers]]). Sign-in and tenancy share 
 directory but not a mechanism.
 
 The user-facing flows built on these are in [[features/authentication]].
+
+## Brokered SSO driver
+
+Current, unlike the history above ([[features/authentication]]). Not run here.
+
+What ships: password, passkey and magic-link sign-in, and Google or GitHub through
+Socialite (`app/Actions/EnabledSocialProviders.php`,
+`app/Http/Controllers/SocialAuthController.php`). No SAML or OIDC flow ships, and
+no `AuthDriver` interface or resolver exists any more: you write the flow.
+
+A broker such as WorkOS speaks SAML and OIDC to each customer's identity provider
+and gives the application one redirect and callback protocol. The broker's package
+and its API are not documented here.
+
+Steps:
+
+1. Add the broker's package and put its keys in `config/services.php`, read from
+   the environment. Show the sign-in option only when the keys are set, as
+   `EnabledSocialProviders` does.
+2. Store which organization owns which broker connection. This is a schema change,
+   so design it first (`.ai/rules/database.md`).
+3. Add a redirect route and a callback route shaped like `SocialAuthController`.
+   If there is now more than one kind of driver, that is the point to bring an
+   `AuthDriver` interface back.
+4. On callback, keep the two-factor hand-off and regenerate the session, as
+   `SocialAuthController::update` does.
+
+Two traps, both from the `SocialAuthController` docblock. Both fail open:
+
+- Verify the assertion against the request host before trusting it. An assertion
+  minted for one host and replayed at another signs the attacker into a different
+  organization.
+- Default to deny. Never provision an account for an unknown identity unless the
+  organization has explicitly opted in. `app/Actions/LinkSocialAccount.php` refuses
+  any provider other than google and github. Do not just add the broker to that
+  list: it would then create accounts with no organization opt-in.
+
+What to test:
+
+- An assertion for another organization's connection or host is refused.
+- An unknown identity gets no account while the organization has not opted in.
+- A member with two-factor on is still challenged.
+- With no keys set, both routes answer 404.

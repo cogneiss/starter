@@ -1255,37 +1255,23 @@ the vulnerable version of X" without cloning the repo.
 
 ## Not included
 
-Deliberately absent, so you add what your product actually needs. Billing, a
-write API and a media library used to sit on this list and have shipped, each
-in a narrow form: Stripe billing through Cashier with a plan catalog, seat
-limits and AI credits (a grant per plan period plus Checkout credit packs), writes at `/api/v1` for organization invitations only (with idempotency
-keys), and a scanned media library whose first consumer is member avatars. The
-B2B work also moved custom domains with the host classifier, the self-serve
-role builder and email-domain join with access requests out of the skipped
-lists. The admin panel and the token-auth read API left earlier, with the
-platform layer.
+What the kit leaves out, in three lists: non-goals that will not ship, recipes the wiki tells you how to add, and layers that ship but can be switched off or removed.
 
-Two entries left this list with the UX layer. Localization shipped — server-side
-translation files, a supported-locale list and a key parity test. So did
-uploads, though not as a general file manager: an upload exists to feed a bulk
-import, is quarantined until a scanner returns clean, and expires if nobody
-promotes it. The media library that came later builds on that scan path.
+Billing, a write API and a media library left these lists and shipped, each in a narrow form: Stripe billing with seat limits and AI credits (a grant per plan period plus Checkout credit packs), writes at `/api/v1` for organization invitations only, and scanned uploads. Localization, custom domains, the role builder, email-domain join, the admin panel, the read API, generated API docs, trials and Stripe Tax shipped too.
 
-Filament is absent too. The admin area already covers platform operations on
-the same Inertia stack, and a second UI framework would double the component
-layer to maintain.
+#### Non-goals
 
-These were considered for the tenancy and access work and left out on purpose,
-so you can tell a decision from a gap:
+Decided against: these will not ship, for the reason given.
+
+Tenancy, access and the admin area:
 
 | Skipped                                            | Why                                                                                                                                     |
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
-| On-demand TLS for custom domains                   | The host resolver ships, certificate issuance does not. It depends entirely on the deploy target — Caddy, Laravel Cloud and Vercel all want something different. |
-| SAML / OIDC drivers                                | Heavy dependencies and per-provider debugging. Read the warning in the `SocialAuthController` docblock before writing one. |
 | Cross-organization invitations                     | Marketplace-shaped rather than universal. Email-domain join and access requests shipped; an invitation from outside the organization did not. |
 | Device fingerprinting                              | Privacy-hostile, and in practice it serves marketing attribution rather than authentication.                                            |
+| Filament                                           | The admin area already covers platform operations on the same Inertia stack. A second UI framework would double the component layer to maintain. |
 
-The same applies to the CI work — these were considered and left out:
+The CI work left these out:
 
 | Skipped                          | Why                                                                                                                       |
 | -------------------------------- | ------------------------------------------------------------------------------------------------------------------------- |
@@ -1311,20 +1297,42 @@ The AI layer left these out:
 | Reranking                                            | Useful once retrieval is tuned against a real corpus. There is no corpus here to tune against.                                                           |
 | Provider-hosted vector stores                        | pgvector in the application's own database keeps the corpus inside the tenancy boundary the rest of the kit enforces. A hosted store moves it outside.   |
 
-The resource spine was cut back for the same reason — the pattern pays off with
-several consumers reading one adapter, and this kit has none yet:
+The resource spine was cut back because the pattern pays off with several consumers reading one adapter, and this kit has none yet:
 
 | Skipped                                              | Why                                                                                                                                                                                                                                                                            |
 | ---------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
 | Scout and a search driver                            | Scout forces a driver decision (Meilisearch, Typesense, database) a starter should not make for you. The `search` endpoint the UX layer shipped uses Postgres full-text prefix matching, a substring `like` on other drivers, and is still driver-free, so the decision is deferred rather than made.                                     |
 | `visibleTo()` / `scopeFilter()` / `find()`           | These exist to make search results safe. Policies already answer that question, and duplicating the rule in an adapter is two places to get it wrong. The list kit scopes at the query level and lets the policy answer the rest, so there is still no third copy of the rule. |
 | `actions()` / `actionSchemas()`                      | Only useful to an AI assistant layer, and the AI layer answered it explicitly instead: `app/Ai/ConfirmableActions.php` lists the writes an agent may propose, by hand.                                                                                                         |
-| `ApiExposable` / `ApiWritable` contracts                | The REST surface itself shipped: reads for every registered resource and writes for invitations, through `ResourceContract` and `WritableResource` with `read` and `write:<key>` token abilities. What stayed out is a second pair of contracts, a wider ability catalog and writes for every resource; add a `WritableResource` per model that needs one. |
+| `ApiExposable` / `ApiWritable` contracts                | The REST surface itself shipped: reads for every registered resource and writes for invitations, through `ResourceContract` and `WritableResource` with `read:<key>` and `write:<key>` token abilities. What stayed out is a second pair of contracts, a wider ability catalog and writes for every resource; add a `WritableResource` per model that needs one. |
 | Resource loom (spec generator, archetypes, codemods) | A real package, but it assumes a tenant kit, a resource kit and a branding kit underneath. Adopting it means inheriting four packages.                                                                                                                                         |
 | AI presentation manifest and drafter                 | Only meaningful once the loom generator is in.                                                                                                                                                                                                                                 |
 | Cheatsheet parity CI                                 | Machinery for a package that is not here.                                                                                                                                                                                                                                      |
 | Motion layer (`useLoomMotion`, `<CountUp>`)          | The package version stayed out. What shipped is `resources/js/lib/motion.ts`, a token module the components read, returning zero under `prefers-reduced-motion`.                                                                                                               |
 | Guard G6 (precognition on form routes)               | Shipped as a test rather than a convention guard: `tests/Feature/PrecognitionParityTest.php` walks the router instead of the filesystem.                                                                                                                                       |
 
-`todo/specs/` holds a draft spec for a theming system — a design note, not
-shipped code.
+`todo/specs/` holds a draft spec for a theming system. It is a design note, not shipped code.
+
+#### Recipes
+
+Not in the kit, but the wiki has a written path to add each one.
+
+| Recipe | Wiki section | What ships today, and what the recipe adds |
+| ------ | ------------ | ------------------------------------------ |
+| On-demand TLS for custom domains | wiki/operations/custom-domains.md#certificates | The host resolver and the ask endpoint ship (`GET /.well-known/starter-domain-check` in `routes/web.php`). Issuing certificates is the deploy target's job; the recipe adds a Caddy setup and notes for Forge and Laravel Cloud. |
+| Brokered SSO driver | wiki/domains/auth-drivers.md#brokered-sso-driver | Password, passkey, magic link and Google or GitHub sign-in ship. No SAML or OIDC flow and no driver interface ship; the recipe adds a sign-in flow through a broker such as WorkOS. |
+| Tax beyond Stripe Tax | wiki/operations/ops-billing.md#tax-beyond-stripe-tax | Stripe Tax at Checkout ships behind a switch. The recipe covers tax-exempt customers, reverse-charge wording, manual tax rates and showing tax IDs in the app. |
+| Backups | wiki/operations/hosting.md#backups | The kit ships no backup job. The recipe lists what to back up and how to drill a restore. |
+
+#### Optional layers
+
+Ships in the kit. You can switch each one off or remove it at install.
+
+| Layer | Switch | What it does |
+| ----- | ------ | ------------ |
+| AI layer | `--no-ai` | `php artisan starter:install --no-ai` removes the layer, AI credits included. |
+| Billing | `--no-billing` | `php artisan starter:install --no-billing` removes Stripe billing, AI credit packs included. Billing stays off until `STRIPE_SECRET` is set. |
+| Stripe Tax | `BILLING_TAX_ENABLED` | Off by default. `true` turns on tax calculation and tax ID collection at Checkout. Part of Billing. |
+| Trials | `trial_days` | A plan key in `config/billing.php`; Pro reads `BILLING_PRO_TRIAL_DAYS`. Blank means no trial. Part of Billing. |
+| Row-level security | `DB_RLS` | Off by default. On PostgreSQL the policies exist either way. With the switch on, you connect the app as a role that does not own the tables; `app:doctor` checks it. |
+| API docs | `API_DOCS_ENABLED` | On by default: served at `/docs/api` to signed-in users. `false` answers 404. |

@@ -18,6 +18,14 @@ code_refs:
     - database/migrations/2026_08_25_090000_create_ai_documents_table.php
     - app/Support/Health/HealthReport.php
     - .work/reports/Laravel Inertia starter rebuild 2026.md
+    - config/filesystems.php
+    - config/organizations.php
+    - config/media-library.php
+    - config/uploads.php
+    - app/Jobs/BuildGdprExport.php
+    - app/Actions/UpdateOrganizationLogo.php
+    - app/Models/WebhookEndpoint.php
+    - app/Models/AiConfirmToken.php
 updated: 2026-12-23
 ---
 
@@ -119,9 +127,54 @@ needs these pieces:
 - Health: a container health check against `/health`. Not covered: base
   image choice, build stages, volumes, secrets.
 
+## Backups
+
+The kit ships no backup job and no backup package. The steps here are not run here.
+
+### What to back up
+
+- **The PostgreSQL database** (`config/database.php`). It holds the application
+  data, and the default queue (`config/queue.php`).
+- **`storage/app/private`**, the `local` disk (`config/filesystems.php`). Organization
+  exports go there (`config/organizations.php`, `export_disk`), as do personal data
+  exports (`app/Jobs/BuildGdprExport.php`). `organizations:prune-exports` runs
+  daily (`routes/console.php`).
+- **`storage/app/public`**, the `public` disk: organization logos
+  (`app/Actions/UpdateOrganizationLogo.php`), and media while `MEDIA_DISK` is unset
+  (`config/media-library.php`).
+- **The S3 bucket**, if you moved `MEDIA_DISK` or `FILESYSTEM_DISK` to `s3`.
+- **`APP_KEY`**, stored apart from the data. Encrypted columns such as webhook
+  secrets (`app/Models/WebhookEndpoint.php`) and confirm token payloads
+  (`app/Models/AiConfirmToken.php`) cannot be read without it.
+
+`storage/app/temp-uploads` holds unscanned or unpromoted uploads that
+`uploads:prune` removes (`config/uploads.php`, `routes/console.php`). Skip it
+unless you need an unfinished import to survive a restore.
+
+### Steps
+
+1. Schedule a `pg_dump` in custom format, or turn on your host's point-in-time
+   recovery.
+2. Copy the storage directories or enable bucket versioning, on the same schedule.
+3. Keep the copies off the application host, encrypted, with a set retention.
+4. Alert when a backup is missing or empty.
+
+With `DB_RLS` on, dump as the table owner (`config/database.php`, `pgsql_owner`),
+because the policies apply to the application role.
+
+### Restore drill
+
+1. Restore the dump into an empty database that has pgvector, and the files into a
+   clean checkout with the saved `APP_KEY`.
+2. Run `php artisan app:doctor` and open `/health`.
+3. Sign in, open an organization logo, and download an existing export.
+4. Record how long it took and how old the newest row was.
+
 ## Not covered anywhere
-TLS, backups, scaling, zero-downtime deploys and the deploy command order.
-`composer.json` has a `setup` script for a local checkout only.
+Scaling, zero-downtime deploys and the deploy command order. TLS for the main host
+is the host's job; certificates for custom domains are in
+[[operations/custom-domains]]. `composer.json` has a `setup` script for a local
+checkout only.
 
 ## Added for the platform features
 
