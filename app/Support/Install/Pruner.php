@@ -12,15 +12,23 @@ use RuntimeException;
  * cuts its ranges out of the files that mention it and drops its env keys.
  * Every path and every range marker is checked before anything is touched, so
  * a manifest that drifted from the source fails loudly instead of half-pruning.
+ * Layers may overlap: a path an earlier layer removed is skipped by a later one.
  *
  * @phpstan-type Layer array{delete: list<string>, edit: array<string, list<array{0: string, 1?: string}>>, env: list<string>, composer: list<string>}
  */
-final readonly class Pruner
+final class Pruner
 {
+    /**
+     * Paths the layers applied so far have deleted.
+     *
+     * @var list<string>
+     */
+    private array $removed = [];
+
     /**
      * @param  array<mixed>  $layers  The `install.layers` manifest; each layer is shape-checked on use.
      */
-    public function __construct(private string $root, private array $layers) {}
+    public function __construct(private readonly string $root, private readonly array $layers) {}
 
     /**
      * The steps a layer would take, in order. Throws when the manifest no
@@ -30,7 +38,7 @@ final readonly class Pruner
      */
     public function plan(string $layer): array
     {
-        $definition = $this->layer($layer);
+        $definition = $this->pending($layer);
         $steps = [];
 
         foreach ($definition['delete'] as $path) {
@@ -71,7 +79,7 @@ final readonly class Pruner
     {
         $this->plan($layer);
 
-        $definition = $this->layer($layer);
+        $definition = $this->pending($layer);
 
         foreach ($definition['edit'] as $file => $ranges) {
             File::put($this->path($file), $this->cutAll(File::get($this->path($file)), $ranges, $file));
@@ -81,6 +89,8 @@ final readonly class Pruner
             File::isDirectory($this->path($path))
                 ? File::deleteDirectory($this->path($path))
                 : File::delete($this->path($path));
+
+            $this->removed[] = $path;
         }
 
         $this->dropEnv($definition['env']);
@@ -102,6 +112,26 @@ final readonly class Pruner
                 File::get($this->path($file)),
             ) ?? '');
         }
+    }
+
+    /**
+     * A layer's steps, without the paths and files an earlier layer deleted.
+     *
+     * @return Layer
+     */
+    private function pending(string $layer): array
+    {
+        $definition = $this->layer($layer);
+
+        $definition['delete'] = array_values(array_filter($definition['delete'], fn (string $path): bool => ! $this->wasRemoved($path)));
+        $definition['edit'] = array_filter($definition['edit'], fn (string $file): bool => ! $this->wasRemoved($file), ARRAY_FILTER_USE_KEY);
+
+        return $definition;
+    }
+
+    private function wasRemoved(string $path): bool
+    {
+        return array_any($this->removed, static fn (string $removed): bool => $path === $removed || str_starts_with($path, $removed.'/'));
     }
 
     /**

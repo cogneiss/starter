@@ -1,20 +1,17 @@
 import { Head } from '@inertiajs/react';
 import { MetricBlock } from '@/components/ai/blocks/MetricBlock';
+import type { MetricBlockData } from '@/components/ai/blocks/MetricBlock';
 import { TableBlock } from '@/components/ai/blocks/TableBlock';
+import type { TableBlockData } from '@/components/ai/blocks/TableBlock';
 import Heading from '@/components/heading';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { apiUsage } from '@/routes/organization';
 import type { ApiUsage, ApiUsageRow, BreadcrumbItem } from '@/types';
-import type { AiBlock } from '@/types/ai-blocks';
 
 type Props = {
     usage: ApiUsage;
 };
-
-type MetricBlockData = Extract<AiBlock, { type: 'metric' }>;
-
-type TableBlockData = Extract<AiBlock, { type: 'table' }>;
 
 const breadcrumbs: BreadcrumbItem[] = [
     {

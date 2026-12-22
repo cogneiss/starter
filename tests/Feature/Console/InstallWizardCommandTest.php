@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Process;
 
@@ -16,6 +17,7 @@ function freshInstall(): string
     File::ensureDirectoryExists($root.'/app/Layer');
     File::put($root.'/app/Layer/One.php', 'one');
     File::put($root.'/self.txt', 'self');
+    File::put($root.'/billing.txt', 'billing');
     File::put($root.'/.starter-fresh', '');
     File::put($root.'/.env.example', "ORGANIZATIONS_RESOLVER=session\n");
 
@@ -23,6 +25,7 @@ function freshInstall(): string
         'marker' => '.starter-fresh',
         'layers' => [
             'ai' => ['delete' => ['app/Layer'], 'composer' => ['laravel/ai']],
+            'billing' => ['delete' => ['billing.txt'], 'composer' => ['laravel/cashier']],
             'self' => ['delete' => ['self.txt']],
         ],
     ]]);
@@ -95,10 +98,54 @@ it('asks about the layers when it is interactive', function (): void {
     $this->artisan('starter:install', ['--skip-composer' => true])
         ->expectsChoice('How do organizations resolve?', 'subdomain', ['session', 'subdomain', 'single'])
         ->expectsConfirmation('Keep the AI layer?', 'no')
+        ->expectsConfirmation('Keep billing (Stripe)?', 'yes')
         ->assertSuccessful();
 
     expect(is_dir($root.'/app/Layer'))->toBeFalse()
         ->and(File::get($root.'/.env.example'))->toContain('ORGANIZATIONS_RESOLVER=subdomain');
+
+    File::deleteDirectory($root);
+});
+
+it('layers apply in the order ai, billing, self', function (): void {
+    $root = freshInstall();
+
+    $this->withoutMockingConsoleOutput();
+    // Options given backwards: the order is the command's, not the caller's.
+    Artisan::call('starter:install', ['--no-billing' => true, '--no-ai' => true, '--skip-composer' => true, '--no-interaction' => true]);
+    $output = Artisan::output();
+
+    $positions = array_map(fn (string $path): int|false => mb_strpos($output, "delete {$path}"), ['app/Layer', 'billing.txt', 'self.txt']);
+    $sorted = $positions;
+    sort($sorted);
+
+    expect($positions)->not->toContain(false)->toBe($sorted)
+        ->and(is_dir($root.'/app/Layer'))->toBeFalse()
+        ->and(is_file($root.'/billing.txt'))->toBeFalse();
+
+    File::deleteDirectory($root);
+});
+
+it('a non-interactive install keeps billing', function (): void {
+    $root = freshInstall();
+    Process::fake();
+
+    $this->artisan('starter:install', ['--no-ai' => true, '--no-interaction' => true])->assertSuccessful();
+
+    expect(is_file($root.'/billing.txt'))->toBeTrue();
+    Process::assertNotRan(fn ($process): bool => in_array('laravel/cashier', $process->command, true));
+
+    File::deleteDirectory($root);
+});
+
+it('no-billing removes the cashier package', function (): void {
+    $root = freshInstall();
+    Process::fake();
+
+    $this->artisan('starter:install', ['--no-billing' => true, '--no-interaction' => true])->assertSuccessful();
+
+    expect(is_file($root.'/billing.txt'))->toBeFalse()->and(is_dir($root.'/app/Layer'))->toBeTrue();
+    Process::assertRan(fn ($process): bool => $process->command === ['composer', 'remove', 'laravel/cashier', '--no-interaction']);
 
     File::deleteDirectory($root);
 });

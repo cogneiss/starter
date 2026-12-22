@@ -88,6 +88,32 @@ it('refuses a manifest that no longer matches the source', function (array $laye
     'range not a string' => [['edit' => ['routes.php' => [[1]]]], 'Malformed'],
 ]);
 
+it('a path an earlier layer removed is skipped', function (): void {
+    $root = installFixture();
+    $pruner = new Pruner($root, [
+        'first' => ['delete' => ['app/Layer', 'gone.txt']],
+        'second' => ['delete' => ['app/Layer/One.php', 'gone.txt'], 'edit' => ['app/Layer/One.php' => [['one']]]],
+    ]);
+
+    $pruner->apply('first');
+    $pruner->apply('second');
+
+    expect(file_exists($root.'/app/Layer'))->toBeFalse()->and($pruner->plan('second'))->toBe([]);
+
+    File::deleteDirectory($root);
+});
+
+it('a missing path no layer removed still fails', function (): void {
+    $root = installFixture();
+    $pruner = new Pruner($root, ['first' => ['delete' => ['gone.txt']], 'second' => ['delete' => ['gone.txt', 'app/Lay', 'nope']]]);
+
+    $pruner->apply('first');
+
+    expect(fn () => $pruner->apply('second'))->toThrow(RuntimeException::class, 'does not exist: app/Lay');
+
+    File::deleteDirectory($root);
+});
+
 it('refuses an unknown layer', function (): void {
     expect(fn (): array => new Pruner('/nowhere', [])->plan('ghost'))->toThrow(RuntimeException::class, 'Unknown layer');
 });

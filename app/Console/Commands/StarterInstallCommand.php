@@ -21,7 +21,7 @@ use function Laravel\Prompts\select;
  * deletes its own files when it is done. Defaults keep everything.
  */
 #[Description('Prune the layers this project does not use (run once, on a fresh install)')]
-#[Signature('starter:install {--no-ai : Remove the AI layer} {--tenancy= : Organization resolver: session, subdomain or single} {--dry-run : List the steps without taking them} {--force : Run without the fresh-install marker} {--skip-composer : Leave composer.json packages alone}')]
+#[Signature('starter:install {--no-ai : Remove the AI layer} {--no-billing : Remove the Stripe billing layer} {--tenancy= : Organization resolver: session, subdomain or single} {--dry-run : List the steps without taking them} {--force : Run without the fresh-install marker} {--skip-composer : Leave composer.json packages alone}')]
 final class StarterInstallCommand extends Command
 {
     private const array RESOLVERS = ['session', 'subdomain', 'single'];
@@ -46,10 +46,13 @@ final class StarterInstallCommand extends Command
 
         $removeAi = $this->option('no-ai') || ($this->input->isInteractive() && ! confirm('Keep the AI layer?', true));
 
-        $pruner = new Pruner(base_path(), config()->array('install.layers'));
-        $layers = array_filter(['ai' => $removeAi, 'self' => true]);
+        $removeBilling = $this->option('no-billing') || ($this->input->isInteractive() && ! confirm('Keep billing (Stripe)?', true));
 
-        foreach (array_keys($layers) as $layer) {
+        $pruner = new Pruner(base_path(), config()->array('install.layers'));
+        // Always in this order: a later layer's cuts are written to fit what an earlier one left.
+        $layers = array_keys(array_filter(['ai' => $removeAi, 'billing' => $removeBilling, 'self' => true]));
+
+        foreach ($layers as $layer) {
             foreach ($pruner->plan($layer) as $step) {
                 $this->line(($this->option('dry-run') ? '[dry-run] ' : '').$step);
             }
@@ -61,14 +64,17 @@ final class StarterInstallCommand extends Command
 
         $pruner->setEnv('ORGANIZATIONS_RESOLVER', $tenancy);
 
-        foreach (array_keys($layers) as $layer) {
+        $packages = [];
+
+        foreach ($layers as $layer) {
             $pruner->apply($layer);
+            $packages = [...$packages, ...$pruner->composerPackages($layer)];
         }
 
         File::delete($marker);
 
-        if ($removeAi && ! $this->option('skip-composer')) {
-            Process::path(base_path())->forever()->run(['composer', 'remove', ...$pruner->composerPackages('ai'), '--no-interaction'])->throw();
+        if ($packages !== [] && ! $this->option('skip-composer')) {
+            Process::path(base_path())->forever()->run(['composer', 'remove', ...$packages, '--no-interaction'])->throw();
         }
 
         $this->components->info('Done. Run: composer setup');

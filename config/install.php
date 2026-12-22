@@ -10,7 +10,13 @@ use App\Providers\AiServiceProvider;
  * the ranges to cut: `[start, end]` removes everything from the start text
  * through the end text, `[text]` removes just that text. Each start must match
  * exactly once, so a manifest that drifted from the source fails the run, and
- * `InstallManifestTest` fails the build first.
+ * `InstallWizardManifestTest` fails the build first.
+ *
+ * `symbols` are the strings that mean a file depends on the layer:
+ * `InstallManifestCompletenessTest` fails when a file names one and the layer
+ * neither deletes nor edits it. Layers apply in the order `ai`, `billing`,
+ * `self`, so where both cut the same file, the `billing` range must still match
+ * what `ai` left: it starts and ends on text `ai` does not touch.
  *
  * Organizations are not here: every scoped model belongs to one, so tenancy is
  * a resolver setting (`--tenancy`), not a deletion.
@@ -20,6 +26,7 @@ return [
 
     'layers' => [
         'ai' => [
+            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack'],
             'delete' => [
                 'app/Ai',
                 'app/Mcp',
@@ -141,9 +148,45 @@ return [
                 'resources/js/components/ai/blocks/AiBlocks.tsx',
                 'resources/js/components/ai/blocks/ConfirmBlock.tsx',
                 'resources/js/components/ai/blocks/FormBlock.tsx',
+                'app/Actions/GrantPlanCredits.php',
+                'app/Actions/GrantTrialCredits.php',
+                'app/Actions/StartCreditPackCheckout.php',
+                'app/Billing/CreditPack.php',
+                'app/Billing/CreditPackCatalog.php',
+                'app/Data/BillingCreditPackData.php',
+                'app/Http/Controllers/OrganizationBillingCreditPackController.php',
+                'app/Http/Requests/StartCreditPackCheckoutRequest.php',
+                'tests/Feature/Billing/CreditPackTest.php',
+                'tests/Feature/Billing/PlanCreditGrantTest.php',
+                'app/Console/Commands/AiReindexCommand.php',
+                'app/Exceptions/AiPlatformDisabledException.php',
+                'app/Http/Controllers/Admin/AdminAiCreditController.php',
+                'app/Http/Requests/GrantAiCreditRequest.php',
+                'app/Jobs/RemoveAiDocuments.php',
+                'app/Listeners/GrantStarterCredit.php',
+                'app/Resources/SyncKnowledgeIndex.php',
+                'resources/js/components/ai/blocks/ListBlock.tsx',
+                'resources/js/components/ai/blocks/MarkdownBlock.tsx',
+                'resources/js/components/ai/blocks/TextBlock.tsx',
+                'resources/js/lib/ai-blocks.ts',
+                'resources/js/pages/admin/ai-credit.tsx',
+                'resources/js/types/ai-blocks.ts',
+                'tests/Browser/AdminAiCreditPickerTest.php',
+                'tests/Feature/Controllers/AdminAiCreditTest.php',
+                'tests/Unit/Conventions/InjectionConventionTest.php',
+                'tests/Unit/Conventions/ToolAuthorizationConventionTest.php',
+                'tests/Fixtures/Resources/Filters',
+                'tests/Feature/Resources/CsvExportColumnsTest.php',
+                'tests/Feature/Resources/CsvExportFiltersTest.php',
+                'tests/Feature/Resources/CsvExportScopeTest.php',
+                'tests/Feature/Resources/FacetCountTest.php',
+                'tests/Feature/Resources/FacetScopeTest.php',
+                'tests/Feature/Resources/FacetTest.php',
+                'tests/Feature/Resources/MalformedFilterTest.php',
+                'tests/Feature/Resources/UrlRoundTripTest.php',
             ],
             'composer' => ['laravel/ai', 'pestphp/pest-plugin-evals'],
-            'env' => ['FEATURE_AI_BRIEFING_ENABLED', 'AI_DEFAULT_PROVIDER', 'AI_MODEL_CHEAP', 'AI_MODEL_SMART', 'AI_MODEL_CHEAP_FAILOVER', 'AI_MODEL_SMART_FAILOVER', 'AI_FAKE', 'AI_QUOTA_USER_HOUR', 'AI_QUOTA_ORG_DAY', 'AI_BUDGET_ORG_MONTH', 'AI_MCP_REMOTE', 'AI_EGRESS_ALLOWLIST', 'AI_DENIED_TOPICS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY'],
+            'env' => ['FEATURE_AI_BRIEFING_ENABLED', 'AI_DEFAULT_PROVIDER', 'AI_MODEL_CHEAP', 'AI_MODEL_SMART', 'AI_MODEL_CHEAP_FAILOVER', 'AI_MODEL_SMART_FAILOVER', 'AI_FAKE', 'AI_QUOTA_USER_HOUR', 'AI_QUOTA_ORG_DAY', 'AI_BUDGET_ORG_MONTH', 'AI_MCP_REMOTE', 'AI_EGRESS_ALLOWLIST', 'AI_DENIED_TOPICS', 'ANTHROPIC_API_KEY', 'OPENAI_API_KEY', 'GEMINI_API_KEY', 'AI_MODEL_STANDARD', 'AI_MODEL_STANDARD_FAILOVER', 'AI_STARTER_CREDIT_MICROS', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY'],
             'edit' => [
                 'bootstrap/providers.php' => [
                     ['    '.AiServiceProvider::class."::class,\n"],
@@ -160,6 +203,10 @@ return [
                     ["\n    // Assistant...", "        ->name('assistant.show');\n"],
                     ["\n    // AI, throttled per user", "                ->name('assistant.store');\n        });\n    });\n"],
                     ["\n    // Block gallery...", "    ]))->name('block-gallery');\n"],
+                    ["use App\\Http\\Controllers\\Admin\\AdminAiCreditController;\n"],
+                    ["use App\\Http\\Controllers\\OrganizationBillingCreditPackController;\n"],
+                    ["        Route::post('settings/billing/credit-packs'", "->name('organization-billing.credit-pack');\n"],
+                    ["\n    // AI credit...", "->name('admin.ai-credits.store');\n"],
                 ],
                 'app/Actions/DeleteUser.php' => [
                     ["use App\\Models\\AiMemory;\n"],
@@ -178,6 +225,8 @@ return [
                     ["        AiConfirmToken::class,\n"],
                     ["        AiCreditLedgerEntry::class,\n"],
                     ["        AiDocument::class,\n"],
+                    ["use App\\Models\\AiCreditReservation;\n"],
+                    ["        AiCreditReservation::class,\n"],
                 ],
                 'config/conventions.php' => [
                     ["use App\\Models\\AiAuditLog;\n"],
@@ -207,6 +256,7 @@ return [
                     ["use Laravel\\Ai\\Enums\\Lab;\n"],
                     ["            \$this->retrieval(),\n", "            \$this->aiPricing(),\n"],
                     ["    /**\n     * Whether retrieval (RAG)", "            'disables' => 'those runs bill at the pricing_fallback ceiling, so spend is overstated',\n        ];\n    }\n\n"],
+                    ["use App\\Support\\AiPricing;\n"],
                 ],
                 'tests/Pest.php' => [
                     ["use App\\Support\\AiAvailability;\n"],
@@ -215,6 +265,7 @@ return [
                     ["use Pest\\Evals\\Drivers\\LaravelAiJudge;\n"],
                     ["/**\n * Nothing under `Feature/Ai`", "    ->in('Evals');\n\n"],
                     ["/**\n * A committed eval fixture", "evalFixture(\$name)['cases']);\n}\n\n"],
+                    ["use Illuminate\\Foundation\\Testing\\RefreshDatabase;\n"],
                 ],
                 'phpunit.xml' => [
                     ["        <testsuite name=\"Evals\">\n", "        </testsuite>\n"],
@@ -231,6 +282,8 @@ return [
                 'tests/Feature/ZeroKeyBootTest.php' => [
                     ["use App\\Enums\\KnownFeatures;\n"],
                     ['    // The assistant ships behind a flag', "->value, true);\n\n"],
+                    ["'/admin/ai-credits/create', "],
+                    ["    \$this->actingAs(\$admin)->get('/admin/ai-credits/create')->assertOk();\n"],
                 ],
                 'resources/js/types/global.d.ts' => [
                     ["            aiAssist: boolean;\n"],
@@ -249,10 +302,146 @@ return [
                     ["import { AiDraftButton } from '@/components/ai/ai-draft-button';\n"],
                     ["                    <AiDraftButton\n", "                    />\n"],
                 ],
+                'app/Http/Controllers/StripeWebhookController.php' => [
+                    ["use App\\Actions\\GrantAiCredits;\n"],
+                    ["use App\\Actions\\GrantPlanCredits;\n"],
+                    ["use App\\Actions\\GrantTrialCredits;\n"],
+                    ["use App\\Billing\\CreditPackCatalog;\n"],
+                    ["    /**\n     * Cashier stores the subscription first", "return \$response;\n    }\n\n"],
+                    ["    /**\n     * Cashier's handling runs first", "return \$response;\n    }\n\n"],
+                    ["    /**\n     * @param  array<string, mixed>  \$payload\n     */\n    protected function handleCheckoutSessionCompleted", "return \$this->successMethod();\n    }\n\n"],
+                    ["    /**\n     * A delayed payment method", "return \$this->successMethod();\n    }\n\n"],
+                    ["    /**\n     * Grant a paid pack's credit.", "\$sessionId);\n        }\n    }\n\n"],
+                ],
+                'app/Http/Controllers/OrganizationBillingController.php' => [
+                    ["use App\\Billing\\CreditPack;\n"],
+                    ["use App\\Billing\\CreditPackCatalog;\n"],
+                    ["use App\\Data\\BillingCreditPackData;\n"],
+                    ["            'creditPacks' => collect(", "                ->all(),\n"],
+                ],
+                'app/Data/BillingSummaryData.php' => [
+                    ["use App\\Models\\AiCreditLedgerEntry;\n"],
+                    ["        public int \$creditBalanceMicros,\n"],
+                    ["            creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),\n"],
+                ],
+                'app/Providers/AppServiceProvider.php' => [
+                    ["use App\\Resources\\SyncKnowledgeIndex;\n"],
+                    ["        Event::subscribe(SyncKnowledgeIndex::class);\n\n"],
+                ],
+                'config/billing.php' => [
+                    [" `ai_credit_micros` is the AI\n    | credit granted per paid billing period, by interval."],
+                    [" The optional\n    | `ai_credit_micros.trial`", 'prorated to the trial length.'],
+                    ["            'ai_credit_micros' => ['monthly' => 0, 'yearly' => 0],\n"],
+                    ["                'ai-assist-enabled' => true,\n"],
+                    ["                'ai-briefing-enabled' => true,\n"],
+                    ["            'ai_credit_micros' => [\n", "            ],\n"],
+                    ["    /*\n    |--------------------------------------------------------------------------\n    | Credit Packs", "env('STRIPE_PRICE_AI_PACK_LARGE'),\n        ],\n    ],\n\n"],
+                ],
+                'config/gdpr.php' => [
+                    ["        'agent_conversations',\n"],
+                    ["        'ai_audit_logs',\n"],
+                    ["        'ai_confirm_tokens',\n"],
+                    ["        'ai_credit_reservations',\n"],
+                    ["        'ai_memories',\n"],
+                ],
+                '.env.example' => [
+                    ["STRIPE_PRICE_AI_PACK_SMALL=\nSTRIPE_PRICE_AI_PACK_LARGE=\n"],
+                    ['# AI credit in micros granted per paid Pro period', "# BILLING_PRO_AI_CREDIT_MICROS_YEARLY=\n"],
+                ],
+                'database/seeders/DemoSeeder.php' => [
+                    ["use App\\Actions\\GrantAiCredits;\n"],
+                    ["        private readonly GrantAiCredits \$credits,\n"],
+                    ["            \$this->credits->handle(\$organization, 5_000_000, 'Demo credit');\n\n"],
+                ],
+                'resources/js/pages/organization-billing/show.tsx' => [
+                    ["    creditPack,\n"],
+                    ["    BillingCreditPack,\n"],
+                    ['const money = (micros: number) =>', "\n    );\n}\n\n"],
+                    ["    creditPacks,\n"],
+                    ["    creditPacks: BillingCreditPack[];\n"],
+                    ["\n                    <CreditsCard\n", '                    />'],
+                ],
+                'resources/js/pages/admin/index.tsx' => [
+                    ["import { create as grantCredit } from '@/routes/admin/ai-credits';\n"],
+                    ["\n                {page === 'organizations' && (\n                    <Button render={<Link href={grantCredit()} />}>", "                )}\n"],
+                ],
+                'resources/js/types/generated.d.ts' => [
+                    ["export type BillingCreditPack = {\n", "creditMicros: number,\n};\n"],
+                    ["creditBalanceMicros: number,\n"],
+                ],
+                'lang/en/ui.php' => [
+                    ["        'credits' => [\n            'title' => 'AI credit',", "\n        ],\n"],
+                ],
+                'lang/nl/ui.php' => [
+                    ["        'credits' => [\n            'title' => 'AI-tegoed',", "\n        ],\n"],
+                ],
+                'tests/Feature/ApiResourceTest.php' => [
+                    ["use App\\Models\\AiConfirmToken;\n"],
+                    ["        'ai-confirm-tokens' => AiConfirmToken::factory()", "        ])->id,\n"],
+                ],
+                'tests/Unit/Actions/SearchResourcesTest.php' => [
+                    ["use App\\Models\\AiConfirmToken;\n"],
+                    ['// A confirmation is addressed to one person.', "->toBe(['Invite Marguerite to the organization.']);\n});\n\n"],
+                    ["it('lets an owner find every confirmation", "->toBe(['Invite Marguerite to the organization.']);\n});\n\n"],
+                    ["use Illuminate\\Support\\Facades\\Auth;\n"],
+                ],
+                'tests/Feature/AuditBridgeTest.php' => [
+                    ["use App\\Models\\AiAuditLog;\n"],
+                    ["\n        ->and(Schema::hasColumns('ai_audit_logs', ['organization_id', 'user_id', 'agent']))->toBeTrue()"],
+                    ["\nit('audits an AI audit row", "->toBe('created');\n});\n"],
+                    ["use App\\Support\\OrganizationContext;\n"],
+                ],
+                'tests/Feature/DemoSeederTest.php' => [
+                    ["use App\\Models\\AiCreditLedgerEntry;\n"],
+                    ["        ->and(AiCreditLedgerEntry::withoutOrganizationScope()->count())->toBe(3)\n"],
+                ],
+                'tests/Feature/Billing/TrialTest.php' => [
+                    ["use App\\Models\\AiCreditLedgerEntry;\n"],
+                    ["        'billing.plans.pro.ai_credit_micros' => ['monthly' => 20_000_000, 'yearly' => 240_000_000],\n"],
+                    ["/**\n * @return list<array{int, string|null}>", "->assertOk();\n}\n\n"],
+                    ["it('a zero subtotal invoice grants no period credits'", "trialSubscription('price_unknown'))->assertOk();\n\n    expect(trialLedgerRows())->toBe([]);\n});\n\n"],
+                    ["it('an organization gets one trial grant across subscriptions'", "[[9_333_333, 'sub_1']]);\n});\n\n"],
+                    ["it('a plan switch with a zero subtotal still grants'", "[[240_000_000, 'in_switch']]);\n});\n\n"],
+                ],
+                'tests/Feature/Billing/TaxTest.php' => [
+                    ["        'billing.credit_packs.small.stripe_price' => 'price_pack_s',\n"],
+                    ["/**\n * @return array<string, mixed>\n */\nfunction taxPackCheckoutBody", "['pack' => 'small']);\n}\n\n"],
+                    ["it('credit pack checkout carries no tax fields by default'", "->not->toHaveKey('customer_update');\n});\n\n"],
+                    ["it('credit pack checkout carries the tax fields when tax is enabled'", "->toBe('auto');\n});\n\n"],
+                ],
+                'tests/Feature/Billing/PlanFeatureResolutionTest.php' => [
+                    ["use App\\Models\\FeatureOverride;\n"],
+                    ["\n        ->and(KnownFeatures::AiAssistEnabled->enabledFor(\$this->organization))->toBeFalse()"],
+                    ["\n        ->and(KnownFeatures::AiAssistEnabled->enabledFor(\$this->organization))->toBeTrue()"],
+                    ["it('lets a live override beat the plan'", "->toBeFalse();\n});\n\n"],
+                ],
+                'tests/Unit/ArchTest.php' => [
+                    ["use App\\Actions\\ConsumeConfirmToken;\n"],
+                    ["use App\\Actions\\CreateOrganizationInvitation;\n"],
+                    ["use App\\Ai\\Contracts\\OrganizationScoped;\n"],
+                    ["use App\\Ai\\Tools\\ProposeAction;\n"],
+                    ["use App\\Mcp\\Tools\\ProposeChange;\n"],
+                    ["use Illuminate\\Support\\Facades\\DB;\n"],
+                    ["use Illuminate\\Support\\Facades\\Http;\n"],
+                    ["use Illuminate\\Support\\Facades\\Mail;\n"],
+                    ["use Illuminate\\Support\\Facades\\Notification;\n"],
+                    ["use Illuminate\\Support\\Facades\\Process;\n"],
+                    ["use Laravel\\Ai\\Contracts\\HasMiddleware;\n"],
+                    ['// Tools read; they never write.', "CreateOrganizationInvitation::class,\n    ]);\n\n"],
+                ],
+                'tests/Unit/Support/FriendlyErrorRegistryTest.php' => [
+                    ["use App\\Exceptions\\AiQuotaExceededException;\n"],
+                    ["use App\\Exceptions\\BlockedEgressException;\n"],
+                    ["/**\n * The mapping is a registry", "    ]);\n});\n\n"],
+                ],
+                'tests/Unit/Support/PermissionCatalogTest.php' => [
+                    ["'ai.view', "],
+                ],
             ],
         ],
 
         'billing' => [
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -289,9 +478,18 @@ return [
                 'tests/Feature/Billing',
                 'tests/Feature/Console/SyncSeatsCommandTest.php',
                 'tests/Support/FakeBillingGateway.php',
+                'app/Actions/GrantPlanCredits.php',
+                'app/Actions/StartCreditPackCheckout.php',
+                'app/Data/BillingCreditPackData.php',
+                'app/Http/Controllers/OrganizationBillingCreditPackController.php',
+                'app/Http/Requests/StartCreditPackCheckoutRequest.php',
+                'app/Policies/SubscriptionPolicy.php',
+                'tests/Support/FakeStripeHttpClient.php',
+                'tests/Support/StripePayloads.php',
+                'tests/Unit/Billing',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY'],
             'edit' => [
                 'tests/Pest.php' => [
                     ["use Laravel\\Cashier\\Cashier;\n"],
@@ -305,6 +503,8 @@ return [
                     [" * @property string|null \$stripe_id\n"],
                     ["    use Billable;\n"],
                     ["    /**\n     * The address Stripe sends receipts to", "        return \$this->name;\n    }\n\n"],
+                    ["use App\\Billing\\CashierBillingGateway;\n"],
+                    ["use Stripe\\Subscription as StripeSubscription;\n"],
                 ],
                 'app/Providers/AppServiceProvider.php' => [
                     ["use App\\Billing\\BillingGateway;\n"],
@@ -347,9 +547,7 @@ return [
                     ["            billing: BillingStandingShared;\n"],
                 ],
                 'routes/web.php' => [
-                    ["use App\\Http\\Controllers\\OrganizationBillingCheckoutController;\n"],
-                    ["use App\\Http\\Controllers\\OrganizationBillingController;\n"],
-                    ["use App\\Http\\Controllers\\OrganizationBillingPortalController;\n"],
+                    ["use App\\Http\\Controllers\\OrganizationBillingCheckoutController;\n", "use App\\Http\\Controllers\\OrganizationBillingPortalController;\n"],
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
                     ['        // Billing... the page, then one hop', "->name('organization-billing.portal');\n\n"],
                     ["// Stripe's events. Outside auth", "    ->name('billing.webhook');\n\n"],
@@ -366,6 +564,8 @@ return [
                     ["use App\\Billing\\BillingGateway;\n"],
                     ["use App\\Support\\OrganizationContext;\n"],
                     ["\n                    // Before the cascade", "cancelNow(\$organization));\n                    }\n"],
+                    ['BillingGateway $gateway'],
+                    [', $gateway'],
                 ],
                 'app/Enums/KnownFeatures.php' => [
                     ["use App\\Billing\\CurrentPlan;\n"],
@@ -376,6 +576,52 @@ return [
                     ["use App\\Models\\Subscription;\n"],
                     ["use App\\Models\\SubscriptionItem;\n"],
                     ['        Subscription::class =>', "through its subscription.',\n"],
+                ],
+                'app/Data/OrganizationData.php' => [
+                    ["use App\\Billing\\CurrentPlan;\n"],
+                    ["        public bool \$billing_enabled,\n"],
+                    ["            billing_enabled: resolve(CurrentPlan::class)->billable(\$organization),\n"],
+                ],
+                'app/Support/AiQuota.php' => [
+                    ["use App\\Billing\\CurrentPlan;\n"],
+                    ["        if (! is_bool(\$enforced)) {\n", "        }\n\n"],
+                ],
+                '.env.example' => [
+                    ['# Stripe billing (Cashier).', "BILLING_TAX_ENABLED=false\n"],
+                ],
+                'resources/js/layouts/settings/layout.tsx' => [
+                    ["import { show as showBilling } from '@/routes/organization-billing';\n"],
+                    [', usePage'],
+                    ["    {\n        title: 'Billing',\n        href: showBilling(),\n        icon: null,\n    },\n"],
+                    ['    // Billing is hidden while', "        hiddenUrls.push(toUrl(showBilling()));\n    }\n\n"],
+                ],
+                'resources/js/types/generated.d.ts' => [
+                    ["export type BillingPlan = {\n", "trialEndsAt: string | null,\n};\n"],
+                    ["billing_enabled: boolean,\n"],
+                ],
+                'lang/en/ui.php' => [
+                    ["    'billing_standing' => [\n", "\n    ],\n\n"],
+                    ["\n    'billing' => [\n", "\n    ],\n"],
+                ],
+                'lang/nl/ui.php' => [
+                    ["    'billing_standing' => [\n", "\n    ],\n\n"],
+                    ["\n    'billing' => [\n", "\n    ],\n"],
+                ],
+                'tests/Feature/Ai/AiQuotaTest.php' => [
+                    ["it('follows billing when the balance setting is left unset'", "'billable organization' => [false, true],\n]);\n"],
+                ],
+                'tests/Feature/AuditLogTest.php' => [
+                    ["use App\\Models\\Subscription;\n"],
+                    [', Subscription::class'],
+                ],
+                'tests/Unit/ArchTest.php' => [
+                    ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
+                    ["use App\\Models\\Subscription;\n"],
+                    [', Subscription::class, StripeWebhookController::class'],
+                    ['->ignoring(StripeWebhookController::class)'],
+                ],
+                'tests/Unit/Data/UserDataTest.php' => [
+                    ["        'billing_enabled' => false,\n"],
                 ],
             ],
         ],
@@ -388,6 +634,12 @@ return [
                 'tests/Feature/Console/InstallWizardPruneTest.php',
                 'tests/Unit/Support/InstallWizardPrunerTest.php',
                 'tests/Unit/Support/InstallWizardManifestTest.php',
+                'tests/Unit/Support/InstallManifestCompletenessTest.php',
+                'tests/Feature/FeaturesPathsTest.php',
+                'tests/Feature/FeaturesCoverageTest.php',
+                'tests/Feature/FeaturesPageTest.php',
+                'tests/Feature/AgentDocPathsTest.php',
+                'tests/Feature/Docs',
             ],
             'edit' => [
                 'composer.json' => [

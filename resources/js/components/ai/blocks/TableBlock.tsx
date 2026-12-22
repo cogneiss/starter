@@ -1,12 +1,12 @@
-import type { AiBlock } from '@/types/ai-blocks';
+export type TableBlockData = {
+    type: 'table';
+    columns: string[];
+    rows: string[][];
+};
 
 const head = 'border-b px-2 py-1 font-medium';
 
-export function TableBlock({
-    block,
-}: {
-    block: Extract<AiBlock, { type: 'table' }>;
-}) {
+export function TableBlock({ block }: { block: TableBlockData }) {
     return (
         <table className="w-full text-left text-sm" data-test="ai-table-block">
             <thead>

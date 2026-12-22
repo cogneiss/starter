@@ -71,9 +71,13 @@ final class AiQuota
      */
     private function enforcesBalance(Organization $organization): bool
     {
-        $configured = config('ai.credits.enforce_balance');
+        $enforced = config('ai.credits.enforce_balance');
 
-        return is_bool($configured) ? $configured : resolve(CurrentPlan::class)->billable($organization);
+        if (! is_bool($enforced)) {
+            $enforced = resolve(CurrentPlan::class)->billable($organization);
+        }
+
+        return $enforced === true;
     }
 
     /**

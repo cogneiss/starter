@@ -156,8 +156,8 @@ it never looked at; check that branch out and push from there.
 
 A fresh `composer create-project` ends by running `php artisan starter:install`
 (the `post-create-project-cmd` script in `composer.json`). It asks which
-organization resolver to use and whether to keep the AI layer, prunes what was
-declined, and then deletes itself.
+organization resolver to use and whether to keep the AI and billing layers,
+prunes what was declined, and then deletes itself.
 
 `.githooks/post-merge`, and `.githooks/post-checkout` on a branch switch, run
 `composer install` or `bun install` when `composer.lock` or `bun.lock` changed,

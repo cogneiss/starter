@@ -221,6 +221,13 @@ it('looks nothing up for a customer id that is not a string', function (): void 
     expect($lookup->invoke($controller, null))->toBeNull();
 });
 
+it('signed invoice and checkout session webhooks are accepted', function (): void {
+    customerOrganization();
+
+    postStripeEvent(StripePayloads::event('invoice.payment_succeeded', StripePayloads::invoice('cus_one')))->assertOk();
+    postStripeEvent(StripePayloads::event('checkout.session.completed', StripePayloads::checkoutSession('cus_one')))->assertOk();
+});
+
 it('audits a failed invoice payment through the webhook', function (): void {
     $organization = customerOrganization();
 

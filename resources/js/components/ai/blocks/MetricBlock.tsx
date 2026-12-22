@@ -1,17 +1,18 @@
-import type { AiBlock } from '@/types/ai-blocks';
-import type { AiMetricTrend } from '@/types/generated';
+export type MetricBlockData = {
+    type: 'metric';
+    label: string;
+    value: string;
+    delta: string | null;
+    trend: 'up' | 'down' | 'flat' | null;
+};
 
-const TREND_LABELS: Record<AiMetricTrend, string> = {
+const TREND_LABELS: Record<NonNullable<MetricBlockData['trend']>, string> = {
     up: 'Up',
     down: 'Down',
     flat: 'Flat',
 };
 
-export function MetricBlock({
-    block,
-}: {
-    block: Extract<AiBlock, { type: 'metric' }>;
-}) {
+export function MetricBlock({ block }: { block: MetricBlockData }) {
     return (
         <div className="flex flex-col gap-1" data-test="ai-metric-block">
             <span className="text-xs text-muted-foreground">{block.label}</span>

@@ -20,7 +20,9 @@ code_refs:
     - app/Support/WikiPage.php
     - routes/console.php
     - app/Support/Install/Pruner.php
-updated: 2026-12-21
+    - app/Support/Install/ManifestCompleteness.php
+    - config/install.php
+updated: 2026-12-23
 ---
 
 # Console commands
@@ -121,15 +123,25 @@ unless the marker file named by `install.marker` in `config/install.php` exists,
 or `--force` is passed. `--dry-run` prints the steps and changes nothing.
 `--tenancy` takes `session`, `subdomain` or `single` and is written to
 `ORGANIZATIONS_RESOLVER`; non-interactive runs default to `session`. The `ai`
-layer runs only with `--no-ai` or when the prompt to keep it is declined, and the
-`self` layer always runs.
+layer runs only with `--no-ai` or when the prompt to keep it is declined, the
+`billing` layer only with `--no-billing` or when "Keep billing (Stripe)?" is
+declined, and the `self` layer always runs. They apply in that order: `ai`,
+`billing`, `self`. Where two layers cut the same file, the `billing` range starts
+and ends on text the `ai` layer leaves alone.
+
+The `self` layer also deletes the kit's own docs tests (`tests/Feature/Docs`,
+the FEATURES tests and `AgentDocPathsTest`), because a pruned project's docs
+still name files it no longer has. Each prunable layer lists `symbols`, and
+`tests/Unit/Support/InstallManifestCompletenessTest.php` fails when a file names
+one and the layer neither deletes nor edits it, using
+`app/Support/Install/ManifestCompleteness.php`.
 
 `App\Support\Install\Pruner` does the work for one layer of that manifest:
 delete paths, cut text ranges out of files, drop env keys from `.env.example` and
 `.env`. `plan()` checks every path exists and every range start matches exactly
-once and its end is found, throwing otherwise. `apply()` calls `plan()` first, so
-a manifest that drifted from the source stops the run before anything is
-touched. Composer packages are only listed by the Pruner; the command runs
+once and its end is found, throwing otherwise. A path an earlier layer of the same
+run deleted is skipped. `apply()` calls `plan()` first, so a manifest that drifted
+from the source stops the run before that layer touches anything. Composer packages are only listed by the Pruner; the command runs
 `composer remove` itself unless `--skip-composer` is passed.
 
 ## ai:install and ai:usage

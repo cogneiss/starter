@@ -132,14 +132,18 @@ const sidebarNavItems: NavItem[] = [
 
 export default function SettingsLayout({ children }: PropsWithChildren) {
     const { isCurrentOrParentUrl } = useCurrentUrl();
-    const { organization } = usePage().props;
+    const hiddenUrls: string[] = [];
 
     // Billing is hidden while it is switched off or the organization is
     // personal; the server answers 404 for both anyway.
+    const { organization } = usePage().props;
+
+    if (organization?.billing_enabled !== true) {
+        hiddenUrls.push(toUrl(showBilling()));
+    }
+
     const navItems = sidebarNavItems.filter(
-        (item) =>
-            toUrl(item.href) !== toUrl(showBilling()) ||
-            organization?.billing_enabled === true,
+        (item) => !hiddenUrls.includes(toUrl(item.href)),
     );
 
     // When server-side rendering, we only render the layout on the client...
