@@ -53,6 +53,9 @@ final class BillingSummaryData extends Data
 
         $onGracePeriod = $subscription?->onGracePeriod() ?? false;
 
+        // A canceled row can still carry a future trial end.
+        $onTrial = $subscription?->stripe_status !== 'canceled' && ($subscription?->onTrial() ?? false);
+
         return new self(
             plan: $plan->key,
             planName: $plan->name,
@@ -68,8 +71,8 @@ final class BillingSummaryData extends Data
             subscribed: $subscription?->valid() ?? false,
             hasOpenSubscription: $organization->hasOpenSubscription(),
             creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),
-            onTrial: $subscription?->onTrial() ?? false,
-            trialEndsAt: $subscription?->onTrial() ? $subscription->trial_ends_at?->toIso8601String() : null,
+            onTrial: $onTrial,
+            trialEndsAt: $onTrial ? $subscription->trial_ends_at?->toIso8601String() : null,
         );
     }
 }

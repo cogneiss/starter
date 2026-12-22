@@ -28,12 +28,13 @@ final readonly class OrganizationBillingController
     public function show(OrganizationContext $context, TrialEligibility $trials): Response
     {
         $organization = $this->billable($context);
+        $plans = collect(resolve(PlanCatalog::class)->all())->filter(fn (Plan $plan): bool => $plan->purchasable());
+        $eligible = $trials->forPlans($organization, $plans->all());
 
         return Inertia::render('organization-billing/show', [
             'summary' => BillingSummaryData::fromOrganization($organization),
-            'plans' => collect(resolve(PlanCatalog::class)->all())
-                ->filter(fn (Plan $plan): bool => $plan->purchasable())
-                ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan, $trials->for($organization, $plan)))
+            'plans' => $plans
+                ->map(fn (Plan $plan): BillingPlanData => BillingPlanData::fromPlan($plan, $eligible[$plan->key]))
                 ->values()
                 ->all(),
             'creditPacks' => collect(resolve(CreditPackCatalog::class)->all())

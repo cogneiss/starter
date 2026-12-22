@@ -95,11 +95,13 @@ changes nothing and counts as handled, which lets the audit listener see it.
 In the Stripe dashboard the webhook endpoint needs these events, all handled in
 `app/Http/Controllers/StripeWebhookController.php`: `customer.subscription.created`,
 `customer.subscription.updated`, `customer.subscription.deleted`,
-`customer.subscription.trial_will_end` (mails every holder of a protected role
-`app/Notifications/TrialEndingNotification.php`, once per subscription, deduped
-for 7 days under the organization's cache key; a created event that is
-`trialing` also grants trial AI credit, `app/Actions/GrantTrialCredits.php`,
-see [[domains/billing-plans]]),
+`customer.subscription.trial_will_end` (queues
+`app/Notifications/TrialEndingNotification.php` to every holder of a protected role
+who has an active membership and is not deactivated, or to the earliest such
+member when there is no such holder; once per subscription and trial end, claimed
+for 7 days under the organization's cache key; a trial set to cancel gets no mail;
+a created event that is `trialing` also grants trial AI credit, once per
+organization, `app/Actions/GrantTrialCredits.php`, see [[domains/billing-plans]]),
 `customer.updated`, `customer.deleted`, `invoice.payment_succeeded` (also grants the
 plan's AI credit via `app/Actions/GrantPlanCredits.php`, for a create, a cycle, or an
 update invoice with a positive non-proration line such as a monthly-to-yearly switch;

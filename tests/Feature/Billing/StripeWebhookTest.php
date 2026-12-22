@@ -93,6 +93,15 @@ it('updates and then cancels the subscription', function (): void {
     expect($updated->refresh()->ended())->toBeTrue();
 });
 
+it('an incomplete expired subscription update returns 200', function (): void {
+    $organization = customerOrganization();
+
+    postStripeEvent(StripePayloads::event('customer.subscription.created', StripePayloads::subscription('cus_one', status: 'incomplete')))->assertOk();
+    postStripeEvent(StripePayloads::event('customer.subscription.updated', StripePayloads::subscription('cus_one', status: 'incomplete_expired')))->assertOk();
+
+    expect(subscriptionsOf($organization))->toBe(0);
+});
+
 it('ignores a replayed event id', function (): void {
     $organization = customerOrganization();
     $created = StripePayloads::event('customer.subscription.created', StripePayloads::subscription('cus_one'), 'evt_replay');

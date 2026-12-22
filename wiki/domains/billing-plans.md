@@ -50,7 +50,8 @@ default (`config/billing.php`).
 applies to it, the plan has trial days and it has no `subscriptions` row of any
 status. So an organization that once paid without a trial never gets one. It is
 asked when the Checkout session is created, so two sessions opened before either
-completes both carry the trial. `app/Billing/CashierBillingGateway.php` sets
+completes both carry the trial. They do not carry a second credit grant (below).
+`app/Billing/CashierBillingGateway.php` sets
 `missing_payment_method` to `cancel`, never `pause`, which Cashier would count
 as active. A trialing subscription is valid, so plan, features, seats and API
 tier are the paid plan's, and the standing is good.
@@ -58,12 +59,23 @@ tier are the paid plan's, and the standing is good.
 The first invoice of a trial has a subtotal of 0 and
 `app/Actions/GrantPlanCredits.php` grants nothing for it; `amount_paid` is not
 read, so a fully discounted invoice still grants. A plan priced at zero grants
-nothing for the same reason. `app/Actions/GrantTrialCredits.php` grants on a
+nothing for the same reason. The rule covers `subscription_create` and
+`subscription_cycle` only; a plan switch whose proration credit cancels the
+charge still grants. `app/Actions/GrantTrialCredits.php` grants on a
 `trialing` `customer.subscription.created`: `ai_credit_micros.trial` when set,
 else the monthly amount times `trial_days` / 30, rounded down, for both
-intervals. The subscription id is the ledger reference. Not checked against
+intervals. The subscription id is the ledger reference. A `canceled`
+subscription never supplies the plan, even with a trial end in the future
+(`app/Billing/CurrentPlan.php`). Not checked against
 Stripe test mode: the zero subtotal and the billing reason of the first paid
 invoice after a trial. `tests/Feature/Billing/TrialTest.php` covers the paths.
+
+An organization gets one trial grant, ever
+(`app/Actions/GrantTrialCredits.php`). The grant survives cancellation and
+can be spent on the free plan. A user who creates several organizations and
+starts a trial in each therefore collects the grant each time, and a card at
+Checkout is the only friction. The knobs are `ai_credit_micros.trial` (set it
+low) and keeping trials off (`BILLING_PRO_TRIAL_DAYS` blank, the default).
 
 ## The free default plan
 
@@ -82,7 +94,8 @@ the `subscriptions` table.
 
 `app/Billing/CurrentPlan.php` takes the newest subscription that is valid
 (Cashier: active, trialing or in its cancellation grace period) or `past_due`,
-and maps its `stripe_price` to a plan. An unknown price maps to the default
+and maps its `stripe_price` to a plan. A `canceled` row is skipped, whatever its
+trial end. An unknown price maps to the default
 plan and logs a warning with the price id only. The plan key is cached for 60
 seconds under `$organization->cacheKey('plan')`; the webhook listener forgets it
 by that name.

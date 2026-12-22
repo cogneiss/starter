@@ -8,11 +8,15 @@ use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
 use App\Actions\GrantTrialCredits;
 use App\Billing\CreditPackCatalog;
+use App\Enums\MembershipStatus;
 use App\Models\Organization;
+use App\Models\User;
 use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
@@ -73,7 +77,7 @@ final class StripeWebhookController extends WebhookController
 
     /**
      * Cashier stores the subscription first; a trialing one then gets its trial
-     * AI credit, once per subscription id.
+     * AI credit, once per organization.
      *
      * @param  array<mixed>  $payload
      */
@@ -93,7 +97,19 @@ final class StripeWebhookController extends WebhookController
     }
 
     /**
-     * Tell the owners the trial is about to end, once per subscription.
+     * Cashier returns nothing after deleting an `incomplete_expired`
+     * subscription, which is still a handled event.
+     *
+     * @param  array<mixed>  $payload
+     */
+    protected function handleCustomerSubscriptionUpdated(array $payload): Response
+    {
+        return parent::handleCustomerSubscriptionUpdated($payload) ?? $this->successMethod();
+    }
+
+    /**
+     * Tell the owners the trial is about to end, once per subscription and trial
+     * end. A trial already set to cancel charges nothing, so it gets no notice.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -102,20 +118,29 @@ final class StripeWebhookController extends WebhookController
         $customer = data_get($payload, 'data.object.customer');
         $subscriptionId = data_get($payload, 'data.object.id');
         $trialEnd = data_get($payload, 'data.object.trial_end');
+        $cancels = data_get($payload, 'data.object.cancel_at_period_end') === true || data_get($payload, 'data.object.cancel_at') !== null;
         $organization = is_string($customer) ? $this->findOrganization($customer) : null;
 
-        if (! $organization instanceof Organization || ! is_string($subscriptionId) || ! is_int($trialEnd)
-            || Cache::has($organization->cacheKey("trial-ending:{$subscriptionId}"))) {
+        if ($cancels || ! $organization instanceof Organization || ! is_string($subscriptionId) || ! is_int($trialEnd)) {
             return $this->successMethod();
         }
 
-        Notification::send(
-            $organization->owners()->get(),
-            new TrialEndingNotification($organization->name, CarbonImmutable::createFromTimestamp($trialEnd)),
-        );
+        $recipients = $this->trialNoticeRecipients($organization);
+        $key = $organization->cacheKey("trial-ending:{$subscriptionId}:{$trialEnd}");
 
-        // Written after the send: a failed send is retried by Stripe.
-        Cache::put($organization->cacheKey("trial-ending:{$subscriptionId}"), true, now()->addDays(self::TRIAL_NOTICE_DAYS));
+        // Claimed before the send, so an overlapping delivery sends nothing.
+        if ($recipients->isEmpty() || ! Cache::add($key, true, now()->addDays(self::TRIAL_NOTICE_DAYS))) {
+            return $this->successMethod();
+        }
+
+        try {
+            Notification::send($recipients, new TrialEndingNotification($organization->name, CarbonImmutable::createFromTimestamp($trialEnd)));
+        } catch (Throwable $throwable) {
+            // Release the claim so that Stripe's retry sends the notice.
+            Cache::forget($key);
+
+            throw $throwable;
+        }
 
         return $this->successMethod();
     }
@@ -178,6 +203,23 @@ final class StripeWebhookController extends WebhookController
     protected function getUserByStripeId($stripeId): ?Organization
     {
         return is_string($stripeId) ? $this->findOrganization($stripeId) : null;
+    }
+
+    /**
+     * The owners who are active here and not deactivated; with none, the
+     * earliest such member, as Organization::stripeEmail() falls back.
+     *
+     * @return Collection<int, User>
+     */
+    private function trialNoticeRecipients(Organization $organization): Collection
+    {
+        $active = fn (): BelongsToMany => $organization->users()
+            ->wherePivot('status', MembershipStatus::Active->value)
+            ->where('users.is_active', true);
+
+        $owners = $active()->whereIn('users.id', $organization->owners()->select('users.id'))->get();
+
+        return $owners->isNotEmpty() ? $owners : $active()->oldest('organization_memberships.created_at')->limit(1)->get();
     }
 
     /**

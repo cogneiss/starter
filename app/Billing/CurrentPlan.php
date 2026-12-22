@@ -50,7 +50,10 @@ final readonly class CurrentPlan
         $subscription = $this->context->runAs(
             $organization,
             fn (): ?Subscription => Subscription::query()->latest()->get()
-                ->first(fn (Subscription $subscription): bool => $subscription->valid() || $subscription->stripe_status === 'past_due'),
+                // Cashier's valid() accepts a future trial end whatever the
+                // status, so a canceled row is ruled out first.
+                ->first(fn (Subscription $subscription): bool => $subscription->stripe_status !== 'canceled'
+                    && ($subscription->valid() || $subscription->stripe_status === 'past_due')),
         );
 
         $price = $subscription?->stripe_price;

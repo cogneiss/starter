@@ -601,9 +601,10 @@ a free trial, card up front, for an organization that has never had a
 subscription (`app/Billing/TrialEligibility.php`). A trial that loses its
 payment method is cancelled. During it the organization has the paid plan, and
 `app/Actions/GrantTrialCredits.php` grants `ai_credit_micros.trial`, or the
-monthly AI credit prorated to the trial length, once per subscription; the
+monthly AI credit prorated to the trial length, once per organization; the
 zero-subtotal first invoice grants nothing. `customer.subscription.trial_will_end`
-mails the owners (`app/Notifications/TrialEndingNotification.php`). The billing
+queues a mail to the active owners (`app/Notifications/TrialEndingNotification.php`),
+unless the trial is set to cancel. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
 
 **AI credit in billing** — a paid plan grants AI credit each billing period: on

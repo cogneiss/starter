@@ -18,6 +18,8 @@ paths:
     - "app/Actions/GrantPlanCredits.php"
     - "app/Billing/CreditPack*.php"
     - "app/Http/Requests/StartCreditPackCheckoutRequest.php"
+    - "app/Actions/GrantTrialCredits.php"
+    - "app/Notifications/TrialEndingNotification.php"
 ---
 
 # Billing

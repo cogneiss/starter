@@ -7,14 +7,20 @@ use App\Billing\CurrentPlan;
 use App\Billing\PlanCatalog;
 use App\Billing\TrialEligibility;
 use App\Enums\BillingStanding;
+use App\Enums\MembershipStatus;
 use App\Models\Activity;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
 use App\Models\Subscription;
 use App\Models\User;
 use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
+use Illuminate\Notifications\SendQueuedNotifications;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Queue;
 use Illuminate\Testing\TestResponse;
 use Inertia\Testing\AssertableInertia;
 use Tests\Support\FakeStripeHttpClient;
@@ -343,4 +349,174 @@ it('trial strings exist in every locale', function (): void {
         ->all();
 
     expect($trial('en'))->not->toBeEmpty()->toBe($trial('nl'));
+});
+
+it('an organization gets one trial grant across subscriptions', function (): void {
+    foreach (['sub_1', 'sub_2', 'sub_3'] as $id) {
+        postTrialWebhook('customer.subscription.created', StripePayloads::subscription('cus_trial', $id, 'price_pro_m', status: 'trialing'))->assertOk();
+    }
+
+    expect(trialLedgerRows())->toBe([[9_333_333, 'sub_1']]);
+});
+
+it('overlapping trial ending events notify once', function (): void {
+    $subscription = trialSubscription();
+    $sends = 0;
+
+    Notification::shouldReceive('send')->andReturnUsing(function () use (&$sends, $subscription): void {
+        // The second delivery arrives while the first is still sending.
+        if (++$sends === 1) {
+            postTrialWebhook('customer.subscription.trial_will_end', $subscription)->assertOk();
+        }
+    });
+
+    postTrialWebhook('customer.subscription.trial_will_end', $subscription)->assertOk();
+
+    expect($sends)->toBe(1);
+});
+
+it('a failed trial ending notice is sent on the retry', function (): void {
+    $sends = 0;
+
+    Notification::shouldReceive('send')->andReturnUsing(function () use (&$sends): void {
+        throw_if(++$sends === 1, RuntimeException::class, 'queue down');
+    });
+
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription())->assertServerError();
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription())->assertOk();
+
+    expect($sends)->toBe(2);
+});
+
+it('an extended trial is announced again', function (): void {
+    Notification::fake();
+
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription())->assertOk();
+    postTrialWebhook('customer.subscription.trial_will_end', [...trialSubscription(), 'trial_end' => now()->addDays(20)->getTimestamp()])->assertOk();
+
+    Notification::assertSentToTimes($this->owner, TrialEndingNotification::class, 2);
+});
+
+it('the trial ending notification is queued', function (): void {
+    Queue::fake();
+
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription())->assertOk();
+
+    // A worker gets the serialized job and has no organization bound.
+    $job = unserialize(serialize(Queue::pushed(SendQueuedNotifications::class)->sole()));
+
+    expect($job->notification)->toBeInstanceOf(TrialEndingNotification::class)
+        ->and($job->notification->toMail($this->owner)->subject)->toContain($this->organization->name);
+});
+
+it('suspended and inactive owners are not notified', function (): void {
+    Notification::fake();
+    $suspended = User::factory()->forOrganization($this->organization)->create();
+    $inactive = User::factory()->forOrganization($this->organization)->create(['is_active' => false]);
+    OrganizationContext::run($this->organization, fn (): int => OrganizationMembership::query()
+        ->where('user_id', $suspended->id)
+        ->update(['status' => MembershipStatus::Suspended]));
+
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription())->assertOk();
+
+    Notification::assertSentToTimes($this->owner, TrialEndingNotification::class, 1);
+    Notification::assertNotSentTo([$suspended, $inactive], TrialEndingNotification::class);
+});
+
+it('an organization without an owner notifies its earliest active member', function (): void {
+    Notification::fake();
+    $organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_ownerless']);
+    [$inactive, $earliest, $later] = collect([false, true, true])
+        ->map(fn (bool $active): User => User::factory()->forOrganization($organization, 'Member')->create(['is_active' => $active]))
+        ->all();
+
+    foreach ([[$inactive, 3], [$earliest, 2], [$later, 1]] as [$user, $daysAgo]) {
+        DB::table('organization_memberships')->where('user_id', $user->id)->update(['created_at' => now()->subDays($daysAgo)]);
+    }
+
+    postTrialWebhook('customer.subscription.trial_will_end', trialSubscription(customer: 'cus_ownerless'))->assertOk();
+
+    Notification::assertSentTo($earliest, TrialEndingNotification::class);
+    Notification::assertNotSentTo([$inactive, $later], TrialEndingNotification::class);
+});
+
+it('a trial ending event with nobody to notify leaves the notice unclaimed', function (): void {
+    Notification::fake();
+    $this->owner->forceFill(['is_active' => false])->save();
+    $subscription = trialSubscription();
+
+    postTrialWebhook('customer.subscription.trial_will_end', $subscription)->assertOk();
+
+    Notification::assertNothingSent();
+    expect(Cache::has($this->organization->cacheKey("trial-ending:sub_trial:{$subscription['trial_end']}")))->toBeFalse();
+});
+
+it('a trial set to cancel sends no trial ending notice', function (array $cancellation): void {
+    Notification::fake();
+
+    postTrialWebhook('customer.subscription.trial_will_end', [...trialSubscription(), ...$cancellation])->assertOk();
+
+    Notification::assertNothingSent();
+    expect(Activity::withoutOrganizationScope()->where('event', 'billing_event')->count())->toBe(1);
+})->with([
+    'at period end' => [['cancel_at_period_end' => true]],
+    'at a date' => [['cancel_at' => 1_900_000_000]],
+]);
+
+it('a canceled subscription with a future trial end gives the default plan', function (): void {
+    Subscription::factory()->canceled()->withPrice('price_pro_m')->create([
+        'organization_id' => $this->organization->id,
+        'trial_ends_at' => now()->addDays(10),
+    ]);
+
+    expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('free');
+
+    $this->actingAs($this->owner)
+        ->get(route('organization-billing.show'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('summary.onTrial', false)
+            ->where('summary.trialEndsAt', null));
+});
+
+it('a subscription on its grace period keeps the paid plan', function (): void {
+    Subscription::factory()->withPrice('price_pro_m')->create([
+        'organization_id' => $this->organization->id,
+        'ends_at' => now()->addDays(10),
+    ]);
+
+    expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('pro');
+});
+
+it('a plan switch with a zero subtotal still grants', function (): void {
+    postTrialWebhook('invoice.payment_succeeded', [
+        ...StripePayloads::invoice('cus_trial', 'in_switch', 'price_pro_y', 'subscription_update', proration: false, amount: 2_000),
+        'subtotal' => 0,
+    ])->assertOk();
+
+    expect(trialLedgerRows())->toBe([[240_000_000, 'in_switch']]);
+});
+
+it('the billing page asks once whether the organization ever subscribed', function (): void {
+    $queries = function (int $trialPlans): int {
+        DB::flushQueryLog();
+        DB::enableQueryLog();
+        $this->actingAs($this->owner)
+            ->get(route('organization-billing.show'))
+            ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+                ->has('plans', $trialPlans)
+                ->where('plans.'.($trialPlans - 1).'.trialEligible', true));
+        DB::disableQueryLog();
+
+        return count(DB::getQueryLog());
+    };
+
+    $queries(1);
+    $withOnePlan = $queries(1);
+
+    config()->set('billing.plans.team', [
+        ...config()->array('billing.plans.pro'),
+        'stripe_prices' => ['monthly' => 'price_team_m', 'yearly' => 'price_team_y'],
+    ]);
+
+    expect($queries(2))->toBe($withOnePlan);
 });

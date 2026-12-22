@@ -23,11 +23,27 @@ final readonly class TrialEligibility
 
     public function for(Organization $organization, Plan $plan): bool
     {
-        if ($plan->trialDays === null || ! $this->currentPlan->billable($organization)) {
-            return false;
+        return $this->forPlans($organization, [$plan])[$plan->key];
+    }
+
+    /**
+     * The same answer for several plans, asking about past subscriptions once.
+     *
+     * @param  array<array-key, Plan>  $plans
+     * @return array<string, bool> keyed by plan key
+     */
+    public function forPlans(Organization $organization, array $plans): array
+    {
+        $billable = $this->currentPlan->billable($organization);
+        $neverSubscribed = null;
+        $eligible = [];
+
+        foreach ($plans as $plan) {
+            // Any row of any status: a cancelled subscription used the trial up.
+            $eligible[$plan->key] = $billable && $plan->trialDays !== null
+                && ($neverSubscribed ??= ! $this->context->runAs($organization, fn (): bool => Subscription::query()->exists()));
         }
 
-        // Any row of any status: a cancelled subscription used the trial up.
-        return ! $this->context->runAs($organization, fn (): bool => Subscription::query()->exists());
+        return $eligible;
     }
 }

@@ -13,8 +13,8 @@ use App\Models\Organization;
  * reference. Seat quantity does not change the amount. A `subscription_update`
  * invoice (a plan or interval switch) grants only when one of its lines is a
  * positive, non-proration charge, so a seat-change proration grants nothing.
- * An invoice with a subtotal of 0 is a trial's first and grants nothing;
- * GrantTrialCredits covers the trial. `amount_paid` is not read: a discounted or
+ * A create or cycle invoice with a subtotal of 0 is a trial's first and grants
+ * nothing; GrantTrialCredits covers the trial. `amount_paid` is not read: a discounted or
  * balance-paid invoice still earns the grant.
  */
 final readonly class GrantPlanCredits
@@ -37,12 +37,8 @@ final readonly class GrantPlanCredits
 
         // Known limit: a plan priced at zero gets no grant either. The upgrade
         // path is to read the subscription's trial dates for the invoice.
-        if (($invoice['subtotal'] ?? null) === 0) {
-            return false;
-        }
-
         $price = match (true) {
-            in_array($reason, self::GRANTING_REASONS, true) => $this->linePrice(data_get($invoice, 'lines.data.0')),
+            in_array($reason, self::GRANTING_REASONS, true) => ($invoice['subtotal'] ?? null) === 0 ? null : $this->linePrice(data_get($invoice, 'lines.data.0')),
             $reason === 'subscription_update' => $this->switchPrice($invoice),
             default => null,
         };
