@@ -7,6 +7,9 @@ code_refs:
     - app/Http/Controllers/UserController.php
     - app/Http/Requests/CreateUserRequest.php
     - app/Rules/ValidEmail.php
+    - app/Rules/PublicHttpsUrl.php
+    - app/Rules/IpRange.php
+    - app/Rules/NotReservedSlug.php
     - app/Http/Middleware/HandleInertiaRequests.php
     - app/Http/Middleware/EnsureUserIsActive.php
     - app/Http/Middleware/EnsureTwoFactorEnabled.php
@@ -29,9 +32,9 @@ updated: 2026-12-22
 
 # The HTTP layer
 
-Fifty-two controllers (four of them under `app/Http/Controllers/Admin`, the API
-controllers not counted), twenty-five form requests, eighteen middleware, two
-validation rules (`ValidEmail` and `PublicHttpsUrl`).
+Seventy-nine controllers (six of them under `app/Http/Controllers/Admin`, the API
+controllers not counted), forty-one form requests, twenty-six middleware, four
+validation rules (`ValidEmail`, `PublicHttpsUrl`, `IpRange` and `NotReservedSlug`).
 
 ## Routes
 
