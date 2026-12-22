@@ -13,7 +13,10 @@ code_refs:
     - .github/workflows/release-please.yml
     - .github/workflows/claude.yml
     - .github/workflows/auditor.yml
-updated: 2026-11-19
+    - .githooks/pre-push
+    - .githooks/post-commit
+    - bin/prune-check
+updated: 2026-12-23
 ---
 
 # CI topology
@@ -65,6 +68,17 @@ fork's pull request running repo-controlled steps against a branch we do not
 own. Do not remove it, and do not swap the trigger for `pull_request_target`.
 The same condition is false on a push to `main`, so the job only ever runs on a
 pull request.
+
+## The local pruned-tree run
+
+No workflow runs the `prune` group. When a push changes `config/install.php` or
+a file under `app/Support/Install`, `.githooks/pre-push` calls
+`bin/prune-check --if-touched`, which starts the run in the background and does
+not block the push. `SKIP_PRUNE_CHECK=1` turns that off. While the last run is
+red, `.githooks/pre-push` and `.githooks/post-commit` print one line:
+`prune-check: last pruned-tree run failed, see .git/prune-check.log`
+(`bin/prune-check`). With several refs in one push, only the last one is looked
+at ([[operations/testing]]).
 
 ## The other nine
 

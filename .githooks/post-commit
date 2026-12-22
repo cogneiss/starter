@@ -26,3 +26,8 @@ fi
 if [ -f artisan ]; then
     php artisan wiki:audit --quiet >/dev/null 2>&1 || true
 fi
+
+# One line while the last pruned-tree run is red.
+if [ -x bin/prune-check ]; then
+    bin/prune-check --warn </dev/null || true
+fi

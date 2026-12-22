@@ -1184,6 +1184,7 @@ Scheduled — these report, they never block:
 | ---------------------- | -------------------------------------------------------------------------------------------------- |
 | `composer test:sqlite` | The full suite against SQLite instead of PostgreSQL, minus the vector-search tests. Runs nightly. |
 | `composer test:mutate` | Mutation score over `app/`. Runs weekly.                                                           |
+| `composer test:prune`  | Prunes three copies with `starter:install` and checks each still works. About a minute; `bin/prune-check` runs it after a push that changes the install manifest. |
 | `composer test:evals`  | Grades the shipped agents against a real provider. Weekly and on request; skips itself with no key set. |
 | `composer sbom`        | Write `sbom.json` (CycloneDX). Attached to each release.                                           |
 | `composer screenshots` | Retake the README screenshots into `docs/images`. Weekly; opens a pull request when they change.   |

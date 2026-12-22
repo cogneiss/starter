@@ -73,6 +73,7 @@ final class DoctorCommand extends Command
             $this->generatedTypeScript(),
             $this->writableDirectories(),
             ...$this->health($health),
+            ...$this->prunedTree(),
         ];
 
         $failed = array_values(array_filter($checks, static fn (array $check): bool => ! $check['ok']));
@@ -594,6 +595,28 @@ final class DoctorCommand extends Command
             $check['status'] !== HealthStatus::Failed->value,
             self::HEALTH_FIXES[$check['name']] ?? 'The same check GET /health runs — see app/Support/Health.',
         ), $health->run()['checks']);
+    }
+
+    /**
+     * A red `bin/prune-check` run leaves a marker in the git directory, and the
+     * check exists only while the marker does.
+     *
+     * @return list<array{name: string, ok: bool, fix: string}>
+     */
+    private function prunedTree(): array
+    {
+        $root = config()->string('doctor.repository_root', base_path());
+        $git = $root.'/.git';
+
+        // In a linked worktree `.git` is a file that names the git directory.
+        if (is_file($git)) {
+            $named = mb_trim(str_replace('gitdir:', '', (string) file_get_contents($git)));
+            $git = str_starts_with($named, '/') ? $named : $root.'/'.$named;
+        }
+
+        return is_file($git.'/prune-check.failed')
+            ? [$this->check('Pruned-tree run', false, sprintf('The last run failed. Read %s/prune-check.log, fix it, then run bin/prune-check', $git))]
+            : [];
     }
 
     /**

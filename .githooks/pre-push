@@ -40,12 +40,18 @@ recorded="$(cat "$stamp" 2>/dev/null)"
 lines=0
 stale=0
 pushed_status=""
+prune_base=""
+prune_sha=""
 while read -r _local_ref local_sha _remote_ref remote_sha; do
     lines=1
     [ "$local_sha" = "$zero" ] && continue
     base="$remote_sha"
     [ "$base" = "$zero" ] && base="$(git merge-base "$local_sha" '@{upstream}' 2>/dev/null)"
     [ -n "$base" ] && pushed_status="$pushed_status $(git diff --name-only "$base" "$local_sha" -- 'todo/*.status.json' 2>/dev/null | tr '\n' ' ')"
+    if [ -n "$base" ]; then
+        prune_base="$base"
+        prune_sha="$local_sha"
+    fi
     tree="$(git rev-parse --verify --quiet "$local_sha^{tree}")"
     # composer verify checks the checked-out files, so a ref whose tip holds a
     # different tree would leave unverified. Push it from its own checkout.
@@ -55,6 +61,11 @@ while read -r _local_ref local_sha _remote_ref remote_sha; do
     fi
     is_verified "$tree" || stale=1
 done
+
+# One line while the last pruned-tree run is red. It never blocks the push.
+if [ -x bin/prune-check ]; then
+    bin/prune-check --warn </dev/null
+fi
 
 if [ "$lines" -eq 1 ] && [ "$stale" -eq 0 ]; then
     echo "pre-push: nothing new to verify (tree ${recorded:-n/a} or a status-file-only change already passed composer verify), skipping."
@@ -75,4 +86,12 @@ vendor/bin/sloppy diff '@{upstream}' --merge-base --fail-on=never || true
 
 if [ -z "${SKIP_TODO_RECHECK:-}" ] && [ -x bin/recheck-todo ] && [ -n "$(echo $pushed_status)" ]; then
     RECHECK_FILES="$(printf '%s\n' $pushed_status | sort -u | tr '\n' ' ')" bin/recheck-todo --detach
+fi
+
+# Pruned-tree gate: a push that changes the install manifest starts a detached
+# run of the prune group. It takes minutes, so it never blocks; a red run shows
+# up as the warning line above on the next commit or push.
+# Known limit: with several refs in one push only the last one is looked at.
+if [ -x bin/prune-check ] && [ -n "$prune_base" ]; then
+    bin/prune-check --if-touched "$prune_base" "$prune_sha" </dev/null || true
 fi

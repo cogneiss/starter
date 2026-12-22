@@ -10,6 +10,10 @@ code_refs:
     - tests/Browser/AccessibilityTest.php
     - tests/Feature/Console/MakeResourceEndToEndTest.php
     - tests/Feature/Console/InstallWizardPruneTest.php
+    - bin/prune-check
+    - phpstan-pruned.neon
+    - composer.json
+    - app/Console/Commands/DoctorCommand.php
     - tests/Unit/Conventions/MutationPatchesApplyTest.php
     - config/install.php
     - phpunit.xml
@@ -145,6 +149,35 @@ case-sensitive `LIKE`, which is what that run catches. Mutation testing runs
 weekly and never blocks: coverage says a line ran, the mutation score says a test
 failed when that line was broken, and gating on the score teaches people to write
 tests that satisfy the mutator ([[operations/ci]]).
+
+## Pruned trees
+
+`starter:install` removes layers, and what is left has to work. The test
+`a pruned tree passes every gate` in
+`tests/Feature/Console/InstallWizardPruneTest.php` prunes a copy three ways
+(`no-ai`, `no-billing`, `no-ai+no-billing`). On each copy it checks that no file
+names a symbol of a pruned layer, the routes and env keys of that layer are
+gone, PHPStan passes with `phpstan-pruned.neon`, the generated route and data
+types pass `tsc`, a few feature tests pass on SQLite, and no part of this gate
+is left behind.
+
+It takes minutes, so it is in the `prune` group, which `phpunit.xml` excludes.
+`composer test:prune` (`composer.json`) runs the group. `bin/prune-check` runs
+the same command with its own database, `testing_prune` (the default database
+when it cannot create one), in the background when given `--detach`, logs
+to `prune-check.log` in the git directory and leaves `prune-check.failed` there
+when the run is red. `php artisan app:doctor` reports that marker
+(`app/Console/Commands/DoctorCommand.php`).
+
+The copy links most of `vendor/` to this checkout, so a removed package still
+autoloads there. Only the symbol search finds a reference to it.
+`phpstan-pruned.neon` includes `phpstan.neon` and ignores unmatched
+`ignoreErrors` entries, because some of them name files a prune deletes. The
+kit's own PHPStan run does not use it.
+
+A file that depends on a layer without naming one of its `symbols` in
+`config/install.php` passes the symbol search. A table name is such a case, so
+the AI tables are listed as symbols.
 
 ## Added with the platform features
 

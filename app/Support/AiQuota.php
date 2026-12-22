@@ -56,28 +56,18 @@ final class AiQuota
             return 'This organization has spent its AI budget for the month.';
         }
 
-        if ($this->enforcesBalance($organization) && AiCreditLedgerEntry::balanceMicros() - $held - $estimateMicros < 0) {
+        // The zero-balance stop follows whether billing applies to the
+        // organization unless `ai.credits.enforce_balance` says otherwise, so a
+        // kit without Stripe, or an exempt personal organization that can never
+        // top up, never blocks on an empty ledger.
+        $enforced = config('ai.credits.enforce_balance');
+        $enforced ??= resolve(CurrentPlan::class)->billable($organization);
+
+        if ($enforced === true && AiCreditLedgerEntry::balanceMicros() - $held - $estimateMicros < 0) {
             return Lang::string('ui.ai_budget.credits_exhausted');
         }
 
         return null;
-    }
-
-    /**
-     * The zero-balance stop follows whether billing applies to the organization
-     * unless `ai.credits.enforce_balance` says otherwise, so a kit without
-     * Stripe, or an exempt personal organization that can never top up, never
-     * blocks on an empty ledger.
-     */
-    private function enforcesBalance(Organization $organization): bool
-    {
-        $enforced = config('ai.credits.enforce_balance');
-
-        if (! is_bool($enforced)) {
-            $enforced = resolve(CurrentPlan::class)->billable($organization);
-        }
-
-        return $enforced === true;
     }
 
     /**

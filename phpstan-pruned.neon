@@ -1,0 +1,8 @@
+# Used only on a pruned copy of the kit (tests/Feature/Console/InstallWizardPruneTest.php).
+# A prune deletes files that ignoreErrors entries name, so unmatched entries are
+# not an error there. The kit's own run keeps phpstan.neon and its threshold.
+includes:
+    - phpstan.neon
+
+parameters:
+    reportUnmatchedIgnoredErrors: false

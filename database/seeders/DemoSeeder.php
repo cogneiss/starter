@@ -111,7 +111,7 @@ final class DemoSeeder extends Seeder
 
         $this->emails[] = sprintf('demo-%s-pending@example.com (invited, no account yet)', $definition['slug']);
 
-        $this->context->runAs($organization, function () use ($organization, $owner, $index): void {
+        $this->context->runAs($organization, function () use ($owner, $organization, $index): void {
             $this->seedSavedSearches($owner);
 
             $this->credits->handle($organization, 5_000_000, 'Demo credit');

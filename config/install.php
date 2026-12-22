@@ -26,7 +26,7 @@ return [
 
     'layers' => [
         'ai' => [
-            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack'],
+            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack', 'ai_audit_logs', 'ai_confirm_tokens', 'ai_credit_reservations', 'ai_memories', 'agent_conversations'],
             'delete' => [
                 'app/Ai',
                 'app/Mcp',
@@ -132,6 +132,7 @@ return [
                 'database/migrations/2026_10_27_194857_move_agent_conversation_messages_to_steps.php',
                 'database/migrations/2026_11_14_173854_add_run_id_tool_arguments_and_error_to_ai_audit_logs_table.php',
                 'database/migrations/2026_11_15_100000_make_agent_conversation_participant_id_a_string.php',
+                'database/migrations/2026_11_17_204024_add_cache_tokens_and_step_number_to_ai_audit_logs_table.php',
                 'database/migrations/2026_12_22_000200_create_ai_credit_reservations_table.php',
                 'database/migrations/2026_12_23_000200_add_run_id_to_ai_confirm_tokens_table.php',
                 'stubs/agent-middleware.stub',
@@ -207,6 +208,23 @@ return [
                     ["use App\\Http\\Controllers\\OrganizationBillingCreditPackController;\n"],
                     ["        Route::post('settings/billing/credit-packs'", "->name('organization-billing.credit-pack');\n"],
                     ["\n    // AI credit...", "->name('admin.ai-credits.store');\n"],
+                ],
+                'app/Actions/DeleteAccount.php' => [
+                    ["'ai_memories', 'agent_conversations', 'ai_confirm_tokens', "],
+                ],
+                'database/migrations/2026_09_01_090000_create_api_request_logs_table.php' => [
+                    [' like ai_audit_logs:'],
+                ],
+                'database/migrations/2026_11_19_134108_add_missing_foreign_key_indexes.php' => [
+                    ["        'agent_conversations' => ['user_id'],\n"],
+                    ["        'ai_confirm_tokens' => ['user_id'],\n"],
+                    ["        'ai_memories' => ['user_id'],\n"],
+                ],
+                'database/migrations/2026_12_24_000100_enable_row_level_security.php' => [
+                    ["'agent_conversations', "],
+                ],
+                'tests/Unit/Conventions/RowSecurityConventionTest.php' => [
+                    ["        'ai_memories' => 'per user, purged across organizations by DeleteUser',\n"],
                 ],
                 'app/Actions/DeleteUser.php' => [
                     ["use App\\Models\\AiMemory;\n"],
@@ -352,6 +370,7 @@ return [
                     ["use App\\Actions\\GrantAiCredits;\n"],
                     ["        private readonly GrantAiCredits \$credits,\n"],
                     ["            \$this->credits->handle(\$organization, 5_000_000, 'Demo credit');\n\n"],
+                    [', $organization'],
                 ],
                 'resources/js/pages/organization-billing/show.tsx' => [
                     ["    creditPack,\n"],
@@ -584,7 +603,7 @@ return [
                 ],
                 'app/Support/AiQuota.php' => [
                     ["use App\\Billing\\CurrentPlan;\n"],
-                    ["        if (! is_bool(\$enforced)) {\n", "        }\n\n"],
+                    ["        \$enforced ??= resolve(CurrentPlan::class)->billable(\$organization);\n"],
                 ],
                 '.env.example' => [
                     ['# Stripe billing (Cashier).', "BILLING_TAX_ENABLED=false\n"],
@@ -640,10 +659,34 @@ return [
                 'tests/Feature/FeaturesPageTest.php',
                 'tests/Feature/AgentDocPathsTest.php',
                 'tests/Feature/Docs',
+                'phpstan-pruned.neon',
+                'bin/prune-check',
             ],
             'edit' => [
                 'composer.json' => [
                     ["            \"@php artisan starter:install\",\n"],
+                    ["        \"test:prune\": \"pest --group=prune --compact\",\n"],
+                    [' --exclude-group=prune'],
+                ],
+                'phpunit.xml' => [
+                    ['<group>prune</group>'],
+                ],
+                '.githooks/pre-push' => [
+                    ["prune_base=\"\"\nprune_sha=\"\"\n"],
+                    ["    if [ -n \"\$base\" ]; then\n        prune_base=", "    fi\n"],
+                    ['# One line while the last pruned-tree run is red. It never', "fi\n\n"],
+                    ["\n# Pruned-tree gate:", "fi\n"],
+                ],
+                '.githooks/post-commit' => [
+                    ["\n# One line while the last pruned-tree run is red.\n", "fi\n"],
+                ],
+                'app/Console/Commands/DoctorCommand.php' => [
+                    ["            ...\$this->prunedTree(),\n"],
+                    ["    /**\n     * A red `bin/prune-check`", ": [];\n    }\n\n"],
+                ],
+                'tests/Feature/Console/DoctorTest.php' => [
+                    ['    // A red pruned-tree run on this machine', "'/doctor-no-repository');\n"],
+                    ["\nit('doctor reports a failed prune check'", "'a linked worktree' => [true],\n]);\n"],
                 ],
             ],
         ],

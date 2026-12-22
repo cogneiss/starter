@@ -1,0 +1,118 @@
+#!/usr/bin/env sh
+#
+# Prune a copy of this checkout in every way starter:install allows and run the
+# gate on each (`composer test:prune`). It takes minutes, so nothing waits for it.
+#
+#   bin/prune-check                          run in the foreground
+#   bin/prune-check --detach                 start in the background and return
+#   bin/prune-check --warn                   one line when the last run failed
+#   bin/prune-check --if-touched <base> <sha>
+#       start a background run when the range changes the install manifest
+#       (what .githooks/pre-push does). SKIP_PRUNE_CHECK=1 turns it off;
+#       PRUNE_CHECK_DRY=1 only says what would happen.
+#
+# PRUNE_CHECK_COMMAND replaces `composer test:prune`.
+#
+# Log: prune-check.log in the git directory. A red run leaves prune-check.failed
+# there, which --warn and `php artisan app:doctor` report; a green run removes it.
+#
+# The default run gives Pest its own database, testing_prune, so it cannot
+# collide with another run on `testing`.
+#
+# Known limit: stale-lock reclaim is not atomic (two runs reclaiming at the very
+# same instant could both go); use flock if that ever happens.
+
+cd "$(dirname "$0")/.." || exit 1
+unset GIT_DIR GIT_INDEX_FILE GIT_WORK_TREE
+
+gitdir="$(git rev-parse --absolute-git-dir)" || exit 1
+log="$gitdir/prune-check.log"
+failed="$gitdir/prune-check.failed"
+lock="$gitdir/prune-check.lock"
+
+detach() {
+    nohup "$PWD/bin/prune-check" >>"$log" 2>&1 </dev/null &
+}
+
+case "${1:-}" in
+    --detach)
+        detach
+        exit 0
+        ;;
+    --warn)
+        [ -f "$failed" ] && echo "prune-check: last pruned-tree run failed, see .git/prune-check.log"
+        exit 0
+        ;;
+    --if-touched)
+        [ -z "${SKIP_PRUNE_CHECK:-}" ] || exit 0
+        [ -n "$(git diff --name-only "${2:-}" "${3:-}" -- config/install.php app/Support/Install 2>/dev/null)" ] || exit 0
+        if [ -n "${PRUNE_CHECK_DRY:-}" ]; then
+            echo "prune-check: would run"
+        else
+            detach
+        fi
+        exit 0
+        ;;
+esac
+
+if ! mkdir "$lock" 2>/dev/null; then
+    if kill -0 "$(cat "$lock/pid" 2>/dev/null)" 2>/dev/null; then
+        echo "prune-check: skipped, another run is in progress"
+        exit 0
+    fi
+    rm -rf "$lock"
+    mkdir "$lock" 2>/dev/null || { echo "prune-check: skipped, another run is in progress"; exit 0; }
+fi
+echo $$ > "$lock/pid"
+trap 'rm -rf "$lock"' EXIT
+trap 'exit 1' HUP INT TERM
+
+# Detached from a terminal the PATH can be short; add where bun, herd and
+# composer usually live. Appended, so whatever is already first stays first.
+PATH="$PATH:/opt/homebrew/bin:/usr/local/bin:$HOME/.composer/vendor/bin:$HOME/Library/Application Support/Herd/bin"
+export PATH
+
+# Create testing_prune from the .env credentials when absent.
+create_database() {
+    php -r '
+        $env = [];
+        foreach (@file(".env", FILE_IGNORE_NEW_LINES) ?: [] as $line) {
+            if (preg_match("/^(DB_HOST|DB_PORT|DB_USERNAME|DB_PASSWORD)=(.*)$/", $line, $m)) {
+                $env[$m[1]] = trim($m[2], "\"\x27 ");
+            }
+        }
+        try {
+            $pdo = new PDO(sprintf("pgsql:host=%s;port=%s;dbname=postgres", $env["DB_HOST"] ?? "127.0.0.1", $env["DB_PORT"] ?? "5432"), $env["DB_USERNAME"] ?? "", $env["DB_PASSWORD"] ?? "");
+            $exists = $pdo->query("select 1 from pg_database where datname = \x27testing_prune\x27")->fetchColumn();
+            $exists || $pdo->exec("create database testing_prune");
+        } catch (Throwable $e) {
+            fwrite(STDERR, get_class($e).PHP_EOL);
+            exit(1);
+        }
+    '
+}
+
+run() {
+    if [ -n "${PRUNE_CHECK_COMMAND:-}" ]; then
+        sh -c "$PRUNE_CHECK_COMMAND"
+    elif create_database; then
+        DB_DATABASE=testing_prune composer test:prune
+    else
+        echo "prune-check: could not create testing_prune, using the default database"
+        composer test:prune
+    fi
+}
+
+if run >"$log" 2>&1; then
+    rm -f "$failed"
+    echo "prune-check: passed"
+    exit 0
+fi
+
+# The marker names the cases and steps that failed, when the log says.
+{
+    echo "log: $log"
+    grep -Eo 'no-(ai\+no-billing|ai|billing) (install|s[1-8]):' "$log" | sort -u
+} >"$failed"
+echo "prune-check: failed, see $log"
+exit 1

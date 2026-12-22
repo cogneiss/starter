@@ -45,6 +45,8 @@ function withAudit(?string $json, Closure $assert): void
 
 beforeEach(function (): void {
     fakeHealthyShell();
+    // A red pruned-tree run on this machine must not decide the other tests.
+    config()->set('doctor.repository_root', sys_get_temp_dir().'/doctor-no-repository');
 });
 
 it('passes every check on a working machine', function (): void {
@@ -436,3 +438,37 @@ it('reads the real runtime when nothing stands in for it', function (): void {
 
     expect($names)->toContain('PHP patch level')->toContain('Session upload progress off');
 });
+
+it('doctor reports a failed prune check', function (bool $linkedWorktree): void {
+    $root = sys_get_temp_dir().'/doctor-prune-'.uniqid();
+    $gitDirectory = $linkedWorktree ? $root.'/worktrees/ni' : $root.'/.git';
+
+    File::ensureDirectoryExists($gitDirectory);
+
+    if ($linkedWorktree) {
+        File::put($root.'/.git', "gitdir: worktrees/ni\n");
+    }
+
+    config()->set('doctor.repository_root', $root);
+
+    try {
+        Artisan::call('app:doctor', ['--json' => true]);
+
+        expect(Artisan::output())->not->toContain('Pruned-tree run');
+
+        File::put($gitDirectory.'/prune-check.failed', '');
+
+        expect(Artisan::call('app:doctor', ['--json' => true]))->toBe(1);
+
+        $check = collect(json_decode(Artisan::output(), true, flags: JSON_THROW_ON_ERROR)['checks'])
+            ->firstWhere('name', 'Pruned-tree run');
+
+        expect($check['ok'])->toBeFalse()
+            ->and($check['fix'])->toContain($gitDirectory.'/prune-check.log');
+    } finally {
+        File::deleteDirectory($root);
+    }
+})->with([
+    'a checkout' => [false],
+    'a linked worktree' => [true],
+]);

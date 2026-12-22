@@ -18,6 +18,7 @@ metadata:
 | Before pushing                      | `composer test`                                                  |
 | Touched a page, or any UI           | `composer test:a11y`                                             |
 | Touched a file some wiki page cites | `composer test:wiki`, and run `/document`                        |
+| Touched the install manifest        | `composer test:prune` (minutes; prunes three copies)             |
 
 `composer test:dirty` reads an impact map. If it looks wrong or has never been
 built here, rebuild it with `composer test:tia-seed` (needs a coverage driver).
@@ -34,6 +35,12 @@ Coverage needs a driver. Through Herd:
 ```bash
 herd coverage composer test:unit
 ```
+
+A push that changes `config/install.php` or `app/Support/Install` starts
+`bin/prune-check` in the background. While its last run is red, the commit and
+push hooks print `prune-check: last pruned-tree run failed, see .git/prune-check.log`
+and `php artisan app:doctor` fails that check. Read the log, fix the manifest,
+then run `bin/prune-check`.
 
 ## What each blocking gate means when it goes red
 

@@ -135,6 +135,7 @@
         "test:unit": "XDEBUG_MODE=\"coverage\" pest --parallel --no-tia --coverage --exactly=100.0",
         "test:evals": "pest --testsuite=Evals --group=Evals --evals --compact",
         "test:ai": "pest tests/Feature/Ai tests/Unit/ArchTest.php --compact",
+        "test:prune": "pest --group=prune --compact",
         "screenshots": "pest tests/Browser/ReadmeScreenshotsTest.php --group=screenshots --compact",
         "test:audit": [
             "@composer audit --no-interaction",
@@ -150,7 +151,7 @@
         "test:fast": "bin/pest-with-failure-summary.sh --parallel --compact --bail",
         "test:tia-seed": "XDEBUG_MODE=\"coverage\" pest --tia --fresh -d memory_limit=2G",
         "sbom": "@composer CycloneDX:make-sbom --output-format=JSON --output-file=sbom.json",
-        "test:sqlite": "DB_CONNECTION=sqlite DB_DATABASE=:memory: pest --compact --exclude-group=pgvector --exclude-group=screenshots --exclude-group=Evals -d memory_limit=2G",
+        "test:sqlite": "DB_CONNECTION=sqlite DB_DATABASE=:memory: pest --compact --exclude-group=pgvector --exclude-group=screenshots --exclude-group=Evals --exclude-group=prune -d memory_limit=2G",
         "test:migrations": "bin/check-migrations",
         "test:mutate": "pest --mutate --min=80 --covered-only --path=app --compact -d memory_limit=2G",
         "test:a11y": "pest tests/Browser/AccessibilityTest.php --compact",
