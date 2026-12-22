@@ -44,6 +44,8 @@ ability never implies `read:`. The write controller validates against the
 resource's own rules, passes only validated keys on, checks the policy on the
 token's user, and goes through Actions, never a model write of its own.
 
+A registered resource is documented with no extra step; never hand-write a path.
+
 ## Every write route carries `EnforceIdempotencyKey`
 
 A POST, PATCH or DELETE route on `/api/v1` runs `EnforceIdempotencyKey`, so a

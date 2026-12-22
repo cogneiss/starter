@@ -17,7 +17,8 @@ code_refs:
     - app/Listeners/RecordModelActivity.php
     - tests/Feature/Api/InvitationWriteApiTest.php
     - tests/Feature/Api/IdempotencyKeyTest.php
-updated: 2026-12-21
+    - app/Support/ApiDocs/ResourceDocument.php
+updated: 2026-12-23
 ---
 
 # The write API
@@ -54,6 +55,14 @@ The controller answers in this order:
 Only the keys a rule names reach the resource, so a body cannot set `token`,
 `accepted_at` or any other column. A body that names another organization is a
 404 before the controller runs ([[operations/ops-read-api]]).
+
+## Generated docs
+
+The OpenAPI document ([[operations/ops-read-api]]) lists `post`, `patch` and
+`delete` for every writable resource, with the `write:<key>` ability as
+`x-required-ability`, the body from the resource's rules and the
+`Idempotency-Key` header, required on `post` only
+(`app/Support/ApiDocs/ResourceDocument.php`).
 
 ## Invitations
 

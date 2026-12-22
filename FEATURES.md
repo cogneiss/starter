@@ -453,7 +453,9 @@ credential resolves, never to a header or a route parameter.
    (`app/Exceptions/SeatLimitReached.php`). Generated docs: `GET /docs/api`
    (Stoplight Elements) and `GET /docs/api.json` (OpenAPI 3.1), built by
    `dedoc/scramble` on each request (`config/scramble.php`,
-   `app/Providers/AppServiceProvider.php`). Both need a signed-in, active
+   `app/Providers/AppServiceProvider.php`). Every registered resource is listed
+   from the registry, with its schema, abilities and errors
+   (`app/Support/ApiDocs/ResourceDocument.php`). Both need a signed-in, active
    account, with two-factor set up where the organization requires it. The
    `viewApiDocs` gate decides who may read them, in every environment. `API_DOCS_ENABLED=false` makes
    both a 404 (`app/Http/Middleware/EnsureApiDocsEnabled.php`).

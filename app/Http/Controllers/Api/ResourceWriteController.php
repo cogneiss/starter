@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Resources\ResourceRegistry;
 use App\Resources\WritableResource;
 use App\Support\OrganizationContext;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
@@ -37,6 +38,7 @@ final readonly class ResourceWriteController
 
     public const string PLAN_FEATURE_UNAVAILABLE = 'plan_feature_unavailable';
 
+    #[ExcludeRouteFromDocs]
     public function store(Request $request, OrganizationContext $context, string $resource): JsonResponse
     {
         $definition = $this->definition($request, $resource);
@@ -54,6 +56,7 @@ final readonly class ResourceWriteController
         return new JsonResponse($definition->dataClass()::from($record), Response::HTTP_CREATED);
     }
 
+    #[ExcludeRouteFromDocs]
     public function update(Request $request, string $resource, string $id): JsonResponse
     {
         $definition = $this->definition($request, $resource);
@@ -70,6 +73,7 @@ final readonly class ResourceWriteController
         return new JsonResponse($definition->dataClass()::from($updated));
     }
 
+    #[ExcludeRouteFromDocs]
     public function destroy(Request $request, string $resource, string $id): Response
     {
         $definition = $this->definition($request, $resource);

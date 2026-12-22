@@ -37,6 +37,7 @@ use App\Resources\ResourceRegistry;
 use App\Resources\SyncKnowledgeIndex;
 use App\Support\Analytics\NullAnalyticsReporter;
 use App\Support\Analytics\PostHogReporter;
+use App\Support\ApiDocs\ResourceDocument;
 use App\Support\CrossOrganizationPermissionRegistrar;
 use App\Support\Health\Checks\DatabaseCheck;
 use App\Support\Health\Checks\DebugModeCheck;
@@ -200,7 +201,11 @@ final class AppServiceProvider extends ServiceProvider
         // `auth` middleware in config/scramble.php.
         Gate::define('viewApiDocs', fn (User $user): bool => $user->is_active);
 
-        Scramble::configure()->expose(ui: '/docs/api', document: '/docs/api.json');
+        // The `/api/v1` routes are generic, so the document is written from the
+        // resource registry rather than inferred from them.
+        Scramble::configure()
+            ->withDocumentTransformers(ResourceDocument::class)
+            ->expose(ui: '/docs/api', document: '/docs/api.json');
 
         Event::listen(
             ['eloquent.created: *', 'eloquent.updated: *', 'eloquent.deleted: *'],

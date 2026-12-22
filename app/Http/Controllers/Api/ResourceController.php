@@ -9,6 +9,7 @@ use App\Http\Controllers\Concerns\ListsResources;
 use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
 use App\Support\ResourceQuery;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Http\Request;
 use Spatie\LaravelData\Data;
@@ -25,6 +26,7 @@ final readonly class ResourceController
 {
     use ListsResources;
 
+    #[ExcludeRouteFromDocs]
     public function index(Request $request, string $resource): ResourceListData
     {
         $definition = $this->definition($request, $resource);
@@ -41,6 +43,7 @@ final readonly class ResourceController
         );
     }
 
+    #[ExcludeRouteFromDocs]
     public function show(Request $request, string $resource, string $id): Data
     {
         $definition = $this->definition($request, $resource);

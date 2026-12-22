@@ -15,7 +15,7 @@ code_refs:
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Actions/UpdateOrganizationRole.php
     - app/Http/Controllers/Api/ResourceWriteController.php
-updated: 2026-12-22
+updated: 2026-12-23
 ---
 
 # Billing plans

@@ -23,6 +23,10 @@ and a policy `create` method, and the generic `ResourceWriteController` serves
 route of your own, and never let a request key reach a model that a rule did
 not name.
 
+The OpenAPI document at `/docs/api.json` needs no step: `ResourceDocument` in
+`app/Support/ApiDocs` writes it from the registry. After changing a resource's
+Data class or rules, run `tests/Feature/Api/ApiDocsCoverageTest.php`.
+
 Four middleware own the pipeline, in order: `auth:sanctum`,
 `EnsureTokenMatchesOrganization`, `LogApiRequest`, `ApplyRateTier`. The
 organization is resolved from the token — never from a header, a route

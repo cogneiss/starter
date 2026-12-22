@@ -8,6 +8,7 @@ use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
 use App\Resources\WritableResource;
 use App\Support\ResourceFilter;
+use Dedoc\Scramble\Attributes\ExcludeRouteFromDocs;
 use Illuminate\Http\JsonResponse;
 
 /**
@@ -17,6 +18,7 @@ use Illuminate\Http\JsonResponse;
  */
 final readonly class CatalogueController
 {
+    #[ExcludeRouteFromDocs]
     public function __invoke(): JsonResponse
     {
         $resources = array_map(fn (ResourceContract $resource): array => [

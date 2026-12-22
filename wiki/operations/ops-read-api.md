@@ -17,6 +17,10 @@ code_refs:
     - resources/views/vendor/scramble/docs.blade.php
     - tests/Feature/Api/ApiDocsAccessTest.php
     - tests/Browser/ApiDocsTest.php
+    - app/Support/ApiDocs/ResourceDocument.php
+    - app/Support/ApiDocs/DataSchema.php
+    - app/Support/ApiDocs/RuleSchema.php
+    - tests/Feature/Api/ApiDocsCoverageTest.php
 updated: 2026-12-23
 ---
 
@@ -67,8 +71,28 @@ applies to API calls with no exemption ([[domains/organization-network-policy]])
 `dedoc/scramble` reads the `api/v1` routes and serves an OpenAPI 3.1 document at
 `GET /docs/api.json` and a Stoplight Elements page at `GET /docs/api`
 (`app/Providers/AppServiceProvider.php`, `config/scramble.php`). The routes
-above are generic, so the document describes `{resource}` and not each
-registered resource.
+above are generic, so inference would only describe `{resource}`. They are kept
+out with `#[ExcludeRouteFromDocs]` on the three API controllers, and
+`app/Support/ApiDocs/ResourceDocument.php` writes the paths from the resource
+registry instead: the catalogue, list and show for every resource, and create,
+change and delete for a `WritableResource`. A new resource is documented with no
+other step, and a pruned one disappears.
+
+- Rows come from the resource's Data class
+  (`app/Support/ApiDocs/DataSchema.php`). Hidden properties are left out. A lazy
+  or `Optional` property is named in the schema's description, not listed, as
+  it is absent from a plain response (`invited_by` without
+  `include=invitedBy`). A union, a map or an untyped array is documented as any
+  value.
+- Request bodies come from `storeRules()` and `updateRules()`, typed by
+  Scramble's rule converter (`app/Support/ApiDocs/RuleSchema.php`).
+- Filter parameters document the shape of a value, not the choices, which differ
+  per organization.
+- Operations have no summary or `operationId`, so the page lists them by path.
+
+`tests/Feature/Api/ApiDocsCoverageTest.php` compares the document with the
+registry and with real responses. No OpenAPI file is committed, so nothing can
+go stale.
 
 Both routes run `web`, `auth`, `two-factor`, `can:viewApiDocs` and Scramble's
 `RestrictedDocsAccess`. The gate `viewApiDocs` allows any active account.
