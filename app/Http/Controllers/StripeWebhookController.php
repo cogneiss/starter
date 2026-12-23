@@ -109,7 +109,8 @@ final class StripeWebhookController extends WebhookController
 
     /**
      * Tell the owners the trial is about to end, once per subscription and trial
-     * end. A trial already set to cancel charges nothing, so it gets no notice.
+     * end. A subscription that ends at or before the trial end charges nothing,
+     * so it gets no notice.
      *
      * @param  array<string, mixed>  $payload
      */
@@ -118,7 +119,10 @@ final class StripeWebhookController extends WebhookController
         $customer = data_get($payload, 'data.object.customer');
         $subscriptionId = data_get($payload, 'data.object.id');
         $trialEnd = data_get($payload, 'data.object.trial_end');
-        $cancels = data_get($payload, 'data.object.cancel_at_period_end') === true || data_get($payload, 'data.object.cancel_at') !== null;
+        $cancelAt = data_get($payload, 'data.object.cancel_at');
+        $cancels = is_int($cancelAt)
+            ? is_int($trialEnd) && $cancelAt <= $trialEnd
+            : data_get($payload, 'data.object.cancel_at_period_end') === true;
         $organization = is_string($customer) ? $this->findOrganization($customer) : null;
 
         if ($cancels || ! $organization instanceof Organization || ! is_string($subscriptionId) || ! is_int($trialEnd)) {

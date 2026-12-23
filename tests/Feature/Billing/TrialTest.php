@@ -436,7 +436,7 @@ it('an organization without an owner notifies its earliest active member', funct
 
     postTrialWebhook('customer.subscription.trial_will_end', trialSubscription(customer: 'cus_ownerless'))->assertOk();
 
-    Notification::assertSentTo($earliest, TrialEndingNotification::class);
+    Notification::assertSentToTimes($earliest, TrialEndingNotification::class, 1);
     Notification::assertNotSentTo([$inactive, $later], TrialEndingNotification::class);
 });
 
@@ -460,7 +460,20 @@ it('a trial set to cancel sends no trial ending notice', function (array $cancel
     expect(Activity::withoutOrganizationScope()->where('event', 'billing_event')->count())->toBe(1);
 })->with([
     'at period end' => [['cancel_at_period_end' => true]],
-    'at a date' => [['cancel_at' => 1_900_000_000]],
+    'at a date' => [['trial_end' => 1_900_000_000, 'cancel_at' => 1_900_000_000]],
+    'before the trial end' => [['trial_end' => 1_900_000_000, 'cancel_at' => 1_899_999_999]],
+]);
+
+it('a trial that is cancelled for a later date is still announced', function (array $flags): void {
+    Notification::fake();
+    $subscription = trialSubscription();
+
+    postTrialWebhook('customer.subscription.trial_will_end', [...$subscription, ...$flags, 'cancel_at' => $subscription['trial_end'] + 1])->assertOk();
+
+    Notification::assertSentToTimes($this->owner, TrialEndingNotification::class, 1);
+})->with([
+    'a date alone' => [[]],
+    'a date with the period-end flag' => [['cancel_at_period_end' => true]],
 ]);
 
 it('a canceled subscription with a future trial end gives the default plan', function (): void {

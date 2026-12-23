@@ -606,7 +606,7 @@ payment method is cancelled. During it the organization has the paid plan, and
 monthly AI credit prorated to the trial length, once per organization; the
 zero-subtotal first invoice grants nothing. `customer.subscription.trial_will_end`
 queues a mail to the active owners (`app/Notifications/TrialEndingNotification.php`),
-unless the trial is set to cancel. The billing
+unless the subscription ends at or before the trial end. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
 
 **Stripe Tax** — off by default. With `BILLING_TAX_ENABLED=true`

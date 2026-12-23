@@ -119,6 +119,16 @@
       ],
       "status": "passing",
       "command": "vendor/bin/sloppy scan --path=app/Support/ApiDocs --all --fail-on=high && vendor/bin/pest tests/Feature/Api/ApiDocsCoverageTest.php tests/Feature/Api/ApiDocsAccessTest.php tests/Unit/Support/ApiDocs --compact --no-coverage"
+    },
+    {
+      "id": "F4",
+      "name": "Trial-ending notice is skipped only when the subscription ends at or before the trial end; a later cancel_at is still announced",
+      "wave": 9,
+      "depends_on": [
+        "T1"
+      ],
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/Billing/TrialTest.php --filter='trial' --compact --no-coverage && vendor/bin/pest tests/Feature/Billing/TrialTest.php --filter='a trial that is cancelled for a later date is still announced' --compact --no-coverage --fail-on-skipped"
     }
   ]
 }

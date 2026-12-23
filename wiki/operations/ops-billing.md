@@ -104,7 +104,7 @@ In the Stripe dashboard the webhook endpoint needs these events, all handled in
 `app/Notifications/TrialEndingNotification.php` to every holder of a protected role
 who has an active membership and is not deactivated, or to the earliest such
 member when there is no such holder; once per subscription and trial end, claimed
-for 7 days under the organization's cache key; a trial set to cancel gets no mail;
+for 7 days under the organization's cache key; no mail is sent when the subscription ends at or before the trial end;
 a created event that is `trialing` also grants trial AI credit, once per
 organization, `app/Actions/GrantTrialCredits.php`, see [[domains/billing-plans]]),
 `customer.updated`, `customer.deleted`, `invoice.payment_succeeded` (also grants the
