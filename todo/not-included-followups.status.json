@@ -99,6 +99,26 @@
       ],
       "status": "passing",
       "command": "vendor/bin/pest tests/Feature/FeaturesPageTest.php tests/Feature/SitemapTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && grep -q '^### API and operations$' FEATURES.md && grep -q 'php artisan starter:install' FEATURES.md && grep -q 'Turn on Stripe Tax' .ai/skills/billing/SKILL.md && grep -q '/docs/api' README.md"
+    },
+    {
+      "id": "F2",
+      "name": "bin/recheck-status --only=<id> re-runs the named phases only and exits 2 for an unknown id",
+      "wave": 9,
+      "depends_on": [
+        "F1"
+      ],
+      "status": "passing",
+      "command": "php -l bin/recheck-status && vendor/bin/pest tests/Feature/Docs/RecheckStatusTest.php --compact --no-coverage"
+    },
+    {
+      "id": "F3",
+      "name": "ResourceDocument split into ResourceOperations, OperationResponses and OperationParameters; no smell finding at high or above in app/Support/ApiDocs",
+      "wave": 9,
+      "depends_on": [
+        "A2"
+      ],
+      "status": "passing",
+      "command": "vendor/bin/sloppy scan --path=app/Support/ApiDocs --all --fail-on=high && vendor/bin/pest tests/Feature/Api/ApiDocsCoverageTest.php tests/Feature/Api/ApiDocsAccessTest.php tests/Unit/Support/ApiDocs --compact --no-coverage"
     }
   ]
 }

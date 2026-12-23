@@ -75,7 +75,7 @@ fails that run and opens an issue, for the reasons in [[domains/ai-evals]].
 | `composer test:fast`                       | Parallel, compact, stops at the first failure             |
 | `composer test:dirty`                      | Only the tests covering files you edited                  |
 | `composer test:tia-seed`                   | Record the impact map `test:dirty` reads                  |
-| `composer test:status [files]`             | Re-run every check in `todo/*.status.json`, record results |
+| `composer test:status [files]`             | Re-run every check in `todo/*.status.json`, record results; `-- --only=<id> <file>` re-runs one phase of one plan |
 | `bin/bundle-budget <bytes>`                | Build, fail if the entry JS is over that many gzipped bytes |
 | `composer lint`                            | Rector, Pint and the frontend formatter, applying fixes   |
 | `composer update:requirements`             | Bump PHP and JS dependencies to latest                    |

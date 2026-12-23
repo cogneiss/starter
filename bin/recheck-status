@@ -16,11 +16,51 @@ declare(strict_types=1);
  * Only the status values are rewritten, in place, so each file keeps its own
  * formatting. A repeated command runs once.
  *
+ * `--only=<id>[,<id>...]` re-runs just those phases of the files given and
+ * leaves every other status as recorded. It needs the file, since plans share
+ * ids, and exits 2 before running anything for an id the files do not have.
+ *
  * Usage: bin/recheck-status [todo/<plan>.status.json ...]
+ *        bin/recheck-status --only=<id>[,<id>...] todo/<plan>.status.json ...
  */
 
 $root = dirname(__DIR__);
-$files = array_slice($argv, 1) ?: (glob($root.'/todo/*.status.json') ?: []);
+$only = null;
+$files = [];
+
+foreach (array_slice($argv, 1) as $argument) {
+    if (str_starts_with($argument, '--only=')) {
+        $only = [...($only ?? []), ...array_filter(array_map(trim(...), explode(',', substr($argument, 7))), static fn (string $id): bool => $id !== '')];
+    } elseif (str_starts_with($argument, '--')) {
+        refuse("Unknown option {$argument}.");
+    } else {
+        $files[] = $argument;
+    }
+}
+
+if ($only !== null) {
+    if ($only === []) {
+        refuse('--only needs at least one phase id.');
+    }
+
+    if ($files === []) {
+        refuse('--only needs the status file it applies to: the same id is in more than one plan.');
+    }
+
+    $known = [];
+
+    foreach ($files as $file) {
+        foreach (json_decode((string) file_get_contents($file), true, flags: JSON_THROW_ON_ERROR)['phases'] as $phase) {
+            $known[] = (string) $phase['id'];
+        }
+    }
+
+    if (array_diff($only, $known) !== []) {
+        refuse('No phase with id: '.implode(', ', array_diff($only, $known)));
+    }
+}
+
+$files = $files ?: (glob($root.'/todo/*.status.json') ?: []);
 
 $outcomes = [];
 $stoppedHolding = [];
@@ -41,6 +81,10 @@ foreach ($files as $file) {
     $rewritten = $original;
 
     foreach ($phases as $index => $phase) {
+        if ($only !== null && ! in_array((string) $phase['id'], $only, true)) {
+            continue;
+        }
+
         $label = sprintf('%s #%s %s', basename($file, '.status.json'), $phase['id'], $phase['name']);
         echo "  {$label} ... ";
 
@@ -78,6 +122,16 @@ if ($stoppedHolding !== []) {
     fwrite(STDERR, "\nStopped holding:\n  ".implode("\n  ", $stoppedHolding).PHP_EOL);
 
     exit(1);
+}
+
+/**
+ * Stop before any command runs: the arguments are wrong.
+ */
+function refuse(string $message): never
+{
+    fwrite(STDERR, $message.PHP_EOL.'Usage: bin/recheck-status [--only=<id>[,<id>...] todo/<plan>.status.json ...]'.PHP_EOL);
+
+    exit(2);
 }
 
 /**

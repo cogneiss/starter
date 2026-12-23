@@ -138,6 +138,12 @@ carries that commit and, being status-only, takes the 1s skip. Set
 about 30 minutes). The log
 is `recheck-status.log` in the git directory.
 
+To decide one phase after a small fix, run
+`bin/recheck-status --only=<id> todo/<plan>.status.json`. It re-runs only the
+phases named (comma-separated ids), leaves every other status as recorded, and
+exits 2 before running anything for an id the file does not have, or when no
+file is given, since plans share ids (`tests/Feature/Docs/RecheckStatusTest.php`).
+
 Many of those commands run Pest, and two Pest runs on one database fail with
 duplicate-table errors (pre-commit and your own `pest` use `testing`, and the
 Claude Code stop hook uses `testing_stop`). So the recheck runs Pest commands, and only those, with `DB_DATABASE=testing_recheck`, created from
