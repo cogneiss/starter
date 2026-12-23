@@ -432,6 +432,8 @@ is the only way a file leaves quarantine.
 
 ## Platform
 
+### API and operations
+
 The trust layer under the product — every piece scoped to the organization the
 credential resolves, never to a header or a route parameter.
 
@@ -1205,6 +1207,7 @@ Local loops:
 | `php artisan app:make-resource <Name>`         | Scaffold a model and everything around it, tests included.                    |
 | `php artisan app:make-onboarding-step <Name>`  | Scaffold an onboarding step the registry picks up.                            |
 | `php artisan app:doctor`                       | Check that this machine can run, test and build the app.                      |
+| `php artisan starter:install`                  | Run once after install: set the organization resolver (`--tenancy`), drop the AI layer (`--no-ai`) or billing (`--no-billing`); `--dry-run` lists the steps. |
 | `php artisan ai:install`                       | Install the `vector` extension. A no-op away from PostgreSQL.                 |
 | `php artisan resource:cache`                   | Cache the resource registry for production.                                   |
 | `php artisan resource:clear`                   | Undo `resource:cache`.                                                        |

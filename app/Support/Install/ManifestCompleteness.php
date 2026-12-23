@@ -18,7 +18,7 @@ final readonly class ManifestCompleteness
     private const array ROOTS = ['app', 'bootstrap', 'config', 'routes', 'resources/js', 'database', 'tests'];
 
     /** Git-ignored output that is rebuilt from the sources above. */
-    private const array GENERATED = ['bootstrap/cache', 'resources/js/actions', 'resources/js/routes', 'resources/js/wayfinder'];
+    private const array GENERATED = ['bootstrap/cache', 'bootstrap/ssr', 'resources/js/actions', 'resources/js/routes', 'resources/js/wayfinder'];
 
     /**
      * @param  array<mixed>  $layers  The `install.layers` manifest.

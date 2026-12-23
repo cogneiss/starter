@@ -31,6 +31,8 @@ it('an unlisted file that names a layer symbol is reported', function (): void {
     File::put($root.'/app/Other.php', 'use App\Elsewhere;');
     File::put($root.'/app/Self.php', 'use App\Layer\Thing;');
     File::put($root.'/resources/js/routes/generated.ts', 'App\Layer');
+    File::ensureDirectoryExists($root.'/bootstrap/ssr/assets');
+    File::put($root.'/bootstrap/ssr/assets/page.js.map', 'App\Layer');
 
     $uncovered = new ManifestCompleteness()->uncovered($root, [
         'layer' => ['symbols' => ['App\Layer'], 'delete' => ['app/Layer'], 'edit' => ['app/Edited.php' => [['use App\Layer\Thing;']]]],

@@ -53,8 +53,8 @@ function expectedNamedFeatures(): array
 it('Features serves a page for every section of FEATURES.md', function (): void {
     $slugs = expectedFeatureSlugs();
 
-    expect($slugs)->toHaveCount(24)
-        ->toContain('authentication', 'the-ux-layer', 'ci-and-quality-gates', 'not-included');
+    expect($slugs)->toHaveCount(25)
+        ->toContain('authentication', 'the-ux-layer', 'api-and-operations', 'ci-and-quality-gates', 'not-included');
 
     foreach ($slugs as $slug) {
         $this->get(route('features.show', $slug))
@@ -63,6 +63,27 @@ it('Features serves a page for every section of FEATURES.md', function (): void 
                 ->component('features/show')
                 ->where('section.slug', $slug));
     }
+});
+
+it('Features serves every line of FEATURES.md, so a group heading with sections holds no text of its own', function (): void {
+    $hidden = [];
+    $group = null;
+    $fenced = false;
+
+    foreach (file(base_path('FEATURES.md'), FILE_IGNORE_NEW_LINES) as $number => $line) {
+        $fenced = preg_match('/^\s*(```|~~~)/', $line) === 1 ? ! $fenced : $fenced;
+
+        if (! $fenced && preg_match('/^## (.+)$/', $line, $found) === 1) {
+            $group = ['title' => $found[1], 'lines' => []];
+        } elseif (! $fenced && str_starts_with($line, '### ')) {
+            $hidden = $group === null || $group['lines'] === [] ? $hidden : [...$hidden, $group['title'].' (line '.$group['lines'][0].')'];
+            $group = null;
+        } elseif ($group !== null && mb_trim($line) !== '') {
+            $group['lines'][] = $number + 1;
+        }
+    }
+
+    expect($hidden)->toBe([]);
 });
 
 it('Features index lists every section under its group', function (): void {

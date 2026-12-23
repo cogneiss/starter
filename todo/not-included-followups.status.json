@@ -89,6 +89,16 @@
       ],
       "status": "passing",
       "command": "[ -x bin/prune-check ] && COMPOSER_PROCESS_TIMEOUT=0 composer verify && composer test:prune && php artisan scramble:export --path=/tmp/openapi.json && jq -e '(.openapi | startswith(\"3.1\")) and (.paths | length) > 6' /tmp/openapi.json"
+    },
+    {
+      "id": "F1",
+      "name": "Platform items served as the features page api-and-operations; no FEATURES.md text hidden; docs gaps closed (starter:install commands row, billing skill tax steps, README bullets)",
+      "wave": 8,
+      "depends_on": [
+        "V1"
+      ],
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/FeaturesPageTest.php tests/Feature/SitemapTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && grep -q '^### API and operations$' FEATURES.md && grep -q 'php artisan starter:install' FEATURES.md && grep -q 'Turn on Stripe Tax' .ai/skills/billing/SKILL.md && grep -q '/docs/api' README.md"
     }
   ]
 }

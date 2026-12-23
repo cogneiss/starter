@@ -42,3 +42,12 @@ env, seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
 (null for no trial, else 3 or more; `ai_credit_micros.trial` overrides the
 prorated trial credit). `App\Billing\TrialEligibility` decides who gets the
 trial.
+
+## Turn on Stripe Tax
+
+1. Do the dashboard steps in `wiki/operations/ops-billing.md` ("Tax") first:
+   register for Stripe Tax and set `tax_behavior` on every price the kit sells.
+2. Set `BILLING_TAX_ENABLED=true` (`billing.tax.enabled` in `config/billing.php`).
+   That is the only switch; `.ai/rules/billing.md` says why there is no second one.
+3. A new Checkout call in the adapter needs no tax code of its own. Assert its
+   request with the switch on and off, as `tests/Feature/Billing/TaxTest.php` does.
