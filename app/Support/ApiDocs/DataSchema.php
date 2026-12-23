@@ -56,6 +56,20 @@ final readonly class DataSchema
     }
 
     /**
+     * @param  array<string, Type>  $properties
+     */
+    public static function objectOf(array $properties): ObjectType
+    {
+        $object = new ObjectType();
+
+        foreach ($properties as $name => $type) {
+            $object->addProperty($name, $type);
+        }
+
+        return $object;
+    }
+
+    /**
      * The class as a named component, built the first time it is asked for.
      *
      * @param  class-string<Data>  $class

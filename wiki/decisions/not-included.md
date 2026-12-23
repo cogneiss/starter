@@ -16,6 +16,9 @@ code_refs:
     - tests/Feature/Docs/NotIncludedParityTest.php
     - config/scramble.php
     - app/Support/ApiDocs/ResourceDocument.php
+    - app/Support/ApiDocs/ResourceOperations.php
+    - app/Support/ApiDocs/OperationResponses.php
+    - app/Support/ApiDocs/OperationParameters.php
     - config/api.php
     - config/billing.php
     - config/install.php
@@ -62,7 +65,10 @@ per-organization or global, dismissed for good per member, and written from the
 admin area (`FEATURES.md`, [[operations/ops-admin-area]]).
 
 Generated API docs left this list too: they are served at `/docs/api`
-(`config/scramble.php`, `app/Support/ApiDocs/ResourceDocument.php`), with
+(`config/scramble.php`, `app/Support/ApiDocs/ResourceDocument.php`,
+`app/Support/ApiDocs/ResourceOperations.php`,
+`app/Support/ApiDocs/OperationParameters.php`,
+`app/Support/ApiDocs/OperationResponses.php`), with
 `API_DOCS_ENABLED` to switch them off (`config/api.php`). Backups were once listed
 as an optional module for regulated surfaces. The kit still ships no backup job,
 and they are now a recipe below.

@@ -18,6 +18,9 @@ code_refs:
     - tests/Feature/Api/InvitationWriteApiTest.php
     - tests/Feature/Api/IdempotencyKeyTest.php
     - app/Support/ApiDocs/ResourceDocument.php
+    - app/Support/ApiDocs/ResourceOperations.php
+    - app/Support/ApiDocs/OperationResponses.php
+    - app/Support/ApiDocs/OperationParameters.php
 updated: 2026-12-23
 ---
 
@@ -62,7 +65,10 @@ The OpenAPI document ([[operations/ops-read-api]]) lists `post`, `patch` and
 `delete` for every writable resource, with the `write:<key>` ability as
 `x-required-ability`, the body from the resource's rules and the
 `Idempotency-Key` header, required on `post` only
-(`app/Support/ApiDocs/ResourceDocument.php`).
+(`app/Support/ApiDocs/ResourceDocument.php`, which builds them through
+`app/Support/ApiDocs/ResourceOperations.php`,
+`app/Support/ApiDocs/OperationParameters.php` and
+`app/Support/ApiDocs/OperationResponses.php`).
 
 ## Invitations
 

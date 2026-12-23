@@ -20,6 +20,9 @@ code_refs:
     - tests/Feature/Api/ApiDocsAccessTest.php
     - tests/Browser/ApiDocsTest.php
     - app/Support/ApiDocs/ResourceDocument.php
+    - app/Support/ApiDocs/ResourceOperations.php
+    - app/Support/ApiDocs/OperationResponses.php
+    - app/Support/ApiDocs/OperationParameters.php
     - app/Support/ApiDocs/DataSchema.php
     - app/Support/ApiDocs/RuleSchema.php
     - tests/Feature/Api/ApiDocsCoverageTest.php
@@ -78,7 +81,10 @@ out with `#[ExcludeRouteFromDocs]` on the three API controllers, and
 `app/Support/ApiDocs/ResourceDocument.php` writes the paths from the resource
 registry instead: the catalogue, list and show for every resource, and create,
 change and delete for a `WritableResource`. A new resource is documented with no
-other step, and a pruned one disappears.
+other step, and a pruned one disappears. The operations are built in
+`app/Support/ApiDocs/ResourceOperations.php`, their parameters in
+`app/Support/ApiDocs/OperationParameters.php` and their responses, with the error
+body, in `app/Support/ApiDocs/OperationResponses.php`.
 
 - Rows come from the resource's Data class
   (`app/Support/ApiDocs/DataSchema.php`). Hidden properties are left out. A lazy
