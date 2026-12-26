@@ -457,7 +457,10 @@ credential resolves, never to a header or a route parameter.
 
 1. **API tokens** — per-organization tokens created from settings, shown once
    and stored hashed, with scoped abilities, expiry and rotation
-   (`app/Actions/CreateApiToken.php`, `app/Models/ApiToken.php`).
+   (`app/Actions/CreateApiToken.php`, `app/Models/ApiToken.php`). A token can be
+   pinned to addresses at creation, failed authentication is throttled per
+   address, and last use is written once a minute
+   (`app/Http/Middleware/EnforceTokenNetworkPolicy.php`).
 2. **Read and write API** — a registry-driven JSON surface at `/api/v1`
    listing exactly the resources the spine registers; a foreign id is a 404
    (`routes/api.php`, `app/Http/Controllers/Api/ResourceController.php`). Reads

@@ -585,6 +585,13 @@ return [
         'write_abilities' => 'Schrijfrechten',
     ],
 
+    'api_token_hardening' => [
+        'allowed_ips_label' => 'Toegestane IP-adressen (optioneel)',
+        'allowed_ips_help' => 'Eén adres of CIDR-bereik per regel. Laat leeg om elk adres toe te staan dat je organisatie toestaat.',
+        'allowed_one' => '1 toegestaan adres',
+        'allowed_many' => 'toegestane adressen',
+    ],
+
     'date_picker' => [
         'any' => 'Elke datum',
         'from' => 'Vanaf',

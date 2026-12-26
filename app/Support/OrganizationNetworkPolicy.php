@@ -24,12 +24,14 @@ final readonly class OrganizationNetworkPolicy
             return true;
         }
 
-        if ($ip === null) {
-            return false;
-        }
+        return $this->contains(array_column($organization->allowed_ip_ranges ?? [], 'cidr'), $ip);
+    }
 
-        $cidrs = array_column($organization->allowed_ip_ranges ?? [], 'cidr');
-
-        return IpUtils::checkIp($ip, $cidrs);
+    /**
+     * @param  list<string>  $cidrs
+     */
+    public function contains(array $cidrs, ?string $ip): bool
+    {
+        return $ip !== null && IpUtils::checkIp($ip, $cidrs);
     }
 }

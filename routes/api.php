@@ -8,9 +8,11 @@ use App\Http\Controllers\Api\ResourceWriteController;
 use App\Http\Middleware\ApplyRateTier;
 use App\Http\Middleware\EnforceIdempotencyKey;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
+use App\Http\Middleware\EnforceTokenNetworkPolicy;
 use App\Http\Middleware\EnsureOrganizationInGoodStanding;
 use App\Http\Middleware\EnsureTokenMatchesOrganization;
 use App\Http\Middleware\LogApiRequest;
+use App\Http\Middleware\ThrottleFailedApiAuthentication;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -23,7 +25,7 @@ use Illuminate\Support\Facades\Route;
  */
 // LogApiRequest sits outside the network allowlist and ApplyRateTier so a
 // blocked or throttled request is still a logged request.
-Route::middleware(['auth:sanctum', EnsureTokenMatchesOrganization::class, EnsureOrganizationInGoodStanding::class, LogApiRequest::class, EnforceOrganizationNetworkPolicy::class, ApplyRateTier::class])->group(function (): void {
+Route::middleware([ThrottleFailedApiAuthentication::class, 'auth:sanctum', EnsureTokenMatchesOrganization::class, EnsureOrganizationInGoodStanding::class, LogApiRequest::class, EnforceOrganizationNetworkPolicy::class, EnforceTokenNetworkPolicy::class, ApplyRateTier::class])->group(function (): void {
     Route::get('/', CatalogueController::class)->name('api.catalogue');
     Route::get('{resource}', [ResourceController::class, 'index'])->name('api.resources.index');
     Route::get('{resource}/{id}', [ResourceController::class, 'show'])->name('api.resources.show');
