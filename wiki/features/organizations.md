@@ -58,6 +58,9 @@ organization, so a solo sign-up never sees it. Signing up alone still creates a
 personal organization behind the scenes — the scoping machinery is always on, the
 UI just does not mention it.
 
+In `subdomain` mode a switch also moves the browser to the chosen organization's
+host ([[domains/organization-resolvers]]).
+
 ## Members and invitations
 
 Both screens are the list kit pointed at a different resource, so search,

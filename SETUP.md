@@ -159,8 +159,13 @@ value and nothing else.
 | Value               | How it resolves                                                                              | What changes for you                                                                                                                                                                           |
 | ------------------- | -------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `session` (default) | The organization the user last switched to, stored on the user as `current_organization_id`. | Nothing. The switcher in the sidebar sets it.                                                                                                                                                  |
-| `subdomain`         | The first host label — `acme.example.test` resolves the organization with slug `acme`.       | You need wildcard DNS and a wildcard certificate, and the switcher has to send users to another host. Sign-up and invitation acceptance still happen on the apex, so route those deliberately. |
+| `subdomain`         | The first host label — `acme.example.test` resolves the organization with slug `acme`.       | You need wildcard DNS, a wildcard certificate and `SESSION_DOMAIN`. Sign-up and invitation acceptance still happen on the apex, so route those deliberately.                                   |
 | `single`            | The only organization in the database.                                                       | Only for apps that will never have a second one. The switcher stays hidden.                                                                                                                    |
+
+In `subdomain` mode the switcher sends the browser to the chosen organization's
+host. A member who lands on a host that binds no organization, such as the main
+host, is redirected to their own. Set `SESSION_DOMAIN` to the parent domain (for
+example `.example.test`): without it a user has to sign in again on every subdomain.
 
 ### `ORGANIZATIONS_STRICT`
 

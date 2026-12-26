@@ -115,6 +115,13 @@
             "status": "passing",
             "command": "php artisan test --compact tests/Browser/OrganizationAccessTest.php",
             "note": "2026-11-18: replaces the unrecorded manual pass. The 7 steps were derived from this plan's phases and routes, not recovered: create an organization, switch organizations, rename it, invite a member, accept an invitation, change a role and remove a member, and the sessions and two-factor screens including the forced-2FA hold. 9/9 green on 5 consecutive runs. The sessions list itself is not asserted because the test env uses SESSION_DRIVER=array."
+        },
+        {
+            "id": 19,
+            "name": "subdomain mode: redirect members to their organization's host and switch hosts",
+            "status": "passing",
+            "command": "php artisan test --compact tests/Feature/SubdomainNavigationTest.php",
+            "note": "2026-12-26: a member with no organization bound is redirected to their home organization's subdomain, and the switcher moves to the chosen one."
         }
     ]
 }

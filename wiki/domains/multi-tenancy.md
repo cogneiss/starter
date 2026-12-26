@@ -11,7 +11,7 @@ code_refs:
     - app/Http/Middleware/RequireOrganization.php
     - config/organizations.php
     - app/Resources/ScopedToOrganization.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Multi-tenancy
@@ -31,6 +31,10 @@ same model suits a B2C product.
 | `app/Queue/Middleware/WithOrganizationContext.php` | rebinds the organization around a queued job                                |
 | `app/Http/Middleware/RequireOrganization.php`      | the `organization` route alias: a request without one goes no further       |
 | `app/Resources/ScopedToOrganization.php`           | trait that scopes resource queries by where clause when the model has no global scope; unbound means `1 = 0` |
+
+What a stopped request gets back depends on the resolver: the screen that creates
+an organization, or in `subdomain` mode a redirect to the member's own host
+([[domains/organization-resolvers]]).
 
 Scoped models are filtered everywhere the scope applies, relations included.
 Escaping it is possible and deliberate: `withoutOrganizationScope()`, with a
