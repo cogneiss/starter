@@ -271,6 +271,7 @@ function expectPrunedSmokeTests(string $case, string $copy): void
             ->toBeTrue("{$case} s5: {$webhooks} lost the signed webhook test");
 
         $files[] = $webhooks;
+        $files[] = 'tests/Feature/Billing/PricingPageTest.php';
     }
 
     prunedCommand($case, 's5', $copy, [PHP_BINARY, 'vendor/bin/pest', ...$files, '--compact', '--no-coverage', '--exclude-group=pgvector'], [

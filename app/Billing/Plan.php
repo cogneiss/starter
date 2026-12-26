@@ -68,8 +68,8 @@ final readonly class Plan
             trialDays: self::trialDaysFrom($key, $definition['trial_days'] ?? null),
             trialCreditMicros: is_numeric($credit['trial'] ?? null) ? max(0, (int) $credit['trial']) : null,
             amountsMicros: [
-                'monthly' => is_numeric($amounts['monthly'] ?? null) ? (int) $amounts['monthly'] : null,
-                'yearly' => is_numeric($amounts['yearly'] ?? null) ? (int) $amounts['yearly'] : null,
+                'monthly' => self::amountFrom($amounts['monthly'] ?? null),
+                'yearly' => self::amountFrom($amounts['yearly'] ?? null),
             ],
         );
     }
@@ -125,6 +125,17 @@ final readonly class Plan
     public function purchasable(): bool
     {
         return $this->intervals() !== [];
+    }
+
+    /**
+     * A display amount is a whole, non-negative number of micros. Anything else
+     * (blank, 0.99, -5, text) is unknown, never a truncated price or 0.
+     */
+    private static function amountFrom(mixed $value): ?int
+    {
+        $amount = filter_var($value, FILTER_VALIDATE_INT);
+
+        return is_int($amount) && $amount >= 0 ? $amount : null;
     }
 
     /**

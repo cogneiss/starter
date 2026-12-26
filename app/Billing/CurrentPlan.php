@@ -62,8 +62,11 @@ final readonly class CurrentPlan
 
         $line = $this->catalog->lineFor($subscription);
 
-        if (! $line instanceof PlanLine && is_string($subscription->stripe_price)) {
-            Log::warning('Subscription price maps to no plan', ['price' => $subscription->stripe_price]);
+        if (! $line instanceof PlanLine) {
+            // Price ids only; a multi-item subscription has no price of its own.
+            Log::warning('Subscription price maps to no plan', is_string($subscription->stripe_price)
+                ? ['price' => $subscription->stripe_price]
+                : ['items' => $subscription->items->pluck('stripe_price')->all()]);
         }
 
         return $line instanceof PlanLine ? $line->plan : $this->catalog->default();
