@@ -13,13 +13,16 @@ code_refs:
     - config/organizations.php
     - database/migrations/2026_12_23_000300_add_logo_path_to_organizations_table.php
     - tests/Feature/OrganizationLogoTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Organization logo
 
 An organization can upload a logo on its settings page. With none, the interface
-shows initials (`organizations.logo_path` is null).
+shows initials (`organizations.logo_path` is null). The same settings model
+(`app/Models/Organization.php`) also carries the brand colours
+([[domains/ux-branding]]) and `two_factor_grace_days`
+([[domains/two-factor-by-role]]); neither touches the logo.
 
 ## Upload path
 

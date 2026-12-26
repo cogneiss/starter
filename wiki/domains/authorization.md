@@ -37,7 +37,7 @@ code_refs:
     - app/Data/PermissionOptionData.php
     - app/Data/OrganizationRoleData.php
     - app/Http/Requests/OrganizationRoleRequest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Roles, permissions and policies
@@ -49,6 +49,10 @@ model. The file holds only those overrides. Everything else, including the
 24 hour permission cache (`cache.expiration_time`), comes from the package's own
 config in `vendor/spatie/laravel-permission/config/permission.php`. The same user can be an owner in one organization and a
 member in another.
+
+`App\Models\Role` has a boolean `requires_two_factor` column, set per role by the
+organization's security screen. It marks roles whose holders must use two-factor;
+it grants nothing ([[domains/two-factor-by-role]]).
 
 ## Policies
 

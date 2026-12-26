@@ -6,13 +6,16 @@ code_refs:
     - app/Support/BrandPalette.php
     - app/Http/Middleware/HandleBrand.php
     - app/Console/Commands/BrandPreviewCommand.php
+    - app/Http/Requests/UpdateOrganizationRequest.php
+    - app/Http/Controllers/OrganizationController.php
+    - resources/js/pages/organization/edit.tsx
     - database/migrations/2026_08_29_171206_add_brand_colors_to_organizations_table.php
     - tests/Unit/Support/BrandPaletteContrastTest.php
     - tests/Unit/Support/BrandPaletteFallbackTest.php
     - tests/Datasets/BrandPairs.php
     - tests/Feature/Middleware/BrandInjectionTest.php
     - tests/Mutations/phase9-contrast.patch
-updated: 2026-10-28
+updated: 2026-12-26
 ---
 
 # Per-organization branding
@@ -55,6 +58,25 @@ branded tenant never sees the default colours repaint into their own.
 Absent colours are the common case: the middleware falls back to
 `BrandPalette::DEFAULT_PRIMARY` and `DEFAULT_ACCENT`, so an organization that
 never opened the setting looks deliberate.
+
+## Setting the colours
+
+An owner or admin sets both colours on the organization page
+(`resources/js/pages/organization/edit.tsx`, with `BrandColourField`). The values
+come from `UpdateOrganizationRequest`, where `hexRules()` accepts `null` or exactly
+`#` plus six hex digits (`\z` rather than `$`, so a trailing newline fails). That
+is a safety control: any other string would make the palette throw on every page
+of the organization. Clearing a colour returns that colour to the default. After
+a save that changed either colour, `OrganizationController::update` answers with
+`Inertia::location`, a full page load, because the palette is in the document head
+and an Inertia visit never reloads it.
+
+`HandleBrand` also points the interface's own tokens at the palette, but only for
+a colour the organization saved: a saved primary drives `primary`,
+`sidebar-primary`, their foregrounds, `ring` and `chart-1`; a saved accent drives
+`chart-3`. An unsaved colour keeps the neutral look. Known limit, from the class
+comment: `--brand-primary` is only guaranteed 3:1 on the page background, so text
+in `text-primary` may miss 4.5:1.
 
 ## Checking a brand before turning it on
 

@@ -9,6 +9,8 @@ code_refs:
     - app/Resources/ResourceColumn.php
     - app/Actions/ExportResource.php
     - app/Actions/ApplyBulkAction.php
+    - app/Enums/ExportFormat.php
+    - app/Support/Spreadsheets/SpreadsheetWriter.php
     - resources/js/components/data-table.tsx
     - resources/js/components/data-table-body.tsx
     - resources/js/components/data-table-export.ts
@@ -21,7 +23,7 @@ code_refs:
     - tests/Browser/DataTableTest.php
     - tests/Mutations/phase3-scope.patch
     - tests/Mutations/phase5-export-scope.patch
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # The server-driven list kit
@@ -103,6 +105,13 @@ is the page path plus the signed-in user's id, and a stored value of the wrong
 shape is discarded rather than trusted (`resources/js/components/data-table-preferences.ts`,
 with the key built in `resources/js/components/data-table.tsx`).
 
+The Columns panel also reorders columns by drag (`@dnd-kit`). The saved `order`
+is a list of column ids: `orderColumns()` puts the saved ids first in saved
+order, ignores an id that no longer names a column, and appends a column added
+in a later release in its declared order, so a new column never vanishes. Reset
+clears the order. Under reduced motion the drag does not animate
+([[domains/ux-motion-and-a11y]]).
+
 While a search, sort or page change is in flight, only the table body is busy:
 it carries `data-pending` and `aria-busy` (`resources/js/components/data-table-body.tsx`),
 and the toolbar stays usable. `resources/js/components/data-table-visits.ts`
@@ -137,8 +146,14 @@ page; an export that loses its scope hands over the whole table as a file. That
 is why the scope is part of the builder and why
 `tests/Feature/Resources/CsvExportScopeTest.php` exists.
 
-A list and its export share one URL: the same request with `Accept: text/csv`
-streams the CSV (`ResourceQuery::wantsCsv()` reads the header; the browser side is `resources/js/components/data-table-export.ts`), so an export cannot drift away from the filters on screen.
+A list and its export share one URL, and the `Accept` header picks the format.
+`App\Enums\ExportFormat::acceptedBy()` returns the first format the client
+accepts, CSV before xlsx, and `ResourceQuery::exportFormat()` hands it to the
+controller (`resources/js/components/data-table-export.ts` sends the header). So
+an export cannot drift away from the filters on screen. The xlsx branch builds
+its file with `App\Support\Spreadsheets\SpreadsheetWriter` inside the stream
+callback and deletes the file once it is sent. Every cell is written as plain text, so a value that starts with `=` is never a formula. Known limit: a sheet holds
+1,048,576 rows, so a longer list must be exported as CSV (`app/Actions/ExportResource.php`).
 
 Handing over a spreadsheet of an organization's data is itself worth a record,
 so a scoped export writes an audit entry before the first row streams — see

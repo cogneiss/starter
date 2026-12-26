@@ -18,7 +18,7 @@ code_refs:
     - app/Data/ResourceFilterOptionData.php
     - app/Data/SavedSearchData.php
     - app/Http/Requests/SavedSearchRequest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Faceted filters, URL state and saved searches
@@ -42,6 +42,12 @@ draws.
 | `boolean`      | a boolean                | yes               |
 | `range`        | `min`/`max` numbers      | no                |
 | `date-range`   | `from`/`to` dates        | no                |
+
+The filter bar draws `date-range` with `DateRangePicker` and `range` with min and
+max inputs (`resources/js/components/data-table-filters.tsx`). Either end may be
+left empty, so "at least 10" or "until 1 March" is a filter and not an unfinished
+form. The picker has two typeable inputs, a calendar and presets; presets with one
+open end are allowed ([[domains/ux-primitives]]).
 
 Nothing about a filter is decided by the page, so two screens listing the same
 resource cannot disagree about what `f[status]=active` means.

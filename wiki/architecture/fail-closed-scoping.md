@@ -9,7 +9,7 @@ code_refs:
     - config/organizations.php
     - .ai/rules/app.md
     - app/Resources/ScopedToOrganization.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Why organization scoping is fail-closed
@@ -36,7 +36,9 @@ organization.
 - `withoutOrganizationScope()` — deliberate, greppable, and per the rule in
   `.ai/rules/app.md` it carries a comment saying why. A hand-written
   `where('organization_id', ...)` is not an escape hatch, it is a second
-  implementation of the scope that will disagree with the first one.
+  implementation of the scope that will disagree with the first one. (The rule
+  file gained a section on two-factor, disposable email and phone numbers; it does not
+  change this one, line 11 of the rule still states the scope rule as above.)
 - `runAs()` on the `OrganizationContext` singleton — binds an organization for the duration of a
   closure. This is how tests and queued jobs establish a tenant. It restores the
   previous context afterwards, so nesting is safe.
