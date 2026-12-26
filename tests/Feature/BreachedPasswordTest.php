@@ -35,6 +35,7 @@ it('refuses a breached password on registration', function (): void {
             'email' => 'breach@example.com',
             'password' => 'password1234',
             'password_confirmation' => 'password1234',
+            'terms' => true,
         ])
         ->assertSessionHasErrors('password');
 
@@ -68,6 +69,7 @@ it('refuses a breached password on password update', function (): void {
             'current_password' => 'password',
             'password' => 'password1234',
             'password_confirmation' => 'password1234',
+            'terms' => true,
         ])
         ->assertSessionHasErrors('password');
 });

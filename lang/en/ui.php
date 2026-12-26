@@ -252,6 +252,16 @@ return [
         ],
     ],
 
+    'legal' => [
+        'terms' => 'Terms of service',
+        'privacy' => 'Privacy notice',
+        'version' => 'Version',
+        'and' => 'and',
+        'accept_before' => 'I agree to the',
+        'accept_middle' => 'and have read the',
+        'social_notice_before' => 'By continuing you agree to the',
+    ],
+
     'member_remove' => [
         'button' => 'Remove',
         'title' => 'Remove this member?',

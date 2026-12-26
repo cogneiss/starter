@@ -65,6 +65,13 @@ audited. The entry is deleted when the person registers. Waitlist mode never
 admits on an invitation: a person with only a pending invitation is refused
 there, by design.
 
+Every account `CreateUser` makes gets one `legal_acceptances` row per document
+(terms and privacy), written by `RecordLegalAcceptance` in the same transaction
+with the version the file holds at that moment, never one the request sends. The
+register form needs the terms box ticked; a first social sign-in has no form, so
+the login page says that continuing accepts both. Existing accounts are not
+asked again.
+
 ### Account settings
 
 - **Profile** — update name and email; changing the email drops verification and
@@ -318,6 +325,11 @@ turn every named feature in this file into a link target, `RenderMarkdown` turns
 the Markdown into safe HTML (raw HTML is escaped) and `RewriteDocLinks` points
 links between wiki pages at the right `/docs` URL. The `site` file in `config/`
 holds the paths they read.
+
+The terms and the privacy notice are Markdown files in `content/legal/`, served
+at `legal.show` (`/legal/terms` and `/legal/privacy`) and read by
+`LoadLegalPage`. Each file carries a quoted `version` in its front matter; both
+pages are in the sitemap and the footer.
 
 ### Interface
 

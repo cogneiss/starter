@@ -211,6 +211,13 @@ joinMode: DomainJoinMode,
 pendingRequestId: string | null,
 };
 export type KnownFeatures = 'ai-assist-enabled' | 'ai-briefing-enabled' | 'custom-domains' | 'custom-roles' | 'domain-join' | 'impersonation-enabled' | 'media-library' | 'social-login-enabled' | 'write-api';
+export type LegalDocument = 'terms' | 'privacy';
+export type LegalPage = {
+title: string,
+description: string,
+version: string,
+html: string,
+};
 export type LoginHistoryEntry = {
 id: string,
 device: string,

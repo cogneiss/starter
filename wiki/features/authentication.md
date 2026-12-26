@@ -28,6 +28,9 @@ code_refs:
     - app/Http/Requests/CreateUserMagicLinkRequest.php
     - app/Http/Requests/CreateUserPasswordRequest.php
     - app/Http/Requests/ShowUserTwoFactorAuthenticationRequest.php
+    - app/Actions/RecordLegalAcceptance.php
+    - app/Models/LegalAcceptance.php
+    - app/Http/Requests/CreateUserRequest.php
 updated: 2026-12-26
 ---
 
@@ -168,6 +171,13 @@ Sign-in attempts are recorded by listeners
 ([[domains/events-and-notifications]]).
 
 ## Who may register
+
+Every new account also records acceptance of the terms and privacy documents. `CreateUser` calls
+`RecordLegalAcceptance` inside its transaction, so a failure leaves no account, and the version
+comes from the file, never the request. The register form requires the `terms` box; a first
+social sign-in has no form, so the login page tells the person that continuing accepts both
+(`app/Actions/RecordLegalAcceptance.php`). Accounts that registered before this existed have no
+row and are not asked again.
 
 Registration is gated by the platform's signup mode, enforced in `CreateUser`, so
 the register form and a first social sign-in follow one rule: open, invite only or

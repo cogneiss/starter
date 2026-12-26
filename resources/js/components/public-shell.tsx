@@ -6,6 +6,7 @@ import { changelog, dashboard, home, login } from '@/routes';
 import { index as blogIndex } from '@/routes/blog';
 import { index as docsIndex } from '@/routes/docs';
 import { index as featuresIndex } from '@/routes/features';
+import { show as legalShow } from '@/routes/legal';
 
 /**
  * Known limit: mirrors `config('site.repository_url')`; sharing it as an
@@ -128,6 +129,15 @@ export function PublicShell({
                     <a href={repositoryUrl} className="hover:underline">
                         {t('site.github')}
                     </a>
+                    <Link href={legalShow('terms')} className="hover:underline">
+                        {t('legal.terms')}
+                    </Link>
+                    <Link
+                        href={legalShow('privacy')}
+                        className="hover:underline"
+                    >
+                        {t('legal.privacy')}
+                    </Link>
                     <span className="ml-auto">{t('site.footer_license')}</span>
                 </div>
             </footer>

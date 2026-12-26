@@ -6,7 +6,7 @@
         {
             "id": "F1",
             "name": "terms and privacy pages, acceptance recorded for every new account",
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/LegalPagesTest.php tests/Feature/LegalAcceptanceTest.php tests/Feature/SignupModeTest.php tests/Feature/Controllers/UserControllerTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Feature/GdprExportTest.php tests/Feature/GdprDeleteTest.php tests/Feature/SitemapTest.php tests/Unit/Conventions/SchemaConventionTest.php tests/Unit/LocaleKeyParityTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage && php artisan wiki:lint"
         },
         {

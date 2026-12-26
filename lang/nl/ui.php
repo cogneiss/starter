@@ -250,6 +250,16 @@ return [
         ],
     ],
 
+    'legal' => [
+        'terms' => 'Gebruiksvoorwaarden',
+        'privacy' => 'Privacyverklaring',
+        'version' => 'Versie',
+        'and' => 'en',
+        'accept_before' => 'Ik ga akkoord met de',
+        'accept_middle' => 'en heb de',
+        'social_notice_before' => 'Door verder te gaan ga je akkoord met de',
+    ],
+
     'member_remove' => [
         'button' => 'Verwijderen',
         'title' => 'Dit lid verwijderen?',
