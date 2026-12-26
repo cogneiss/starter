@@ -237,7 +237,7 @@ return [
                 ],
                 'app/Actions/DeleteUser.php' => [
                     ["use App\\Models\\AiMemory;\n"],
-                    ["                AiMemory::query()->where('user_id', \$user->id)->delete();\n\n"],
+                    ["        AiMemory::query()->where('user_id', \$user->id)->delete();\n\n"],
                 ],
                 'app/Actions/RemoveOrganizationMembership.php' => [
                     ["use App\\Models\\AiMemory;\n"],
