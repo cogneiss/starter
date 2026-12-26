@@ -1,4 +1,7 @@
 import { Head } from '@inertiajs/react';
+import { useState } from 'react';
+import { ErrorBoundary, renderErrorPanel } from '@/components/error-boundary';
+import { Button } from '@/components/ui/button';
 import { BooleanPill } from '@/components/value/boolean-pill';
 import { CodeValue } from '@/components/value/code-value';
 import { DateValue } from '@/components/value/date-value';
@@ -12,6 +15,39 @@ import { RelativeTime } from '@/components/value/relative-time';
 import { StatusBadge } from '@/components/value/status-badge';
 import { TagList } from '@/components/value/tag-list';
 import { UrlValue } from '@/components/value/url-value';
+
+function Crash(): never {
+    throw new Error('Gallery crash: internal detail');
+}
+
+/** Proof surface: a child that throws while rendering, inside the boundary. */
+function CrashButton() {
+    const [crashed, setCrashed] = useState(false);
+
+    if (crashed) {
+        return <Crash />;
+    }
+
+    return (
+        <Button
+            data-test="crash"
+            variant="outline"
+            onClick={() => setCrashed(true)}
+        >
+            Crash this section
+        </Button>
+    );
+}
+
+function CrashDemo() {
+    return (
+        <section data-test="crash-demo" className="flex flex-col gap-2">
+            <ErrorBoundary fallback={renderErrorPanel}>
+                <CrashButton />
+            </ErrorBoundary>
+        </section>
+    );
+}
 
 /**
  * Every value component with a value and with nothing, on one page. It is the
@@ -56,6 +92,8 @@ export default function ValueGallery({ now }: { now: string }) {
                 <LongText text={null} />
                 <EmptyValue />
             </section>
+
+            <CrashDemo />
         </div>
     );
 }

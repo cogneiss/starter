@@ -543,6 +543,13 @@ return [
         ],
     ],
 
+    'error_boundary' => [
+        'title' => 'Dit deel van de pagina werkt niet meer',
+        'description' => 'Wat je hebt opgeslagen is niet verloren. Probeer het opnieuw of herlaad de pagina.',
+        'retry' => 'Opnieuw proberen',
+        'reload' => 'Pagina herladen',
+    ],
+
     'member_avatar' => [
         'heading' => 'Profielfoto',
         'help' => 'Zichtbaar voor de andere leden van deze organisatie. PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',

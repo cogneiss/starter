@@ -1,5 +1,9 @@
 import { createInertiaApp, router } from '@inertiajs/react';
 import { ConfirmProvider } from '@/components/confirm-dialog';
+import {
+    ErrorBoundary,
+    renderRootErrorFallback,
+} from '@/components/error-boundary';
 import { Toaster } from '@/components/ui/sonner';
 import { TooltipProvider } from '@/components/ui/tooltip';
 import { initializeTheme } from '@/hooks/use-appearance';
@@ -28,7 +32,9 @@ void createInertiaApp({
     withApp: (app) => (
         <TooltipProvider delay={0}>
             <ConfirmProvider>
-                {app}
+                <ErrorBoundary fallback={renderRootErrorFallback}>
+                    {app}
+                </ErrorBoundary>
                 <Toaster />
             </ConfirmProvider>
         </TooltipProvider>

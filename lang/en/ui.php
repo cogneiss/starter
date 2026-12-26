@@ -545,6 +545,13 @@ return [
         ],
     ],
 
+    'error_boundary' => [
+        'title' => 'This part of the page stopped working',
+        'description' => 'Nothing you saved is lost. Try again, or reload the page.',
+        'retry' => 'Try again',
+        'reload' => 'Reload page',
+    ],
+
     'member_avatar' => [
         'heading' => 'Profile picture',
         'help' => 'Shown to the other members of this organization. PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',
