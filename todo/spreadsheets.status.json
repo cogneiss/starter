@@ -26,6 +26,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Import tests/Feature/CrossOrgLeakTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
+        },
+        {
+            "id": "fix-import",
+            "name": "Import retry, scan race, unreadable files and zip-size checks hold",
+            "depends_on": [
+                "xlsx-c"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Import tests/Unit/Support/SpreadsheetsTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
         }
     ]
 }

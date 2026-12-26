@@ -435,6 +435,7 @@ return [
         'status_pending' => 'Bezig met importeren',
         'status_complete' => 'Voltooid',
         'status_rejected' => 'De scanner heeft dit bestand geweigerd',
+        'status_unreadable' => 'Het bestand kon niet worden gelezen. Controleer of het een geldig, niet te groot spreadsheet is en upload het opnieuw.',
         'status_failed' => 'De import is gestopt voordat deze klaar was. Upload het bestand opnieuw.',
         'lines_of' => 'van',
         'lines' => 'regels',

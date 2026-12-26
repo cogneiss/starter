@@ -32,6 +32,9 @@ final readonly class ImportRetryController
 
         Gate::authorize('view', $record);
 
+        // A batch still parsing has rows in flight; only a finished one can be re-run.
+        abort_unless(in_array($record->status, ['complete', 'failed'], true), 409);
+
         // Back to pending first, so the page starts polling and hides Retry.
         $record->forceFill(['status' => 'pending'])->save();
 

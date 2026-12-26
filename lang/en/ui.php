@@ -437,6 +437,7 @@ return [
         'status_pending' => 'Importing',
         'status_complete' => 'Finished',
         'status_rejected' => 'The scanner refused this file',
+        'status_unreadable' => 'The file could not be read. Check that it is a valid, not too large spreadsheet and upload it again.',
         'status_failed' => 'The import stopped before it finished. Upload the file again.',
         'lines_of' => 'of',
         'lines' => 'lines',
