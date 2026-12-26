@@ -173,10 +173,18 @@ final class CashierBillingGateway implements BillingGateway
 
     public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
     {
+        $stripe = Cashier::stripe();
+
         try {
-            $invoice = Cashier::stripe()->invoices->pay($invoiceId, ['off_session' => true], ['idempotency_key' => $key.':pay']);
+            $invoice = $stripe->invoices->pay($invoiceId, ['off_session' => true], ['idempotency_key' => $key.':pay']);
         } catch (CardException) {
             return AutoTopUpCharge::Refused;
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Customer credit can pay an invoice when it is finalized, and Stripe then
+            // answers a second pay with a 400: ask what became of it before giving up.
+            throw_if($stripe->invoices->retrieve($invoiceId)->status !== 'paid', $invalidRequestException);
+
+            return AutoTopUpCharge::Paid;
         }
 
         return $invoice->status === 'paid' ? AutoTopUpCharge::Paid : AutoTopUpCharge::Processing;

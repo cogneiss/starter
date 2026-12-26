@@ -9,6 +9,7 @@ use App\Models\Subscription;
 use App\Support\OrganizationContext;
 use Laravel\Cashier\Cashier;
 use Stripe\Exception\ApiErrorException;
+use Stripe\Exception\InvalidRequestException;
 use Tests\Support\FakeStripeHttpClient;
 
 beforeEach(function (): void {
@@ -169,4 +170,26 @@ it('treats an invoice Stripe no longer has as void, so the row can fail', functi
 
     expect($this->gateway->voidInvoice($this->organization, 'in_gone', 'row11'))->toBeTrue()
         ->and(requestsTo('/v1/invoices/in_gone/void'))->toHaveCount(0);
+});
+
+it('reads an invoice that was already paid at finalize as paid, and rethrows any other bad request', function (string $status, ?AutoTopUpCharge $expected): void {
+    $this->stripe->responses['post /v1/invoices/in_5/pay'] = [400, ['error' => ['type' => 'invalid_request_error', 'code' => 'invoice_already_paid', 'message' => 'Invoice is already paid.']]];
+    $this->stripe->responses['get /v1/invoices/in_5'] = [200, ['id' => 'in_5', 'object' => 'invoice', 'status' => $status]];
+
+    if (! $expected instanceof AutoTopUpCharge) {
+        expect(fn () => $this->gateway->payInvoice($this->organization, 'in_5', 'row12'))->toThrow(InvalidRequestException::class);
+
+        return;
+    }
+
+    expect($this->gateway->payInvoice($this->organization, 'in_5', 'row12'))->toBe($expected);
+})->with([
+    'paid' => ['paid', AutoTopUpCharge::Paid],
+    'still open' => ['open', null],
+]);
+
+it('rethrows a failed invoice lookup that is not a missing invoice, because the outcome is unknown', function (): void {
+    $this->stripe->responses['get /v1/invoices/in_bad'] = [400, ['error' => ['type' => 'invalid_request_error', 'message' => 'Bad request.']]];
+
+    expect(fn () => $this->gateway->voidInvoice($this->organization, 'in_bad', 'row13'))->toThrow(InvalidRequestException::class);
 });

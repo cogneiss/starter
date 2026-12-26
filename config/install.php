@@ -374,12 +374,10 @@ return [
                     ["use App\\Actions\\GrantTrialCredits;\n"],
                     ["use App\\Actions\\SettleAiAutoTopUp;\n"],
                     ["use App\\Models\\AiAutoTopUp;\n"],
-                    ["use Illuminate\\Support\\Facades\\Lang;\n"],
                     ["use Illuminate\\Support\\Str;\n"],
                     ["use App\\Billing\\CreditPackCatalog;\n"],
                     ["    /**\n     * Cashier stores the subscription first", "return \$response;\n    }\n\n"],
-                    ["                \$this->autoTopUpFailureLine(\$organization, \$invoice),\n"],
-                    ["    /**\n     * The mail line for a failed automatic top-up", "'ui.billing.credits.auto.failed_mail', ['organization' => \$organization->name]);\n    }\n\n"],
+                    ['            // The run that charged an automatic top-up', "'metadata.auto_top_up') !== null\n"],
                     ["    /**\n     * An invoice the automatic top-up created", "->handle(\$organization, \$topUp, \$invoiceId);\n        }\n    }\n\n"],
                     ["    /**\n     * Cashier's handling runs first", "return \$response;\n    }\n\n"],
                     ["    /**\n     * @param  array<string, mixed>  \$payload\n     */\n    protected function handleCheckoutSessionCompleted", "return \$this->successMethod();\n    }\n\n"],
@@ -576,6 +574,7 @@ return [
         'billing' => [
             'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'UpdateAiAutoTopUp', 'UpdateAiAutoTopUpRequest', 'OrganizationBillingCreditAutoTopUpController', 'PricingController', 'BillingPricingPlan', 'PlanLine', 'UsageReport', 'usage_reports', 'ReportOrganizationUsage', 'ReportUsageCommand', 'PaymentFailedNotification', 'payment_failed_notification', 'RevenueSnapshot', 'revenue_snapshots', 'RevenueCalculator', 'SummarizeRevenue', 'BillingRevenue', 'AdminRevenueController', 'snapshot_mrr_micros'],
             'delete' => [
+                'app/Actions/ResolveBillingRecipients.php',
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
                 'app/Actions/GrantTrialCredits.php',

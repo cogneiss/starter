@@ -9,6 +9,7 @@ use App\Models\AiAutoTopUp;
 use App\Models\AiAutoTopUpSetting;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
+use App\Models\Subscription;
 use App\Support\OrganizationContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -30,6 +31,7 @@ function sweepOrganization(bool $enabled, bool $pending = false): Organization
 {
     $organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_'.fake()->unique()->lexify('??????')]);
     AiAutoTopUpSetting::factory()->create(['organization_id' => $organization->id, 'enabled' => $enabled]);
+    Subscription::factory()->for($organization)->create(['stripe_status' => 'active']);
 
     if ($pending) {
         AiAutoTopUp::factory()->create(['organization_id' => $organization->id, 'status' => AiAutoTopUpStatus::Pending]);

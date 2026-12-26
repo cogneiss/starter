@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Actions;
 
 use App\Billing\BillingGateway;
+use App\Billing\CashierBillingGateway;
 use App\Billing\CreditPack;
 use App\Billing\CreditPackCatalog;
 use App\Billing\CurrentPlan;
@@ -17,9 +18,13 @@ use App\Models\AiAutoTopUp;
 use App\Models\AiAutoTopUpSetting;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
+use App\Notifications\PaymentFailedNotification;
 use App\Support\OrganizationContext;
 use Carbon\CarbonInterface;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Lang;
+use Illuminate\Support\Facades\Notification;
 use RuntimeException;
 use Throwable;
 
@@ -83,8 +88,14 @@ final readonly class RunAiAutoTopUp
 
             $setting = AiAutoTopUpSetting::query()->first();
 
+            if ($locked instanceof Organization && $setting instanceof AiAutoTopUpSetting && $setting->enabled && $setting->consented_by_id === null) {
+                $this->stop($locked, $setting, AiAutoTopUpStop::ConsentMissing);
+
+                return null;
+            }
+
             if (! $locked instanceof Organization || ! $locked->billsThroughStripe() || ! $this->wanted($locked, $setting)
-                || AiAutoTopUp::query()->where('created_at', '>=', $now->copy()->utc()->startOfMonth())->count() >= $setting->monthly_limit) {
+                || $this->attemptsThisMonth($now) >= min($setting->monthly_limit, config()->integer('billing.auto_top_up.max_per_month'))) {
                 return null;
             }
 
@@ -93,6 +104,10 @@ final readonly class RunAiAutoTopUp
             if (! $pack instanceof CreditPack) {
                 $this->stop($organization, $setting, AiAutoTopUpStop::PackUnavailable);
 
+                return null;
+            }
+
+            if ($setting->threshold_micros > $pack->creditMicros) {
                 return null;
             }
 
@@ -108,6 +123,20 @@ final readonly class RunAiAutoTopUp
     }
 
     /**
+     * Attempts sent this calendar month, by the time they were first sent; a
+     * row not yet sent counts by the time it was created.
+     */
+    private function attemptsThisMonth(CarbonInterface $now): int
+    {
+        $start = $now->copy()->utc()->startOfMonth();
+
+        return AiAutoTopUp::query()
+            ->where(fn (Builder $query): Builder => $query->where('attempted_at', '>=', $start)
+                ->orWhere(fn (Builder $unsent): Builder => $unsent->whereNull('attempted_at')->where('created_at', '>=', $start)))
+            ->count();
+    }
+
+    /**
      * Whether the owner's choice, the platform and the organization still call
      * for a charge: switches on, billable and in good standing, balance below
      * the threshold.
@@ -117,7 +146,9 @@ final readonly class RunAiAutoTopUp
     private function wanted(?Organization $organization, ?AiAutoTopUpSetting $setting): bool
     {
         return $organization instanceof Organization && ! $organization->trashed()
-            && $setting instanceof AiAutoTopUpSetting && $setting->enabled
+            && $organization->billsThroughStripe()
+            && $setting instanceof AiAutoTopUpSetting && $setting->enabled && $setting->consented_by_id !== null
+            && $organization->subscriptions()->where('type', CashierBillingGateway::SUBSCRIPTION)->whereIn('stripe_status', ['active', 'trialing'])->exists()
             && config()->boolean('billing.auto_top_up.enabled')
             && resolve(CurrentPlan::class)->billable($organization)
             && $this->standing->handle($organization) === BillingStanding::Good
@@ -147,17 +178,8 @@ final readonly class RunAiAutoTopUp
             return;
         }
 
-        if ($topUp->stripe_invoice_id === null) {
-            $price = $this->packs->find($topUp->pack)?->stripePrice;
-            $invoiceId = $price === null ? null : $this->gateway->createCreditInvoice($organization, $price, ['auto_top_up' => $topUp->id, 'credit_pack' => $topUp->pack], $topUp->id);
-
-            if ($invoiceId === null) {
-                $this->fail($organization, $topUp, $price === null ? AiAutoTopUpStop::PackUnavailable : AiAutoTopUpStop::CardMissing, $now);
-
-                return;
-            }
-
-            $topUp->forceFill(['stripe_invoice_id' => $invoiceId])->save();
+        if ($topUp->stripe_invoice_id === null && ! $this->openInvoice($organization, $topUp, $now)) {
+            return;
         }
 
         $invoiceId = (string) $topUp->stripe_invoice_id;
@@ -169,6 +191,28 @@ final readonly class RunAiAutoTopUp
         } elseif ($charge === AutoTopUpCharge::Refused) {
             $this->refuse($organization, $topUp, $invoiceId, $now);
         }
+    }
+
+    /**
+     * Create the invoice for the frozen credit and keep its id. False when the
+     * row failed instead: no card, or a pack that is gone or now gives another
+     * amount than the one agreed.
+     */
+    private function openInvoice(Organization $organization, AiAutoTopUp $topUp, CarbonInterface $now): bool
+    {
+        $pack = $this->packs->find($topUp->pack);
+        $price = $pack instanceof CreditPack && $pack->creditMicros === $topUp->credit_micros ? $pack->stripePrice : null;
+        $invoiceId = $price === null ? null : $this->gateway->createCreditInvoice($organization, $price, ['auto_top_up' => $topUp->id, 'credit_pack' => $topUp->pack], $topUp->id);
+
+        if ($invoiceId === null) {
+            $this->fail($organization, $topUp, $price === null ? AiAutoTopUpStop::PackUnavailable : AiAutoTopUpStop::CardMissing, $now);
+
+            return false;
+        }
+
+        $topUp->forceFill(['stripe_invoice_id' => $invoiceId])->save();
+
+        return true;
     }
 
     private function refuse(Organization $organization, AiAutoTopUp $topUp, string $invoiceId, CarbonInterface $now): void
@@ -220,6 +264,16 @@ final readonly class RunAiAutoTopUp
     private function stop(Organization $organization, AiAutoTopUpSetting $setting, AiAutoTopUpStop $reason): void
     {
         $setting->forceFill(['enabled' => false, 'disabled_reason' => $reason])->save();
+
+        $recipients = resolve(ResolveBillingRecipients::class)->handle($organization);
+
+        if ($recipients->isNotEmpty()) {
+            Notification::send($recipients, new PaymentFailedNotification(
+                $organization->name,
+                null,
+                Lang::string('ui.billing.credits.auto.failed_mail', ['organization' => $organization->name]),
+            ));
+        }
 
         Activity::query()->create([
             'organization_id' => $organization->id,

@@ -54,6 +54,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpChargeTest.php tests/Feature/Billing/AutoTopUpGatewayTest.php tests/Feature/AuditRedactionTest.php --compact --no-coverage"
+        },
+        {
+            "id": "fix-group-2",
+            "name": "Billing review group 2: frozen price, stop notices, active subscription, paid-at-finalize, threshold within credit, cap and month counting, purged consent",
+            "depends_on": [
+                "fix-group-1"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing tests/Browser/AutoTopUpTest.php tests/Unit/Policies tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         }
     ]
 }

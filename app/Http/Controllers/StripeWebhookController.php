@@ -7,23 +7,19 @@ namespace App\Http\Controllers;
 use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
 use App\Actions\GrantTrialCredits;
+use App\Actions\ResolveBillingRecipients;
 use App\Actions\SettleAiAutoTopUp;
 use App\Billing\CreditPackCatalog;
 use App\Billing\CurrentPlan;
-use App\Enums\MembershipStatus;
 use App\Models\AiAutoTopUp;
 use App\Models\Organization;
-use App\Models\User;
 use App\Notifications\PaymentFailedNotification;
 use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Str;
 use Laravel\Cashier\Http\Controllers\WebhookController;
@@ -137,7 +133,7 @@ final class StripeWebhookController extends WebhookController
             return $this->successMethod();
         }
 
-        $recipients = $this->billingNoticeRecipients($organization);
+        $recipients = resolve(ResolveBillingRecipients::class)->handle($organization);
         $key = $organization->cacheKey("trial-ending:{$subscriptionId}:{$trialEnd}");
 
         // Claimed before the send, so an overlapping delivery sends nothing.
@@ -177,11 +173,13 @@ final class StripeWebhookController extends WebhookController
 
         if (! is_string($invoiceId) || ! $organization instanceof Organization || $organization->trashed()
             || ! resolve(CurrentPlan::class)->billable($organization)
+            // The run that charged an automatic top-up already told the owners when it stopped.
+            || data_get($invoice, 'metadata.auto_top_up') !== null
             || data_get($invoice, 'billing_reason') === 'subscription_create' || $this->invoiceIsOnSessionCheckout($payload)) {
             return $this->successMethod();
         }
 
-        $recipients = $this->billingNoticeRecipients($organization);
+        $recipients = resolve(ResolveBillingRecipients::class)->handle($organization);
         $key = $organization->cacheKey("payment-failed:{$invoiceId}");
 
         // Claimed before the send, so an overlapping delivery sends nothing.
@@ -193,7 +191,6 @@ final class StripeWebhookController extends WebhookController
             Notification::send($recipients, new PaymentFailedNotification(
                 $organization->name,
                 is_int($nextAttempt) ? CarbonImmutable::createFromTimestamp($nextAttempt) : null,
-                $this->autoTopUpFailureLine($organization, $invoice),
             ));
         } catch (Throwable $throwable) {
             // Release the claim so that Stripe's retry sends the notice.
@@ -256,17 +253,6 @@ final class StripeWebhookController extends WebhookController
     }
 
     /**
-     * The mail line for a failed automatic top-up, which replaces the plan
-     * wording: no credit was added and the setting is now off.
-     */
-    private function autoTopUpFailureLine(Organization $organization, mixed $invoice): ?string
-    {
-        return data_get($invoice, 'metadata.auto_top_up') === null
-            ? null
-            : Lang::string('ui.billing.credits.auto.failed_mail', ['organization' => $organization->name]);
-    }
-
-    /**
      * An invoice the automatic top-up created names its row in the metadata.
      * A paid one settles that row, whichever of the run and this event comes
      * first; an id that is not a row of this organization settles nothing.
@@ -289,23 +275,6 @@ final class StripeWebhookController extends WebhookController
         if ($topUp instanceof AiAutoTopUp) {
             resolve(SettleAiAutoTopUp::class)->handle($organization, $topUp, $invoiceId);
         }
-    }
-
-    /**
-     * The owners who are active here and not deactivated; with none, the
-     * earliest such member, as Organization::stripeEmail() falls back.
-     *
-     * @return Collection<int, User>
-     */
-    private function billingNoticeRecipients(Organization $organization): Collection
-    {
-        $active = fn (): BelongsToMany => $organization->users()
-            ->wherePivot('status', MembershipStatus::Active->value)
-            ->where('users.is_active', true);
-
-        $owners = $active()->whereIn('users.id', $organization->owners()->select('users.id'))->get();
-
-        return $owners->isNotEmpty() ? $owners : $active()->oldest('organization_memberships.created_at')->limit(1)->get();
     }
 
     /**

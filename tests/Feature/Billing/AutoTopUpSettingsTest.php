@@ -113,6 +113,7 @@ it('refuses a body that is not valid and stores nothing', function (array $overr
     'unknown pack' => [['pack' => 'huge'], 'pack'],
     'unpriced pack' => [['pack' => 'large'], 'pack'],
     'threshold outside the presets' => [['threshold_micros' => 7_000_000], 'threshold_micros'],
+    'threshold above the pack credit' => [['threshold_micros' => 25_000_000], 'threshold_micros'],
     'limit of zero' => [['monthly_limit' => 0], 'monthly_limit'],
     'limit above the maximum' => [['monthly_limit' => 11], 'monthly_limit'],
 ]);

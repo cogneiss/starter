@@ -46,6 +46,8 @@ beforeEach(function (): void {
         'monthly_limit' => 3,
     ]);
 
+    Subscription::factory()->for($this->organization)->create(['stripe_status' => 'active', 'created_at' => now()->subMonth()]);
+
     topUpSetBalance($this->organization, 0);
 });
 
@@ -400,17 +402,18 @@ it('stops an old row that never got an invoice, without a Stripe call', function
     Exceptions::assertReported(RuntimeException::class);
 });
 
-it('mails the owners the top-up line for a failed top-up invoice and the usual line otherwise', function (array $metadata, string $line): void {
+it('mails the usual line for a failed invoice, and nothing for a top-up invoice, which the run already mailed', function (): void {
     Notification::fake();
     $owner = User::factory()->forOrganization($this->organization)->create();
 
-    postTopUpEvent('invoice.payment_failed', [...StripePayloads::invoice('cus_auto', 'in_f'.count($metadata), 'price_pack_s', 'manual'), 'metadata' => $metadata])->assertOk();
+    postTopUpEvent('invoice.payment_failed', [...StripePayloads::invoice('cus_auto', 'in_top_f', 'price_pack_s', 'manual'), 'metadata' => ['auto_top_up' => 'row']])->assertOk();
 
-    Notification::assertSentTo($owner, PaymentFailedNotification::class, fn (PaymentFailedNotification $notification): bool => $notification->toMail($owner)->introLines[0] === __($line, ['organization' => $this->organization->name]));
-})->with([
-    'top-up' => [['auto_top_up' => 'row'], 'ui.billing.credits.auto.failed_mail'],
-    'other' => [[], 'ui.billing.payment_failed.line'],
-]);
+    Notification::assertNothingSent();
+
+    postTopUpEvent('invoice.payment_failed', [...StripePayloads::invoice('cus_auto', 'in_other_f', 'price_pack_s', 'manual'), 'metadata' => []])->assertOk();
+
+    Notification::assertSentTo($owner, PaymentFailedNotification::class, fn (PaymentFailedNotification $notification): bool => $notification->toMail($owner)->introLines[0] === __('ui.billing.payment_failed.line', ['organization' => $this->organization->name]));
+});
 
 it('reuses a pending row a concurrent claim committed first, so one low balance is one charge', function (): void {
     $claim = fn (): ?AiAutoTopUp => resolve(OrganizationContext::class)->runAs(
@@ -485,4 +488,103 @@ it('claims nothing and writes no row when billing cannot reach Stripe', function
 
     expect(topUpRows($this->organization))->toBe([])
         ->and($this->gateway->calls)->toBe([]);
+});
+
+it('fails the row as pack_unavailable when the pack credit changed after the claim', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending]);
+    config(['billing.credit_packs.small.credit_micros' => 20_000_000]);
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and($row->fresh()->failure_reason)->toBe(AiAutoTopUpStop::PackUnavailable)
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::PackUnavailable);
+});
+
+it('tells the owners when a run switches the setting off, whatever the reason', function (Closure $arrange, AiAutoTopUpStop $reason): void {
+    Notification::fake();
+    $owner = User::factory()->forOrganization($this->organization)->create();
+    $arrange($this);
+
+    topUpRun();
+
+    expect($this->setting->fresh()->disabled_reason)->toBe($reason);
+
+    Notification::assertSentToTimes($owner, PaymentFailedNotification::class, 1);
+    Notification::assertSentTo($owner, PaymentFailedNotification::class, fn (PaymentFailedNotification $notification): bool => $notification->toMail($owner)->introLines[0] === __('ui.billing.credits.auto.failed_mail', ['organization' => $this->organization->name]));
+})->with([
+    'refused' => [fn (): AutoTopUpCharge => test()->gateway->charge = AutoTopUpCharge::Refused, AiAutoTopUpStop::PaymentRefused],
+    'no card' => [fn (): null => test()->gateway->creditInvoiceId = null, AiAutoTopUpStop::CardMissing],
+    'pack withdrawn' => [fn () => config(['billing.credit_packs.small.stripe_price' => null]), AiAutoTopUpStop::PackUnavailable],
+    'unconfirmed' => [fn (): AiAutoTopUp => topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_old', 'attempted_at' => now()->subHours(30)]), AiAutoTopUpStop::Unconfirmed],
+]);
+
+it('charges only an organization with an active or trialing subscription', function (string $status, bool $charged): void {
+    Subscription::withoutOrganizationScope()->where('organization_id', $this->organization->id)->delete();
+
+    if ($status !== 'none') {
+        Subscription::factory()->for($this->organization)->create(['stripe_status' => $status]);
+    }
+
+    topUpRun();
+
+    expect(topUpGrants($this->organization))->toBe($charged ? 1 : 0)
+        ->and($this->gateway->calls === [])->toBe(! $charged);
+})->with([
+    'none' => ['none', false],
+    'canceled' => ['canceled', false],
+    'paused' => ['paused', false],
+    'active' => ['active', true],
+    'trialing' => ['trialing', true],
+]);
+
+it('claims nothing when the threshold is above the pack credit, which would charge on every sweep', function (Closure $arrange): void {
+    $arrange($this);
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and(topUpRows($this->organization))->toBe([]);
+})->with([
+    'threshold above credit' => [fn () => test()->setting->forceFill(['threshold_micros' => 25_000_000])->save()],
+]);
+
+it('caps the month at the platform maximum even when the saved limit is higher', function (): void {
+    config(['billing.auto_top_up.max_per_month' => 2]);
+    $this->setting->forceFill(['monthly_limit' => 8])->save();
+
+    foreach (range(1, 2) as $ignored) {
+        topUpRow(['status' => AiAutoTopUpStatus::Failed, 'attempted_at' => now()]);
+    }
+
+    topUpRun();
+
+    expect(topUpRows($this->organization))->toHaveCount(2)
+        ->and($this->gateway->calls)->toBe([]);
+});
+
+it('counts an attempt in the month it was sent, not the month its row was created', function (): void {
+    foreach (range(1, 3) as $ignored) {
+        topUpRow(['status' => AiAutoTopUpStatus::Failed, 'created_at' => now()->utc()->startOfMonth()->subDay(), 'attempted_at' => now()]);
+    }
+
+    topUpRun();
+
+    expect(topUpRows($this->organization))->toHaveCount(3)
+        ->and($this->gateway->calls)->toBe([]);
+});
+
+it('stops a setting that is on while the person who consented is gone', function (): void {
+    Notification::fake();
+    $owner = User::factory()->forOrganization($this->organization)->create();
+    $this->setting->forceFill(['consented_by_id' => null])->save();
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and(topUpRows($this->organization))->toBe([])
+        ->and($this->setting->fresh()->enabled)->toBeFalse()
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::ConsentMissing);
+
+    Notification::assertSentTo($owner, PaymentFailedNotification::class);
 });

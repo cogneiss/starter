@@ -8,8 +8,10 @@ use App\Billing\CreditPackCatalog;
 use App\Billing\CurrentPlan;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
+use Closure;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Validation\Rule;
 
 /**
@@ -42,9 +44,24 @@ final class UpdateAiAutoTopUpRequest extends FormRequest
         return [
             'enabled' => ['required', 'boolean'],
             'pack' => ['exclude_unless:enabled,true', 'required', 'string', Rule::in(array_keys(resolve(CreditPackCatalog::class)->all()))],
-            'threshold_micros' => ['exclude_unless:enabled,true', 'required', 'integer', Rule::in(config()->array('billing.auto_top_up.thresholds_micros'))],
+            'threshold_micros' => ['exclude_unless:enabled,true', 'required', 'integer', Rule::in(config()->array('billing.auto_top_up.thresholds_micros')), $this->thresholdWithinPackCredit()],
             'monthly_limit' => ['exclude_unless:enabled,true', 'required', 'integer', 'min:1', 'max:'.config()->integer('billing.auto_top_up.max_per_month')],
             'consent' => ['exclude_unless:enabled,true', 'accepted'],
         ];
+    }
+
+    /**
+     * A threshold above the pack's credit would leave the balance low after a
+     * top-up and buy again on the next sweep.
+     */
+    private function thresholdWithinPackCredit(): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail): void {
+            $credit = resolve(CreditPackCatalog::class)->find($this->string('pack')->toString())?->creditMicros;
+
+            if ($credit !== null && is_int($value) && $value > $credit) {
+                $fail(Lang::string('ui.billing.credits.auto.threshold_above_credit'));
+            }
+        };
     }
 }

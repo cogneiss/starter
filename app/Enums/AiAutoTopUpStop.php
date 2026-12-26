@@ -17,4 +17,5 @@ enum AiAutoTopUpStop: string
     case PackUnavailable = 'pack_unavailable';
     case Unconfirmed = 'unconfirmed';
     case NoLongerDue = 'no_longer_due';
+    case ConsentMissing = 'consent_missing';
 }

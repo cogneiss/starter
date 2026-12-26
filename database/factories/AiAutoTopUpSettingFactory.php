@@ -6,6 +6,7 @@ namespace Database\Factories;
 
 use App\Models\AiAutoTopUpSetting;
 use App\Models\Organization;
+use App\Models\User;
 use Illuminate\Database\Eloquent\Factories\Factory;
 
 /**
@@ -24,9 +25,9 @@ final class AiAutoTopUpSettingFactory extends Factory
             'pack' => 'small',
             'threshold_micros' => 5_000_000,
             'monthly_limit' => 3,
-            'consented_by_id' => null,
-            'consented_at' => null,
-            'terms_version' => null,
+            'consented_by_id' => User::factory(),
+            'consented_at' => now(),
+            'terms_version' => '2026-12',
             'disabled_reason' => null,
         ];
     }
