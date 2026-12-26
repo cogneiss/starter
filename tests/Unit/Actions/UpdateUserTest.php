@@ -67,3 +67,27 @@ it('keeps email verification and does not send notification when email stays the
 
     Notification::assertNotSentTo($user, VerifyEmail::class);
 });
+
+it('stores a phone number as E.164', function (): void {
+    $user = User::factory()->create();
+
+    resolve(UpdateUser::class)->handle($user, ['phone' => '+31 6 1234 5678']);
+
+    expect($user->refresh()->phone)->toBe('+31612345678');
+});
+
+it('clears the phone number when null is given', function (): void {
+    $user = User::factory()->create(['phone' => '+31612345678']);
+
+    resolve(UpdateUser::class)->handle($user, ['phone' => null]);
+
+    expect($user->refresh()->phone)->toBeNull();
+});
+
+it('leaves the phone number alone when the key is absent', function (): void {
+    $user = User::factory()->create(['phone' => '+31612345678']);
+
+    resolve(UpdateUser::class)->handle($user, ['name' => 'Only A Name']);
+
+    expect($user->refresh()->phone)->toBe('+31612345678');
+});

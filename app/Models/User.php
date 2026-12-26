@@ -40,6 +40,7 @@ use Spatie\Permission\Traits\HasRoles;
  * @property-read string|null $two_factor_secret
  * @property-read string|null $two_factor_recovery_codes
  * @property-read CarbonInterface|null $two_factor_confirmed_at
+ * @property-read string|null $phone
  * @property-read CarbonInterface $created_at
  * @property-read CarbonInterface $updated_at
  * @property-read Organization|null $currentOrganization
@@ -185,6 +186,7 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
             'notification_preferences' => 'array',
+            'phone' => 'string',
         ];
     }
 

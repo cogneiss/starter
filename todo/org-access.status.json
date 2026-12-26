@@ -127,6 +127,11 @@
             "name": "two-factor is required by role after a grace period",
             "status": "passing",
             "command": "vendor/bin/pest tests/Feature/TwoFactorPolicyTest.php tests/Feature/Middleware/EnsureTwoFactorEnabledTest.php tests/Feature/OrganizationNetworkPolicyTest.php tests/Feature/OnboardingGateNoLoopTest.php tests/Feature/ListQueryBudgetTest.php tests/Unit/Conventions/SchemaConventionTest.php tests/Unit/Conventions/NoRoleNameChecksTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage && bin/check-migrations"
+    },
+    {
+            "name": "phone number on the profile",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Unit/Actions/NormalizePhoneTest.php tests/Unit/Rules/ValidPhoneTest.php tests/Unit/Actions/UpdateUserTest.php tests/Unit/Models/UserTest.php tests/Unit/Data/UserDataTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/SchemaConventionTest.php tests/Feature/Controllers/UserProfileControllerTest.php tests/Feature/GdprExportTest.php tests/Feature/GdprDeleteTest.php tests/Feature/PrecognitionParityTest.php tests/Browser/ProfilePhoneTest.php tests/Browser/LayoutTest.php --compact --no-coverage"
         }
     ]
 }

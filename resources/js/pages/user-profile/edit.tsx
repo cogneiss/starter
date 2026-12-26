@@ -9,9 +9,11 @@ import MemberAvatarForm from '@/components/member-avatar-form';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { PhoneValue } from '@/components/value/phone-value';
 import { useAuthUser } from '@/hooks/use-auth-user';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslate } from '@/lib/i18n';
 import { edit } from '@/routes/user-profile';
 import { send } from '@/routes/verification';
 import type { BreadcrumbItem } from '@/types';
@@ -27,11 +29,14 @@ export default function Edit({
     mustVerifyEmail,
     status,
     avatarPlanGated,
+    phone,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     avatarPlanGated: boolean;
+    phone: string | null;
 }) {
+    const t = useTranslate();
     const user = useAuthUser();
 
     // Validation runs on the server as the fields are left, against the same
@@ -40,6 +45,7 @@ export default function Edit({
     const form = useForm('patch', UserProfileController.update().url, {
         name: user.name,
         email: user.email,
+        phone: phone ?? '',
     });
 
     const submit = (event: FormEvent) => {
@@ -108,6 +114,40 @@ export default function Edit({
                                 className="mt-2"
                                 message={form.errors.email}
                             />
+                        </div>
+
+                        <div className="grid gap-2">
+                            <Label htmlFor="phone">{t('ui.phone.label')}</Label>
+
+                            <Input
+                                id="phone"
+                                type="tel"
+                                className="mt-1 block w-full"
+                                value={form.data.phone}
+                                onChange={(event) =>
+                                    form.setData('phone', event.target.value)
+                                }
+                                onBlur={() => form.validate('phone')}
+                                name="phone"
+                                autoComplete="tel"
+                                data-test="phone-input"
+                            />
+
+                            <p className="text-sm text-muted-foreground">
+                                {t('ui.phone.help')}
+                            </p>
+
+                            <InputError
+                                className="mt-2"
+                                message={form.errors.phone}
+                            />
+
+                            {phone !== null && (
+                                <p className="text-sm">
+                                    {t('ui.phone.on_file')}{' '}
+                                    <PhoneValue phone={phone} />
+                                </p>
+                            )}
                         </div>
 
                         {mustVerifyEmail && user.email_verified_at === null && (

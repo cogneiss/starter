@@ -629,6 +629,13 @@ return [
         'reload' => 'Reload page',
     ],
 
+    'phone' => [
+        'label' => 'Phone number (optional)',
+        'help' => 'Include the country code, for example +31 6 12345678. Only you can see this.',
+        'on_file' => 'On file:',
+        'invalid' => 'Enter a valid phone number, starting with + and the country code.',
+    ],
+
     'member_avatar' => [
         'heading' => 'Profile picture',
         'help' => 'Shown to the other members of this organization. PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',

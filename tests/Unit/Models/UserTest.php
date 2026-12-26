@@ -24,6 +24,7 @@ test('to array', function (): void {
             'is_super_admin',
             'notification_preferences',
             'locale',
+            'phone',
         ]);
 });
 

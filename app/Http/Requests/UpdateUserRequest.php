@@ -7,6 +7,7 @@ namespace App\Http\Requests;
 use App\Models\User;
 use App\Rules\NotDisposableEmail;
 use App\Rules\ValidEmail;
+use App\Rules\ValidPhone;
 use Illuminate\Contracts\Validation\ValidationRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -37,6 +38,8 @@ final class UpdateUserRequest extends FormRequest
                 'max:255',
                 Rule::unique(User::class)->ignore($user->id),
             ],
+
+            'phone' => ['sometimes', 'nullable', 'string', 'max:32', new ValidPhone],
         ];
     }
 }

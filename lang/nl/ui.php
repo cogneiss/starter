@@ -627,6 +627,13 @@ return [
         'reload' => 'Pagina herladen',
     ],
 
+    'phone' => [
+        'label' => 'Telefoonnummer (optioneel)',
+        'help' => 'Geef de landcode op, bijvoorbeeld +31 6 12345678. Alleen jij kunt dit zien.',
+        'on_file' => 'Op bestand:',
+        'invalid' => 'Voer een geldig telefoonnummer in, beginnend met + en de landcode.',
+    ],
+
     'member_avatar' => [
         'heading' => 'Profielfoto',
         'help' => 'Zichtbaar voor de andere leden van deze organisatie. PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',
