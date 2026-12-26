@@ -155,3 +155,23 @@ it('Announcement admin routes are a 404 without the platform ability', function 
 
     expect(Announcement::query()->count())->toBe(1);
 });
+
+it('Announcement admin form searches organizations on the server and keeps the saved one', function (): void {
+    Organization::factory()->count(25)->create(['name' => 'Alpha Org']);
+    $saved = Organization::factory()->create(['name' => 'Zulu Org']);
+    $announcement = Announcement::factory()->create(['organization_id' => $saved->id]);
+
+    $this->actingAs(User::factory()->superAdmin()->create());
+
+    $this->get(route('admin.announcements.edit', $announcement))
+        ->assertInertia(fn ($page) => $page
+            ->where('search', '')
+            ->count('organizations', 21)
+            ->where('organizations.20.id', $saved->id));
+
+    $this->get(route('admin.announcements.create', ['search' => ' zulu ']))
+        ->assertInertia(fn ($page) => $page
+            ->where('search', 'zulu')
+            ->count('organizations', 1)
+            ->where('organizations.0.name', 'Zulu Org'));
+});

@@ -1,8 +1,8 @@
 import { Head, Link, router, useForm } from '@inertiajs/react';
-import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { SearchableSelect } from '@/components/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -10,27 +10,16 @@ import AppLayout from '@/layouts/app-layout';
 import { useTranslate } from '@/lib/i18n';
 import { index, pages } from '@/routes/admin';
 import { store } from '@/routes/admin/ai-credits';
-import type { BreadcrumbItem, Organization } from '@/types';
+import type { BreadcrumbItem } from '@/types';
 
 type Props = {
     search: string;
-    organizations: Organization[];
+    organizations: { id: string; name: string }[];
     maxMicros: number;
 };
 
-const selectClass =
-    'border-input bg-background h-9 w-full rounded-md border px-3 text-sm';
-
-/** Typing a name should be one request, not one per letter. */
-const SEARCH_DEBOUNCE_MS = 300;
-
-export default function AiCredit({ search, organizations, maxMicros }: Props) {
+export default function AiCredit({ organizations, maxMicros }: Props) {
     const t = useTranslate();
-    const [term, setTerm] = useState(search);
-    const debounce = useRef<number | undefined>(undefined);
-
-    useEffect(() => () => window.clearTimeout(debounce.current), []);
-
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Admin', href: index() },
         {
@@ -50,21 +39,11 @@ export default function AiCredit({ search, organizations, maxMicros }: Props) {
         form.submit();
     };
 
-    // A new search replaces the options, so a choice made from the old ones is
-    // dropped rather than left selected out of sight.
-    const searchOrganizations = (value: string) => {
-        setTerm(value);
-        form.setData('organization_id', '');
-        window.clearTimeout(debounce.current);
-        debounce.current = window.setTimeout(
-            () =>
-                router.reload({
-                    data: { search: value },
-                    only: ['search', 'organizations'],
-                }),
-            SEARCH_DEBOUNCE_MS,
-        );
-    };
+    const searchOrganizations = (term: string) =>
+        router.reload({
+            data: { search: term },
+            only: ['search', 'organizations'],
+        });
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -79,44 +58,23 @@ export default function AiCredit({ search, organizations, maxMicros }: Props) {
                     <Label htmlFor="organization_id">
                         {t('credits.organization_field')}
                     </Label>
-                    <Input
-                        type="search"
-                        aria-label={t('credits.organization_search')}
-                        placeholder={t('credits.organization_search')}
-                        data-test="organization-search"
-                        value={term}
-                        onChange={(event) =>
-                            searchOrganizations(event.target.value)
-                        }
-                    />
-                    {organizations.length === 0 && (
-                        <p className="text-sm text-muted-foreground">
-                            {t('credits.organization_none')}
-                        </p>
-                    )}
-                    <select
+                    <SearchableSelect
                         id="organization_id"
                         name="organization_id"
                         required
-                        className={selectClass}
+                        options={organizations.map((organization) => ({
+                            value: organization.id,
+                            label: organization.name,
+                        }))}
                         value={form.data.organization_id}
-                        onChange={(event) =>
-                            form.setData('organization_id', event.target.value)
+                        onChange={(value) =>
+                            form.setData('organization_id', value)
                         }
+                        onSearch={searchOrganizations}
                         onBlur={() => form.validate('organization_id')}
-                    >
-                        <option value="">
-                            {t('credits.organization_choose')}
-                        </option>
-                        {organizations.map((organization) => (
-                            <option
-                                key={organization.id}
-                                value={organization.id}
-                            >
-                                {organization.name}
-                            </option>
-                        ))}
-                    </select>
+                        placeholder={t('credits.organization_choose')}
+                        emptyLabel={t('credits.organization_none')}
+                    />
                     <InputError message={form.errors.organization_id} />
                 </div>
 

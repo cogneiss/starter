@@ -510,6 +510,9 @@ credential resolves, never to a header or a route parameter.
    also disable and re-enable a user from the users page: sessions end, tokens
    for `/api/v1` and the remote `/mcp` endpoint are refused but kept, and the seat is released
    (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`).
+   The organization pickers on the credit and announcement forms search on the
+   server, twenty matches at a time (`app/Actions/FindOrganizationOptions.php`,
+   `resources/js/components/searchable-select.tsx`).
 10. **Idempotency keys for API writes** — `app/Http/Middleware/EnforceIdempotencyKey.php`
     makes a POST, PATCH or DELETE safe to retry: the first request with an
     `Idempotency-Key` runs and its response is stored in

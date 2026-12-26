@@ -3,6 +3,7 @@ import type { FormEvent } from 'react';
 import { AiDraftButton } from '@/components/ai/ai-draft-button';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
+import { SearchableSelect } from '@/components/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -25,6 +26,7 @@ type Editable = {
 type Props = {
     announcement: Editable | null;
     levels: AnnouncementLevel[];
+    search: string;
     organizations: { id: string; name: string }[];
 };
 
@@ -174,25 +176,25 @@ export default function Announcement({
                     <Label htmlFor="organization_id">
                         {t('announcements.audience_field')}
                     </Label>
-                    <select
+                    <SearchableSelect
                         {...field('organization_id')}
-                        className={selectClass}
-                        onChange={(event) =>
-                            form.setData('organization_id', event.target.value)
+                        options={organizations.map((organization) => ({
+                            value: organization.id,
+                            label: organization.name,
+                        }))}
+                        onChange={(value) =>
+                            form.setData('organization_id', value)
                         }
-                    >
-                        <option value="">
-                            {t('announcements.audience_all')}
-                        </option>
-                        {organizations.map((organization) => (
-                            <option
-                                key={organization.id}
-                                value={organization.id}
-                            >
-                                {organization.name}
-                            </option>
-                        ))}
-                    </select>
+                        onSearch={(term) =>
+                            router.reload({
+                                data: { search: term },
+                                only: ['search', 'organizations'],
+                            })
+                        }
+                        placeholder={t('announcements.audience_all')}
+                        emptyLabel={t('announcements.audience_none')}
+                        clearLabel={t('announcements.audience_clear')}
+                    />
                     <InputError message={form.errors.organization_id} />
                 </div>
 
