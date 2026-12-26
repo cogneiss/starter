@@ -372,6 +372,17 @@ return [
         'restore' => 'Herstellen',
     ],
 
+    'brand' => [
+        'heading' => 'Merkkleuren',
+        'help' => 'Gebruikt voor knoppen, focusranden en grafieken. Tinten worden aangepast zodat tekst leesbaar blijft.',
+        'primary' => 'Hoofdkleur',
+        'accent' => 'Accent voor grafieken',
+        'hex' => 'Hexwaarde',
+        'default' => 'Standaard',
+        'use_default' => 'Standaard gebruiken',
+        'invalid' => 'Voer een kleur in als #RRGGBB.',
+    ],
+
     'organization_logo' => [
         'heading' => 'Organisatielogo',
         'help' => 'PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',

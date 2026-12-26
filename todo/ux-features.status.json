@@ -147,6 +147,12 @@
       "name": "Drag to reorder table columns",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/DataTableColumnOrderTest.php tests/Browser/DataTablePrefsTest.php --compact --no-coverage"
+    },
+    {
+      "id": "extras-ui",
+      "name": "Brand colour settings on the organization page",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/OrganizationBrandTest.php tests/Browser/BrandColourTest.php --compact --no-coverage"
     }
   ]
 }

@@ -374,6 +374,17 @@ return [
         'restore' => 'Restore',
     ],
 
+    'brand' => [
+        'heading' => 'Brand colours',
+        'help' => 'Used for buttons, focus rings and charts. Shades are adjusted so text stays readable.',
+        'primary' => 'Primary colour',
+        'accent' => 'Chart accent',
+        'hex' => 'Hex value',
+        'default' => 'Default',
+        'use_default' => 'Use default',
+        'invalid' => 'Enter a colour as #RRGGBB.',
+    ],
+
     'organization_logo' => [
         'heading' => 'Organization logo',
         'help' => 'PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',

@@ -34,6 +34,33 @@ final class UpdateOrganizationRequest extends FormRequest
             ],
 
             'require_two_factor' => ['required', 'boolean'],
+
+            'brand_primary_color' => $this->hexRules(),
+
+            'brand_accent_color' => $this->hexRules(),
         ];
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    public function messages(): array
+    {
+        return [
+            'brand_primary_color.regex' => __('ui.brand.invalid'),
+            'brand_accent_color.regex' => __('ui.brand.invalid'),
+        ];
+    }
+
+    /**
+     * Anything but six hex digits would make the palette throw on every page of
+     * the organization, so this is a safety control as well as validation. `\z`
+     * rather than `$`, which also matches before a trailing newline.
+     *
+     * @return list<string>
+     */
+    private function hexRules(): array
+    {
+        return ['sometimes', 'nullable', 'string', 'regex:/^#[0-9a-fA-F]{6}\z/'];
     }
 }
