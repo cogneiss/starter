@@ -427,6 +427,7 @@ it('ends on the home host after one hop', function (string $case): void {
     }
 
     $location = (string) $this->actingAs($user)->get('https://starter.test/dashboard')->headers->get('Location');
+    expect($location)->toBe('https://home-org.starter.test/dashboard');
     unbind();
 
     $response = $this->actingAs($user)->get($location);
