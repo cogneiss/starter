@@ -29,7 +29,7 @@ final class CreateSessionRequest extends FormRequest
      */
     public function failed(): never
     {
-        RateLimiter::hit($this->throttleKey());
+        RateLimiter::increment($this->throttleKey());
 
         throw ValidationException::withMessages([
             'email' => __('auth.failed'),

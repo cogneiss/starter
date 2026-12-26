@@ -56,7 +56,7 @@ final readonly class ApplyRateTier
         }
 
         foreach (array_keys($windows) as $key) {
-            RateLimiter::hit($key);
+            RateLimiter::increment($key);
         }
 
         return $this->headers($next($request), $windows, 60);

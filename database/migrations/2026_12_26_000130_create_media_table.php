@@ -35,7 +35,7 @@ return new class extends Migration
             $table->json('responsive_images');
             $table->unsignedInteger('order_column')->nullable()->index();
 
-            $table->nullableTimestamps();
+            $table->timestamps();
 
             $table->index(['organization_id', 'model_type', 'model_id']);
         });
