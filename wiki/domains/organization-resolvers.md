@@ -8,12 +8,19 @@ code_refs:
     - app/Auth/Resolvers/SessionOrganizationResolver.php
     - app/Auth/Resolvers/SingleOrganizationResolver.php
     - app/Auth/Resolvers/SubdomainOrganizationResolver.php
+    - app/Actions/FindHomeOrganization.php
     - app/Enums/HostKind.php
     - app/Http/Controllers/DomainCheckController.php
+    - app/Http/Controllers/OrganizationSwitchController.php
+    - app/Http/Middleware/RequireOrganization.php
+    - app/Http/Middleware/EndImpersonationWithoutGrant.php
     - app/Http/Middleware/RedirectCustomDomainToApex.php
     - app/Http/Middleware/ResolveOrganization.php
     - app/Providers/AppServiceProvider.php
     - app/Support/HostClassifier.php
+    - app/Support/MissingOrganizationResponse.php
+    - app/Support/OrganizationUrl.php
+    - bootstrap/app.php
     - config/organizations.php
 updated: 2026-12-26
 ---
@@ -49,6 +56,45 @@ Ordering matters: the middleware runs before route model binding, for the reason
 in [[architecture/resolve-before-routing]]. Sign-in is a separate mechanism, in
 [[features/authentication]]; the former `AuthDriver` seam that shared this
 directory is gone ([[domains/auth-drivers]], superseded).
+
+## Subdomain navigation
+
+In `subdomain` mode the host names the organization, so a member can end up on a
+host that binds nothing: the main host, another organization's subdomain or an
+unknown one. `app/Http/Middleware/RequireOrganization.php` hands that request to
+`app/Support/MissingOrganizationResponse.php`, which redirects a page visit to the
+home organization picked by `app/Actions/FindHomeOrganization.php`. JSON and
+precognition requests, and users with no home organization, get the screen that
+creates one. A read on an apex host keeps its path and query; everything else
+goes to `/dashboard`.
+
+`app/Support/OrganizationUrl.php` builds the address from `app.url` and the
+stored slug only, so a forged `Host` header cannot steer the redirect.
+`app/Http/Controllers/OrganizationSwitchController.php` uses the same builder to
+move the browser after a switch.
+
+A route that binds an organization-scoped model fails before the middleware runs.
+`bootstrap/app.php` answers that `OrganizationContextMissing` the same way, only
+for a signed-in user on a route with the `organization` middleware that has not
+passed it. `app/Support/MissingOrganizationResponse.php` does not check that a
+binding raised the exception, so a scoped query in a middleware that runs before
+`RequireOrganization` gets the same answer. Past that middleware, or on a route
+without it, the exception is still a reported 500. Moving the middleware ahead
+of the bindings was rejected: it also jumps ahead of the deactivation,
+impersonation and email verification checks.
+
+The session cookie has to cover the subdomains. Set `SESSION_DOMAIN` to the
+parent domain: without it a user has to sign in again on every subdomain.
+
+Known limits:
+
+- With nothing bound, `app/Http/Middleware/EndImpersonationWithoutGrant.php`
+  runs first and ends a grant-backed impersonation before the redirect. A route
+  that binds a model is the exception: `bootstrap/app.php` substitutes bindings
+  before the deactivation, verification and impersonation checks, so its
+  redirect answers first and those checks run on the home host.
+- With `organizations.strict` off, a deep link that binds a model with nothing
+  bound stays a 404.
 
 ## What else the provider binds
 

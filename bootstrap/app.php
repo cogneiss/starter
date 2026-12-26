@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Contracts\ErrorReporter;
+use App\Exceptions\OrganizationContextMissing;
 use App\Http\Controllers\HealthController;
 use App\Http\Middleware\EndImpersonationWithoutGrant;
 use App\Http\Middleware\EnforceOrganizationIdleTimeout;
@@ -26,6 +27,7 @@ use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\SetContentSecurityPolicy;
 use App\Http\Middleware\SetLocale;
 use App\Http\Middleware\ThrottleFailedApiAuthentication;
+use App\Support\MissingOrganizationResponse;
 use App\Support\UserFriendlyExceptionRegistrar;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -121,6 +123,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request): bool => $request->is('api/*', 'mcp') || $request->expectsJson(),
         );
+
+        // A route model binding that runs with no organization bound is
+        // answered like RequireOrganization would, and is not an error.
+        $exceptions->dontReportWhen(
+            fn (Throwable $throwable): bool => resolve(MissingOrganizationResponse::class)->handles($throwable, request()),
+        );
+
+        $exceptions->render(function (OrganizationContextMissing $exception, Request $request): ?Response {
+            $missing = resolve(MissingOrganizationResponse::class);
+
+            return $missing->handles($exception, $request) ? $missing->for($request) : null;
+        });
 
         // Framework-reported errors flow to the configured reporter; report()
         // runs before respond(), so the reference id exists when the 500

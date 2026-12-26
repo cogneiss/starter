@@ -805,6 +805,11 @@ is more than 45 days back.
 - Three resolvers ship behind one interface: `session` (default), `subdomain`,
   and `single` for apps that will only ever have one organization. Swap with
   `ORGANIZATIONS_RESOLVER`.
+- **Subdomain navigation.** In `subdomain` mode a signed-in member who reaches
+  an organization page with no organization bound is redirected to their home
+  organization's subdomain (`FindHomeOrganization` picks it: the current one, or
+  the first by name). The sidebar switcher moves the browser to the chosen
+  organization's subdomain. Set `SESSION_DOMAIN` so one sign-in covers them all.
 - Jobs that touch scoped models implement `OrganizationAware` and return
   `WithOrganizationContext` from `middleware()`, so the tenant survives the
   queue instead of leaking from whichever job ran before.

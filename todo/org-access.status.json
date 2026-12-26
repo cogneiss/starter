@@ -138,6 +138,12 @@
             "name": "phone verification by code, log driver only, off by default",
             "status": "passing",
             "command": "vendor/bin/pest tests/Feature/PhoneVerificationTest.php tests/Unit/Support/LogSmsSenderTest.php tests/Browser/PhoneVerificationTest.php tests/Unit/Actions/UpdateUserTest.php tests/Unit/Models/UserTest.php tests/Feature/Controllers/UserProfileControllerTest.php tests/Feature/GdprDeleteTest.php tests/Feature/PrecognitionParityTest.php tests/Unit/TypeScriptGenerationTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/ArchTest.php tests/Unit/Conventions/CacheConventionTest.php tests/Unit/Conventions/SchemaConventionTest.php --compact --no-coverage"
+    },
+    {
+            "name": "subdomain mode: redirect members to their organization's host and switch hosts",
+            "status": "passing",
+            "command": "php artisan test --compact tests/Feature/SubdomainNavigationTest.php",
+            "note": "2026-12-26: a member with no organization bound is redirected to their home organization's subdomain, and the switcher moves to the chosen one."
         }
     ]
 }

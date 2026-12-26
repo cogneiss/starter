@@ -193,3 +193,6 @@ checkout only.
   [[operations/custom-domains]]. Leave `SESSION_DOMAIN` unset (`config/session.php`):
   the session cookie then stays on the host that set it, and a custom host never
   shares the main host's session.
+- **Subdomain mode.** With `ORGANIZATIONS_RESOLVER=subdomain`, set
+  `SESSION_DOMAIN` to the parent domain: without it a user has to sign in again on every subdomain
+  ([[domains/organization-resolvers]]).
