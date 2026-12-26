@@ -98,15 +98,6 @@ that is not a whole non-negative number of micros (blank, `0.99`, `-5`) is unkno
 `included_seats` is not shown: Checkout charges every member, so next to a
 per-member price it would read as free seats (`tests/Feature/Billing/PricingPageTest.php`).
 
-## Usage prices
-
-A plan may carry a usage price per meter and interval in `metered_prices`, and
-`meters` in `config/billing.php` names the Stripe event and the counting class. A
-usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
-`PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
-`PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
-until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
-
 Each plan reaches the browser as `app/Data/BillingPricingPlanData.php`: the
 intervals that can be bought, the amounts, the seat cap, the trial days and the
 enabled features, with no Stripe price id.
@@ -115,6 +106,15 @@ Known limit: a signed-in member without `billing.manage` still sees "Choose in
 billing" when billing applies to their organization, and that page answers 403
 (`resources/js/pages/pricing.tsx`,
 `app/Http/Controllers/Concerns/ResolvesBillableOrganization.php`).
+
+## Usage prices
+
+A plan may carry a usage price per meter and interval in `metered_prices`, and
+`meters` in `config/billing.php` names the Stripe event and the counting class. A
+usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
+`PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
+`PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
+until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
 
 ## The free default plan
 
