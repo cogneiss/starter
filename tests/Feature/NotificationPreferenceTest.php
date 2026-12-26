@@ -19,6 +19,19 @@ function member(): User
     return User::factory()->forOrganization(Organization::factory()->create())->create();
 }
 
+/**
+ * The matrix of every notification the kit offers, so the tests also hold in a
+ * pruned tree that offers fewer.
+ *
+ * @return array<string, array<string, bool>>
+ */
+function preferenceMatrix(bool $mail, bool $database): array
+{
+    return collect(User::NOTIFICATION_CHANNELS)
+        ->map(fn (array $channels): array => collect($channels)->mapWithKeys(fn (string $channel): array => [$channel => $channel === 'mail' ? $mail : $database])->all())
+        ->all();
+}
+
 it('NotificationPreference shows every channel with nothing recorded as on', function (): void {
     $user = member();
 
@@ -27,8 +40,7 @@ it('NotificationPreference shows every channel with nothing recorded as on', fun
         ->assertOk()
         ->assertInertia(fn ($page) => $page
             ->component('user-notification-preference/edit')
-            ->where('preferences.organization_invitation_notification.mail', true)
-            ->where('preferences.organization_invitation_notification.database', true));
+            ->where('preferences', preferenceMatrix(true, true)));
 });
 
 it('NotificationPreference stores an opt-out', function (): void {
@@ -36,13 +48,12 @@ it('NotificationPreference stores an opt-out', function (): void {
 
     $this->actingAs($user)
         ->from(route('user-notification-preference.edit'))
-        ->patch(route('user-notification-preference.update'), [
-            'organization_invitation_notification' => ['mail' => '0', 'database' => '1'],
-        ])
+        ->patch(route('user-notification-preference.update'), collect(preferenceMatrix(false, true))
+            ->map(fn (array $channels): array => array_map(fn (bool $on): string => $on ? '1' : '0', $channels))
+            ->all())
         ->assertRedirect(route('user-notification-preference.edit'));
 
-    expect($user->refresh()->notificationPreferences())
-        ->toBe(['organization_invitation_notification' => ['mail' => false, 'database' => true]]);
+    expect($user->refresh()->notificationPreferences())->toBe(preferenceMatrix(false, true));
 });
 
 it('NotificationPreference rejects a missing channel', function (): void {

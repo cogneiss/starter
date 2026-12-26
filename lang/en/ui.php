@@ -17,6 +17,10 @@ return [
         'nl' => 'Nederlands',
     ],
 
+    'social_auth' => [
+        'failed' => 'Sign-in with :provider did not complete. Try again, or use another way to sign in.',
+    ],
+
     'impersonation' => [
         'banner' => 'You are impersonating this account as :name.',
         'banner_unknown' => 'You are impersonating this account.',
@@ -100,6 +104,20 @@ return [
         'ai_kill_switch_help' => 'Turns the AI layer off for every organization until switched back.',
         'save' => 'Save settings',
         'nav' => 'Settings',
+    ],
+
+    'admin_users' => [
+        'column' => 'Status',
+        'disable' => 'Disable',
+        'enable' => 'Enable',
+        'disable_title' => 'Disable this account?',
+        'disable_description' => 'The person is signed out and cannot sign in. Their API and MCP tokens stop working but are kept. Everything they own stays, and they stop counting as a billed seat.',
+        'enable_title' => 'Enable this account?',
+        'enable_description' => 'The person can sign in again and their API tokens work again.',
+        'disabled' => 'Account disabled.',
+        'enabled' => 'Account enabled.',
+        'error_self' => 'You cannot disable your own account.',
+        'error_last_admin' => 'You are the last active platform admin, so you cannot delete this account.',
     ],
 
     'credits' => [
@@ -212,7 +230,7 @@ return [
         'value_tenancy_title' => 'Organizations from day one',
         'value_tenancy_body' => 'Every record belongs to an organization, and a query with no organization bound throws instead of leaking. Invitations, roles, suspension and an org switcher are included.',
         'value_auth_title' => 'Sign-in people actually use',
-        'value_auth_body' => 'Passkeys, magic links, Google and GitHub, two-factor with recovery codes, browser sessions and login history. Every path respects two-factor.',
+        'value_auth_body' => 'Passkeys, magic links, Google, GitHub and Microsoft, two-factor with recovery codes, browser sessions and login history. Every path respects two-factor.',
         'value_types_title' => 'Typed end to end',
         'value_types_body' => 'PHPStan at max, 100% type coverage, and typed Inertia payloads, so a renamed field breaks the build instead of rendering undefined.',
         'value_agents_title' => 'Built to work with AI agents',
@@ -250,6 +268,28 @@ return [
             'not-included' => 'Left out on purpose',
             'billing' => 'Billing',
         ],
+    ],
+
+    'legal' => [
+        'terms' => 'Terms of service',
+        'privacy' => 'Privacy notice',
+        'version' => 'Version',
+        'accept_before' => 'I agree to the',
+        'accept_middle' => 'and have read the',
+        'accept_after' => '',
+        'social_notice_before' => 'By continuing you agree to the',
+        'social_notice_middle' => 'and confirm you have read the',
+        'social_notice_after' => '',
+    ],
+
+    'cookies' => [
+        'region' => 'Cookie consent',
+        'title' => 'Cookies and analytics',
+        'body' => 'We use cookies to measure how the service is used. Nothing is sent until you say yes, and you can change your answer at any time.',
+        'accept' => 'Accept',
+        'decline' => 'Decline',
+        'settings' => 'Cookie settings',
+        'privacy_link' => 'Read the privacy notice',
     ],
 
     'member_remove' => [
@@ -556,6 +596,12 @@ return [
         'trial_mail_subject' => 'Your :organization trial ends on :date',
         'trial_mail_line' => 'The free trial of :organization ends on :date. The subscription is then charged to the card on file.',
         'trial_mail_action' => 'Manage billing',
+        'payment_failed' => [
+            'subject' => 'A payment for :organization failed',
+            'line' => 'The latest payment for :organization did not go through. Update the payment method to keep the organization active.',
+            'next_attempt' => 'Stripe will try again on :date.',
+            'action' => 'Fix payment',
+        ],
         'already_subscribed' => 'This organization already has a subscription. Use the customer portal to change it.',
         'no_price' => 'This plan has no price for that interval.',
         'too_many_seats' => 'This plan allows :max seats and :used are in use. Remove members first.',
@@ -593,6 +639,36 @@ return [
             'pricing_note' => 'API requests, including calls from remote MCP clients, are billed on top of the member price, at the rate in Stripe.',
             'checkout_note' => 'API requests, including calls from remote MCP clients, are billed on top of the member price, on the same invoice.',
             'portal_note' => 'The customer portal cannot change the plan while API requests are billed. You can still update the card or cancel there.',
+        ],
+        'revenue' => [
+            'nav' => 'Revenue',
+            'title' => 'Revenue',
+            'description' => 'Monthly recurring revenue, how it moved and how much was lost.',
+            'mrr' => 'MRR',
+            'paying' => 'Paying subscriptions',
+            'trialing' => 'Trials',
+            'unpriced' => 'Unpriced subscriptions',
+            'unpriced_hint' => 'Paying on a plan or amount that is not in the catalog. They keep their last counted value.',
+            'customer_churn' => 'Customer churn, 30 days',
+            'revenue_churn' => 'Revenue churn, 30 days',
+            'not_enough_history' => 'Not enough history',
+            'definitions_title' => 'Definitions',
+            'definition_mrr' => 'MRR is the list price per seat times the seats of each default subscription that is active or past due and has not ended. Yearly prices are divided by 12, rounded down. A subscription set to cancel counts until it ends.',
+            'definition_excluded' => 'Left out: trials, unpaid and incomplete subscriptions, tax, discounts, credit packs and metered usage.',
+            'definition_churn' => 'Churn over 30 days is the subscriptions (or MRR) lost in the window divided by those paying at its start.',
+            'definition_movement' => 'A movement is filed under the day its snapshot was captured, not the day it happened. A missed day rolls into the next snapshot.',
+            'mrr_chart_title' => 'MRR over time',
+            'mrr_chart_summary' => 'MRR over the last :days days, now :current.',
+            'movement_chart_title' => 'Monthly movement',
+            'movement_chart_summary' => 'New, expansion, contraction and churned MRR for :months months.',
+            'empty' => 'No snapshots yet. The first one is written by billing:snapshot-revenue.',
+            'series' => [
+                'mrr' => 'MRR',
+                'new' => 'New',
+                'expansion' => 'Expansion',
+                'contraction' => 'Contraction',
+                'churned' => 'Churned',
+            ],
         ],
     ],
 ];

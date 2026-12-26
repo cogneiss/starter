@@ -15,6 +15,10 @@ return [
         'nl' => 'Nederlands',
     ],
 
+    'social_auth' => [
+        'failed' => 'Inloggen met :provider is niet gelukt. Probeer het opnieuw of log op een andere manier in.',
+    ],
+
     'impersonation' => [
         'banner' => 'Je bekijkt dit account als :name.',
         'banner_unknown' => 'Je bekijkt dit account.',
@@ -98,6 +102,20 @@ return [
         'ai_kill_switch_help' => 'Zet de AI-laag voor elke organisatie uit totdat dit weer wordt aangezet.',
         'save' => 'Instellingen opslaan',
         'nav' => 'Instellingen',
+    ],
+
+    'admin_users' => [
+        'column' => 'Status',
+        'disable' => 'Uitschakelen',
+        'enable' => 'Inschakelen',
+        'disable_title' => 'Dit account uitschakelen?',
+        'disable_description' => 'De persoon wordt uitgelogd en kan niet meer inloggen. API- en MCP-tokens werken niet meer maar blijven bewaard. Alles wat de persoon bezit blijft staan en telt niet meer mee als betaalde plek.',
+        'enable_title' => 'Dit account inschakelen?',
+        'enable_description' => 'De persoon kan weer inloggen en API-tokens werken weer.',
+        'disabled' => 'Account uitgeschakeld.',
+        'enabled' => 'Account ingeschakeld.',
+        'error_self' => 'Je kunt je eigen account niet uitschakelen.',
+        'error_last_admin' => 'Je bent de laatste actieve platformbeheerder, dus je kunt dit account niet verwijderen.',
     ],
 
     'credits' => [
@@ -210,7 +228,7 @@ return [
         'value_tenancy_title' => 'Organisaties vanaf dag één',
         'value_tenancy_body' => 'Elk record hoort bij een organisatie, en een query zonder gekoppelde organisatie geeft een fout in plaats van data te lekken. Uitnodigingen, rollen, opschorting en een organisatiewisselaar zitten erbij.',
         'value_auth_title' => 'Inloggen zoals mensen het willen',
-        'value_auth_body' => 'Passkeys, magische links, Google en GitHub, tweestapsverificatie met herstelcodes, browsersessies en inloggeschiedenis. Elke route respecteert tweestapsverificatie.',
+        'value_auth_body' => 'Passkeys, magische links, Google, GitHub en Microsoft, tweestapsverificatie met herstelcodes, browsersessies en inloggeschiedenis. Elke route respecteert tweestapsverificatie.',
         'value_types_title' => 'Getypeerd van begin tot eind',
         'value_types_body' => 'PHPStan op maximaal niveau, 100% typedekking en getypeerde Inertia-payloads, zodat een hernoemd veld de build breekt in plaats van undefined te tonen.',
         'value_agents_title' => 'Gebouwd voor samenwerking met AI-agents',
@@ -248,6 +266,28 @@ return [
             'not-included' => 'Bewust weggelaten',
             'billing' => 'Facturatie',
         ],
+    ],
+
+    'legal' => [
+        'terms' => 'Gebruiksvoorwaarden',
+        'privacy' => 'Privacyverklaring',
+        'version' => 'Versie',
+        'accept_before' => 'Ik ga akkoord met de',
+        'accept_middle' => 'en heb de',
+        'accept_after' => 'gelezen',
+        'social_notice_before' => 'Door verder te gaan ga je akkoord met de',
+        'social_notice_middle' => 'en bevestig je dat je de',
+        'social_notice_after' => 'hebt gelezen',
+    ],
+
+    'cookies' => [
+        'region' => 'Cookietoestemming',
+        'title' => 'Cookies en analyse',
+        'body' => 'We gebruiken cookies om te meten hoe de dienst wordt gebruikt. Er wordt niets verstuurd voordat je ja zegt, en je kunt je keuze op elk moment wijzigen.',
+        'accept' => 'Accepteren',
+        'decline' => 'Weigeren',
+        'settings' => 'Cookie-instellingen',
+        'privacy_link' => 'Lees de privacyverklaring',
     ],
 
     'member_remove' => [
@@ -554,6 +594,12 @@ return [
         'trial_mail_subject' => 'Je proefperiode van :organization eindigt op :date',
         'trial_mail_line' => 'De gratis proefperiode van :organization eindigt op :date. Daarna wordt het abonnement van de opgeslagen kaart afgeschreven.',
         'trial_mail_action' => 'Facturering beheren',
+        'payment_failed' => [
+            'subject' => 'Een betaling voor :organization is mislukt',
+            'line' => 'De laatste betaling voor :organization is niet gelukt. Werk de betaalmethode bij om de organisatie actief te houden.',
+            'next_attempt' => 'Stripe probeert het opnieuw op :date.',
+            'action' => 'Betaling herstellen',
+        ],
         'already_subscribed' => 'Deze organisatie heeft al een abonnement. Gebruik het klantenportaal om het te wijzigen.',
         'no_price' => 'Dit abonnement heeft geen prijs voor die periode.',
         'too_many_seats' => 'Dit abonnement staat :max plekken toe en er zijn er :used in gebruik. Verwijder eerst leden.',
@@ -591,6 +637,36 @@ return [
             'pricing_note' => 'API-verzoeken, ook die van externe MCP-clients, worden bovenop de prijs per lid gefactureerd, tegen het tarief in Stripe.',
             'checkout_note' => 'API-verzoeken, ook die van externe MCP-clients, worden bovenop de prijs per lid gefactureerd, op dezelfde factuur.',
             'portal_note' => 'Het klantenportaal kan het abonnement niet wijzigen zolang API-verzoeken worden gefactureerd. De kaart bijwerken of opzeggen kan er wel.',
+        ],
+        'revenue' => [
+            'nav' => 'Omzet',
+            'title' => 'Omzet',
+            'description' => 'Maandelijks terugkerende omzet, hoe die zich bewoog en hoeveel verloren ging.',
+            'mrr' => 'MRR',
+            'paying' => 'Betalende abonnementen',
+            'trialing' => 'Proefperiodes',
+            'unpriced' => 'Abonnementen zonder prijs',
+            'unpriced_hint' => 'Betalend op een plan of bedrag dat niet in de catalogus staat. Ze houden hun laatst getelde waarde.',
+            'customer_churn' => 'Klantverloop, 30 dagen',
+            'revenue_churn' => 'Omzetverloop, 30 dagen',
+            'not_enough_history' => 'Te weinig geschiedenis',
+            'definitions_title' => 'Definities',
+            'definition_mrr' => 'MRR is de lijstprijs per plek maal het aantal plekken van elk standaardabonnement dat actief of achterstallig is en niet is beëindigd. Jaarprijzen worden door 12 gedeeld, naar beneden afgerond. Een abonnement dat is opgezegd telt mee tot het eindigt.',
+            'definition_excluded' => 'Niet meegeteld: proefperiodes, onbetaalde en onvolledige abonnementen, btw, kortingen, tegoedpakketten en gemeten gebruik.',
+            'definition_churn' => 'Verloop over 30 dagen is het aantal verloren abonnementen (of MRR) in die periode, gedeeld door wat er bij de start betaalde.',
+            'definition_movement' => 'Een beweging staat op de dag waarop de momentopname is gemaakt, niet op de dag waarop ze gebeurde. Een gemiste dag valt door naar de volgende momentopname.',
+            'mrr_chart_title' => 'MRR in de tijd',
+            'mrr_chart_summary' => 'MRR over de laatste :days dagen, nu :current.',
+            'movement_chart_title' => 'Maandelijkse beweging',
+            'movement_chart_summary' => 'Nieuwe, uitgebreide, verkleinde en verloren MRR over :months maanden.',
+            'empty' => 'Nog geen momentopnames. De eerste wordt geschreven door billing:snapshot-revenue.',
+            'series' => [
+                'mrr' => 'MRR',
+                'new' => 'Nieuw',
+                'expansion' => 'Uitbreiding',
+                'contraction' => 'Verkleining',
+                'churned' => 'Verloren',
+            ],
         ],
     ],
 ];

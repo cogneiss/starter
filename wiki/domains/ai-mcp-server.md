@@ -20,7 +20,7 @@ code_refs:
     - .mcp.json
     - tests/Feature/Ai/McpServerTest.php
     - tests/Feature/Mcp/McpProtocolTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # AI MCP server
@@ -120,6 +120,12 @@ the `list-records` and `show-record` tools, cover only the resources whose
 `read:<key>` the token holds, and any other key answers "Resource not found".
 Writes stay propose-only, spent by a human in the app. `.mcp.json` is unchanged.
 Proof: `tests/Feature/Mcp/RemoteMcpEndpointTest.php`.
+
+A token of a disabled account is a 401 here as on `/api/v1`: the
+`Sanctum::authenticateAccessTokensUsing` callback in `AppServiceProvider`
+refuses it without revoking it, so enabling the account brings the integration
+back ([[operations/ops-api-tokens]]). The stdio entry has no token, so that
+callback does not run for it.
 
 ### Why it is shaped this way
 

@@ -19,7 +19,7 @@ code_refs:
     - app/Ai/ConfirmableActions.php
     - tests/Unit/ArchTest.php
     - app/Support/RowSecurity.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # AI agents and tools

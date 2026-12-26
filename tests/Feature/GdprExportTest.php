@@ -2,8 +2,10 @@
 
 declare(strict_types=1);
 
+use App\Enums\LegalDocument;
 use App\Jobs\BuildGdprExport;
 use App\Models\Activity;
+use App\Models\LegalAcceptance;
 use App\Models\Organization;
 use App\Models\TempUpload;
 use App\Models\User;
@@ -78,6 +80,22 @@ it('builds a ZIP holding the profile and one JSON file per declared table', func
 
     expect($memberships)->toHaveCount(1)
         ->and($memberships[0]['user_id'])->toBe($this->member->id);
+});
+
+it('exports the legal acceptances of the user', function (): void {
+    LegalAcceptance::factory()->create([
+        'user_id' => $this->member->id,
+        'document' => LegalDocument::Privacy,
+        'version' => '2026-12-26',
+    ]);
+
+    new BuildGdprExport($this->member->id)->handle();
+
+    $rows = json_decode((string) exportArchive($this->member)->getFromName('tables/legal_acceptances.json'), true);
+
+    expect($rows)->toHaveCount(1)
+        ->and($rows[0]['document'])->toBe('privacy')
+        ->and($rows[0]['version'])->toBe('2026-12-26');
 });
 
 it('embeds the actual bytes of every upload the user owns, not a path reference', function (): void {

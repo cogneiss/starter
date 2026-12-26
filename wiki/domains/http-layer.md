@@ -159,7 +159,8 @@ the platform AI kill switch is on ([[domains/ai-kill-switch-and-reservations]]).
 
 Every write goes through a form request in `app/Http/Requests`, named after the
 action it validates (`CreateUserRequest`, `UpdateOrganizationRequest`, and so on).
-Registration (`CreateUserRequest`) checks the email field with
+Registration (`CreateUserRequest`) also requires `terms` to be accepted, and
+`UserController@store` drops it before the attributes reach `CreateUser`. It checks the email field with
 `app/Rules/ValidEmail.php`, and the profile form (`UpdateUserRequest`) does the
 same for an address that changed. The rule matches the whole value against a
 lower-case pattern and fails a value that is not a string. The pattern allows
@@ -186,7 +187,7 @@ Authorization does not live here; it lives in the policies
 | `HandleInertiaRequests`        | shares the props every page gets                                          |
 | `ResolveOrganization`          | binds the current organization ([[domains/organization-resolvers]])       |
 | `RequireOrganization`          | alias `organization` — no organization, no further                        |
-| `EnsureUserIsActive`           | a suspended or deactivated user is signed out; an impersonated one ends the impersonation |
+| `EnsureUserIsActive`           | a suspended or deactivated user is signed out; an impersonated one ends the impersonation; an impersonation whose admin is deactivated or gone ends in a sign-out |
 | `EnsureTwoFactorEnabled`       | alias `two-factor` — holds a member on setup when their org requires it, except while impersonating |
 | `ForbiddenDuringImpersonation` | alias `not-impersonating` — blocks destructive routes while impersonating |
 | `HandleAppearance`             | reads the `appearance` cookie so the server renders the right theme       |

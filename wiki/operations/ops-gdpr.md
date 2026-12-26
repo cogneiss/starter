@@ -12,7 +12,9 @@ code_refs:
     - tests/Feature/GdprDeleteTest.php
     - tests/Feature/GdprPurgeTest.php
     - app/Notifications/GdprExportReady.php
-updated: 2026-12-21
+    - app/Models/LegalAcceptance.php
+    - config/gdpr.php
+updated: 2026-12-26
 ---
 
 # GDPR export and deletion
@@ -29,6 +31,11 @@ any. The download link is signed and expires. When the ZIP is built, `BuildGdprE
 email instead of by click. `<user>` is a user id or an email address, and
 `app/Console/Commands/GdprExportCommand.php` lower-cases it before the lookup,
 so an address pasted from the request in capitals still finds the account.
+
+The `legal_acceptances` table is declared in `config/gdpr.php`, so the export holds one JSON
+file of the acceptances. `DeleteAccount` keeps those rows (they hold no name, address, IP or
+user agent) and `gdpr:purge` removes them with the user by cascade
+(`app/Models/LegalAcceptance.php`).
 
 ## Deletion
 

@@ -14,7 +14,13 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-12-21
+    - app/Support/Analytics/CookieConsent.php
+    - app/Http/Middleware/HonorDoNotTrack.php
+    - app/Http/Controllers/SessionController.php
+    - resources/js/lib/analytics.ts
+    - resources/js/components/cookie-consent.tsx
+    - tests/Feature/CookieConsentTest.php
+updated: 2026-12-26
 ---
 
 # The analytics seam
@@ -57,6 +63,25 @@ Global Privacy Control is not read by either file. `HonorDoNotTrack`
 only shares the same `DNT: 1` signal with the front end as the Inertia prop
 `doNotTrack`; its docblock says the application ships the signal, not front-end
 analytics.
+
+## Consent
+
+With `POSTHOG_KEY` set and no `DNT: 1`, the shared prop `cookieConsent.required`
+is true and a banner asks for an answer, stored in the first-party
+`cookie_consent` cookie (`granted` or `denied`, 180 days, left unencrypted so the
+browser can write it). `DispatchesAnalytics::suppressed()` then sends nothing for
+a request that has a session unless the cookie is `granted`; a missing or unknown
+value counts as denied (`app/Support/Analytics/CookieConsent.php`). `HonorDoNotTrack`
+records the answer in Laravel Context, which travels with every job the request
+queues, so a denied visitor's import job sends nothing either. A call with no
+session and no such answer (an API token, the console, the scheduler) is still
+sent: those events carry a model name and ids only. Logging out expires the cookie
+(`SessionController::destroy`), because events carry the signed-in person's id and
+the next person on that browser has not been asked. The browser gate in `resources/js/lib/analytics.ts`
+is closed until `setAnalyticsConsent(true)` and resets the provider on withdrawal.
+The Stripe webhook runs in the `web` group, so its events are suppressed; that is
+recorded as a known limit in `DispatchesAnalytics`. The Do Not Track section above
+is unchanged: DNT still wins over a granted cookie.
 
 Deleting an account ([[operations/ops-gdpr]]) leaves nothing to scrub here
 precisely because identifiers were anonymised on the way out.

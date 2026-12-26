@@ -31,6 +31,8 @@ code_refs:
     - resources/js/pages/organization/ai-usage.tsx
     - app/Support/Blog/BlogPost.php
     - app/Http/Controllers/DashboardController.php
+    - app/Http/Controllers/LegalPageController.php
+    - app/Actions/LoadLegalPage.php
 updated: 2026-12-26
 ---
 
@@ -136,6 +138,12 @@ routing stays server-side through `Inertia::render` in `routes/web.php` and the
 controllers ([[domains/http-layer]]).
 
 ## Added since
+
+`legal.show` serves `content/legal/terms.md` and `privacy.md` through `LoadLegalPage`
+(`app/Http/Controllers/LegalPageController.php`). Each file keeps a quoted `version`
+in its front matter, and a missing file or version throws instead of being skipped,
+because an acceptance row names that version. Both pages are in the sitemap and the
+footer.
 
 `DocController::show` now delegates to the `RenderDocPage` action, the same one
 the in-app help drawer calls, and `config/site.php` carries the `help_topics`

@@ -4,6 +4,7 @@ import {
     configureAnalytics,
     identifyOnce,
     resetAnalytics,
+    setAnalyticsConsent,
     trackPageview,
 } from './analytics';
 
@@ -22,6 +23,7 @@ function fakeProvider() {
 
 beforeEach(() => {
     configureAnalytics(null, false);
+    setAnalyticsConsent(false);
     resetAnalytics();
 });
 
@@ -37,6 +39,7 @@ describe('analytics', () => {
     it('sends nothing when Do Not Track is on, regardless of provider', () => {
         const { provider, calls } = fakeProvider();
         configureAnalytics(provider, true);
+        setAnalyticsConsent(true);
 
         trackPageview('/dashboard');
         identifyOnce('u1', 'o1');
@@ -47,6 +50,7 @@ describe('analytics', () => {
     it('captures a pageview with the url', () => {
         const { provider, calls } = fakeProvider();
         configureAnalytics(provider, false);
+        setAnalyticsConsent(true);
 
         trackPageview('/settings');
 
@@ -58,6 +62,7 @@ describe('analytics', () => {
     it('identifies and groups once per user', () => {
         const { provider, calls } = fakeProvider();
         configureAnalytics(provider, false);
+        setAnalyticsConsent(true);
 
         identifyOnce('u1', 'o1');
         identifyOnce('u1', 'o1');
@@ -71,6 +76,7 @@ describe('analytics', () => {
     it('skips group without an organization', () => {
         const { provider, calls } = fakeProvider();
         configureAnalytics(provider, false);
+        setAnalyticsConsent(true);
 
         identifyOnce('u1', null);
 
@@ -80,6 +86,7 @@ describe('analytics', () => {
     it('reset clears identity and forwards to the provider', () => {
         const { provider, calls } = fakeProvider();
         configureAnalytics(provider, false);
+        setAnalyticsConsent(true);
 
         identifyOnce('u1', null);
         resetAnalytics();
@@ -90,5 +97,34 @@ describe('analytics', () => {
             'reset',
             'identify',
         ]);
+    });
+
+    it('is closed by default, until consent is granted', () => {
+        const { provider, calls } = fakeProvider();
+        configureAnalytics(provider, false);
+
+        trackPageview('/dashboard');
+        identifyOnce('u1', 'o1');
+
+        expect(calls).toEqual([]);
+
+        setAnalyticsConsent(true);
+        trackPageview('/dashboard');
+
+        expect(calls).toEqual([
+            { method: 'capture', args: ['$pageview', { url: '/dashboard' }] },
+        ]);
+    });
+
+    it('resets the provider and stops sending when consent is withdrawn', () => {
+        const { provider, calls } = fakeProvider();
+        configureAnalytics(provider, false);
+        setAnalyticsConsent(true);
+        identifyOnce('u1', null);
+
+        setAnalyticsConsent(false);
+        trackPageview('/after');
+
+        expect(calls.map((c) => c.method)).toEqual(['identify', 'reset']);
     });
 });

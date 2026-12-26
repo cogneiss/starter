@@ -51,6 +51,12 @@ final readonly class TransferOrganizationOwnership
                 ]);
             }
 
+            if ($target->user->is_active === false) {
+                throw ValidationException::withMessages([
+                    'membership' => __('Ownership cannot go to a disabled account.'),
+                ]);
+            }
+
             if ($target->is($actor) || ! $target->isActive()) {
                 throw ValidationException::withMessages([
                     'membership' => __('Ownership can only go to another active member.'),

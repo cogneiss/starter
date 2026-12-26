@@ -33,6 +33,7 @@ final class CreateUserRequest extends FormRequest
                 'confirmed',
                 Password::defaults(),
             ],
+            'terms' => ['accepted'],
         ];
     }
 }

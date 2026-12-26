@@ -18,6 +18,7 @@ final readonly class CreateUser
         private CreateOrganization $organizations,
         private AssertRegistrationAllowed $registration,
         private AcceptOrganizationInvitation $invitations,
+        private RecordLegalAcceptance $legal,
     ) {}
 
     /**
@@ -37,6 +38,8 @@ final readonly class CreateUser
                 ...$attributes,
                 'password' => $password,
             ]);
+
+            $this->legal->handle($user);
 
             WaitlistEntry::query()->where('email', $email)->delete();
 

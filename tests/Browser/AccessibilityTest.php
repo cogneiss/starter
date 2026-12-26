@@ -159,3 +159,26 @@ it('is accessible with the detail drawer open, alongside the route announcer', f
         ->assertNoAccessibilityIssues(level: 3)
         ->assertNoJavaScriptErrors();
 });
+
+it('is accessible with the cookie banner showing', function (string $url, string $title): void {
+    config()->set('services.posthog.key', 'phc_test');
+
+    visit($url)->wait(1)
+        ->assertPresent('[data-test="cookie-consent"]')
+        ->assertNoAccessibilityIssues(level: 3)
+        ->assertNoJavaScriptErrors()
+        ->assertTitle($title);
+})->with([
+    'welcome' => ['/', 'Laravel starter kit - Laravel'],
+    'login' => ['/login', 'Log in - Laravel'],
+]);
+
+it('is accessible with the cookie banner showing when signed in', function (): void {
+    $this->actingAs(User::factory()->forOrganization(Organization::factory()->create())->create());
+    config()->set('services.posthog.key', 'phc_test');
+
+    visit('/dashboard')->wait(1)
+        ->assertPresent('[data-test="cookie-consent"]')
+        ->assertNoAccessibilityIssues(level: 3)
+        ->assertNoJavaScriptErrors();
+});

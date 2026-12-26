@@ -75,3 +75,12 @@ it('names the currency in upper case and falls back to USD when it is blank', fu
     config()->set('cashier.currency');
     expect((new PlanCatalog)->currency())->toBe('USD');
 });
+
+it('treats an amount that is not a whole non-negative number as unknown', function (string $bad): void {
+    config()->set('billing.plans.pro.amounts', ['monthly' => $bad, 'yearly' => '5000000']);
+
+    $pro = (new PlanCatalog)->find('pro');
+
+    expect($pro?->amountMicros('monthly'))->toBeNull()
+        ->and($pro?->amountMicros('yearly'))->toBe(5_000_000);
+})->with(['0.99', '-0.5', '12.50', '-1', 'abc', '1e6', '']);

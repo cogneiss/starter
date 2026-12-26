@@ -11,7 +11,7 @@ touch. Setup instructions live in [README.md](README.md).
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Registration          | Name, email, password. Sends a verification email and logs the user in.                                                                                                                                    |
 | Password login        | Email and password, with "remember me" and rate limiting.                                                                                                                                                  |
-| Social login          | Google and GitHub through Socialite. Off by default; an OAuth email that matches an existing verified account links to it instead of creating a second one, and an unverified match is refused. |
+| Social login          | Google, GitHub and Microsoft (Entra ID) through Socialite. Off by default; an OAuth email that matches an existing verified account links to it instead of creating a second one, and an unverified match is refused. A Microsoft identity is keyed on tenant and object id, and its email counts only when the ID token's `xms_edov` claim is true. |
 | Magic link            | Request a one-time login link by email. Tokens last 15 minutes, work once, and never reveal whether an address is registered.                                                                              |
 | Passkeys              | Register and sign in with WebAuthn (Touch ID, Face ID, Windows Hello, hardware keys) via Fortify. Passwordless, and throttled to 10 attempts a minute.                                                     |
 | Two-factor auth       | TOTP with a QR code, confirmation step, and single-use recovery codes. Enabling it requires a password confirmation.                                                                                       |
@@ -64,6 +64,13 @@ link to the register form with the address filled in, and each decision is
 audited. The entry is deleted when the person registers. Waitlist mode never
 admits on an invitation: a person with only a pending invitation is refused
 there, by design.
+
+Every account `CreateUser` makes gets one `legal_acceptances` row per document
+(terms and privacy), written by `RecordLegalAcceptance` in the same transaction
+with the version the file holds at that moment, never one the request sends. The
+register form needs the terms box ticked; a first social sign-in has no form, so
+the login page says that continuing accepts both. Existing accounts are not
+asked again.
 
 ### Account settings
 
@@ -320,6 +327,11 @@ the Markdown into safe HTML (raw HTML is escaped) and `RewriteDocLinks` points
 links between wiki pages at the right `/docs` URL. The `site` file in `config/`
 holds the paths they read.
 
+The terms and the privacy notice are Markdown files in `content/legal/`, served
+at `legal.show` (`/legal/terms` and `/legal/privacy`) and read by
+`LoadLegalPage`. Each file carries a quoted `version` in its front matter; both
+pages are in the sitemap and the footer.
+
 ### Interface
 
 - Inertia v3 + React 19 single-page experience with server-side routing.
@@ -331,6 +343,10 @@ holds the paths they read.
 - Tailwind v4, responsive down to mobile, collapsible sidebar with persisted
   state.
 - Password fields have a show/hide toggle with a proper `aria-label`.
+- A cookie banner that appears only when analytics is configured and Do Not Track
+  is off. Accept and decline look the same, the answer lives in the first-party
+  `cookie_consent` cookie, and a "Cookie settings" link in the footer and the
+  user menu reopens it (`resources/js/components/cookie-consent.tsx`).
 - Semantic value components in `resources/js/components/value` for the values
   every app renders the same way and formats differently on every page: `Money`,
   `Percent`, `DateValue`, `RelativeTime`, `BooleanPill`, `StatusBadge`,
@@ -476,7 +492,9 @@ credential resolves, never to a header or a route parameter.
    (`app/Http/Controllers/HealthController.php`).
 7. **Error reporting and analytics seams** — Sentry and PostHog wired but
    silent until their keys exist (`config/services.php`,
-   `app/Support/Analytics/`).
+   `app/Support/Analytics/`). With a PostHog key set, a request that has a
+   session sends nothing until the visitor accepts the cookie banner
+   (`app/Support/Analytics/CookieConsent.php`).
 8. **Signed outgoing webhooks** — per-endpoint secrets, Standard Webhooks
    headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, secrets
    shaped `whsec_<base64>`), a retry ladder, deactivation after repeated
@@ -488,7 +506,10 @@ credential resolves, never to a header or a route parameter.
    announcements: scheduled, per-organization or global banners that members
    dismiss for good (`app/Models/Announcement.php`,
    `app/Actions/DismissAnnouncement.php`,
-   `resources/js/components/announcement-banners.tsx`).
+   `resources/js/components/announcement-banners.tsx`). A platform admin can
+   also disable and re-enable a user from the users page: sessions end, API and
+   MCP tokens are refused but kept, and the seat is released
+   (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`).
 10. **Idempotency keys for API writes** — `app/Http/Middleware/EnforceIdempotencyKey.php`
     makes a POST, PATCH or DELETE safe to retry: the first request with an
     `Idempotency-Key` runs and its response is stored in
@@ -544,7 +565,8 @@ and `admin.pages`; announcements are written on `admin.announcements.create`,
 (`SaveAnnouncement`), shown to members through `VisibleAnnouncements` and
 dismissed on `announcement.dismiss`. An admin adds AI credit to an organization
 on `admin.ai-credits.create` and `admin.ai-credits.store`, which run
-`GrantAiCredits`. `SyncPermissions` creates any permission in the catalog that
+`GrantAiCredits`. An admin switches an account off and on at `admin.users.update`, which runs
+`DisableUser` or `EnableUser`. `SyncPermissions` creates any permission in the catalog that
 is missing from the database and reports the ones the catalog no longer knows.
 
 Platform settings are the switches an admin flips for the whole platform rather
@@ -609,6 +631,12 @@ zero-subtotal first invoice grants nothing. `customer.subscription.trial_will_en
 queues a mail to the active owners (`app/Notifications/TrialEndingNotification.php`),
 unless the subscription ends at or before the trial end. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
+
+**Payment-failed notice** — `invoice.payment_failed` tells the active owners once per
+invoice, by mail and in the app, with a link to the billing page
+(`app/Notifications/PaymentFailedNotification.php`). Stripe's retries share the invoice
+id, so they send nothing more; a first checkout payment and an archived organization
+send nothing. Each owner can switch either channel off in the notification settings.
 
 **Stripe Tax** — off by default. With `BILLING_TAX_ENABLED=true`
 (`config/billing.php`, `tax.enabled`), `app/Providers/AppServiceProvider.php`
@@ -680,6 +708,29 @@ non-zero when a report was given up on or a subscription holds a usage item no
 configured price explains.
 `app/Billing/UsageMeter.php` is the seam for another meter. The customer
 portal cannot change the plan of a subscription with a usage line.
+
+**Revenue metrics** — `/admin/revenue` (`admin.revenue`,
+`app/Http/Controllers/Admin/AdminRevenueController.php`) shows a platform admin
+the MRR now, the paying, trialing and unpriced subscriptions, 30-day customer
+and revenue churn (`app/Actions/SummarizeRevenue.php`), an MRR chart and a monthly chart of new, expansion,
+contraction and churned MRR; it is a 404 while billing is off. MRR is the list
+price per seat times the seats of each `default` subscription that is `active`
+or `past_due` and has not ended (yearly divided by 12, rounded down), read
+through `PlanCatalog::lineFor` in `app/Billing/RevenueCalculator.php`; trials,
+unpaid and incomplete subscriptions, tax, discounts, credit packs and metered
+usage are left out. A paying subscription on an unknown plan or amount is
+counted as unpriced and keeps its last counted value, never 0.
+`billing:snapshot-revenue` (`app/Actions/CaptureRevenueSnapshot.php`) writes one
+`revenue_snapshots` row a day at 00:10 and splits the change into new,
+expansion, contraction and churn so that each day's MRR equals the previous
+day's plus the movement; churn is what remains, so a purged organization still
+balances. The first snapshot is a baseline with no movement, and none is
+written while a paying subscription is unpriced. After that, a change to
+`amounts` shows as expansion or contraction, but a subscription that was
+unpriced at its last snapshot and gets a price later is reported as new. A
+movement is filed under the day it was captured. Churn reads "Not enough
+history" until a snapshot is 30 days old, and again when the newest one that old
+is more than 45 days back.
 
 ## Developer experience
 
@@ -1254,6 +1305,7 @@ Local loops:
 | `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
 | `php artisan billing:sync-seats`               | Reconcile the billed seat quantity of every subscribed organization, daily.    |
 | `php artisan billing:report-usage`             | Report the metered usage of every subscribed organization to Stripe, hourly.   |
+| `php artisan billing:snapshot-revenue`         | Write today's platform revenue snapshot (MRR and its movement), daily at 00:10. |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |
@@ -1354,7 +1406,7 @@ Not in the kit, but the wiki has a written path to add each one.
 | Recipe | Wiki section | What ships today, and what the recipe adds |
 | ------ | ------------ | ------------------------------------------ |
 | On-demand TLS for custom domains | wiki/operations/custom-domains.md#certificates | The host resolver and the ask endpoint ship (`GET /.well-known/starter-domain-check` in `routes/web.php`). Issuing certificates is the deploy target's job; the recipe adds a Caddy setup and notes for Forge and Laravel Cloud. |
-| Brokered SSO driver | wiki/domains/auth-drivers.md#brokered-sso-driver | Password, passkey, magic link and Google or GitHub sign-in ship. No SAML or OIDC flow and no driver interface ship; the recipe adds a sign-in flow through a broker such as WorkOS. |
+| Brokered SSO driver | wiki/domains/auth-drivers.md#brokered-sso-driver | Password, passkey, magic link and Google, GitHub or Microsoft sign-in ship. No SAML or OIDC flow and no driver interface ship; the recipe adds a sign-in flow through a broker such as WorkOS. |
 | Tax beyond Stripe Tax | wiki/operations/ops-billing.md#tax-beyond-stripe-tax | Stripe Tax at Checkout ships behind a switch. The recipe covers tax-exempt customers, reverse-charge wording, manual tax rates and showing tax IDs in the app. |
 | Backups | wiki/operations/hosting.md#backups | The kit ships no backup job. The recipe lists what to back up and how to drill a restore. |
 

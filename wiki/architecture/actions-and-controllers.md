@@ -10,7 +10,7 @@ code_refs:
     - app/Services/.gitkeep
     - app/Actions/SummarizeAiUsage.php
     - tests/Unit/ArchTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Actions and cruddy controllers

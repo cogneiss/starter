@@ -51,6 +51,7 @@ use App\Support\Reporting\NullErrorReporter;
 use App\Support\Reporting\SentryErrorReporter;
 use App\Support\RowSecurity;
 use App\Support\Scanners\NullScanner;
+use App\Support\Socialite\MicrosoftProvider;
 use App\Support\UserFriendlyExceptionRegistrar;
 use App\Webhooks\NativeHostnameResolver;
 use App\Webhooks\ResolvesHostnames;
@@ -73,6 +74,7 @@ use Illuminate\Validation\Rules\Password;
 use Laravel\Cashier\Cashier;
 use Laravel\Pennant\Feature;
 use Laravel\Sanctum\Sanctum;
+use SocialiteProviders\Manager\SocialiteWasCalled;
 use Spatie\Health\Checks\Checks\CacheCheck;
 use Spatie\Health\Facades\Health;
 use Spatie\Permission\PermissionRegistrar;
@@ -175,6 +177,20 @@ final class AppServiceProvider extends ServiceProvider
         ]);
 
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
+
+        Event::listen(SocialiteWasCalled::class, static function (SocialiteWasCalled $event): void {
+            $event->extendSocialite('microsoft', MicrosoftProvider::class);
+        });
+
+        // A disabled account's tokens stop working but stay, so enabling the
+        // account again restores the integrations. This one callback covers
+        // /api/v1 and /mcp.
+        Sanctum::authenticateAccessTokensUsing(
+            static fn (mixed $token, bool $isValid): bool => $isValid
+                && $token instanceof ApiToken
+                && $token->tokenable instanceof User
+                && $token->tokenable->is_active,
+        );
 
         // A worker keeps its database session between jobs, so the session's
         // settings are put back to what is bound (nothing, on a worker) when a

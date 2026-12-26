@@ -94,5 +94,5 @@ it('reads the quantity of a multi-price subscription from its plan item', functi
     User::factory()->count(2)->forOrganization($this->organization, 'Member')->create();
     $this->sync->sync($this->organization);
 
-    expect($this->gateway->calls)->not->toBe([]);
+    expect($this->gateway->calls)->toBe([['updateQuantity', $this->organization->id, 3]]);
 });

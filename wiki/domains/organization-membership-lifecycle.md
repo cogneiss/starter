@@ -43,11 +43,14 @@ hold it for the whole change.
 ## The guard
 
 `AssertNotLastActiveOwner::handle()` first runs `lockForUpdate` on the
-organization row, then counts active members holding the protected owner role.
-One owner left means a `LastActiveOwnerException` (422). Callers: removal
+organization row, then counts the other active members holding the protected owner role, not
+counting a member whose account is disabled (the owner who stays must be able to
+sign in). No other active owner means a `LastActiveOwnerException` (422). Callers: removal
 (`RemoveOrganizationMembership`), suspension (`SuspendOrganizationMembership`),
 role change (`UpdateOrganizationMembershipRole`) and account deletion
-(`DeleteAccount`).
+(`DeleteAccount` and the self-deletion in `DeleteUser`; `DeleteUser` also
+refuses the last active platform admin under the same lock the admin disable
+action takes).
 
 The lock is the point. Without it two owners leaving at once each count two
 owners and both succeed. The docblock says to call it inside the transaction of

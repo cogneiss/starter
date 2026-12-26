@@ -27,5 +27,6 @@ Schedule::command('organizations:prune-exports')->daily();
 Schedule::command('domains:recheck')->daily();
 Schedule::command('billing:sync-seats')->daily();
 Schedule::command('billing:report-usage')->hourlyAt(5)->withoutOverlapping(55);
+Schedule::command('billing:snapshot-revenue')->dailyAt('00:10');
 Schedule::command('impersonation:end-stale')->hourly();
 Schedule::command('ai:release-stale-reservations')->everyFiveMinutes();

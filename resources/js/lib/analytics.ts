@@ -2,7 +2,7 @@
  * Provider-agnostic client analytics seam. No provider ships by default —
  * every call is a no-op until configureAnalytics() receives one. Do Not
  * Track (server-shared prop or the browser signal) silences everything
- * regardless of provider.
+ * regardless of provider, and so does a missing cookie consent.
  */
 export interface AnalyticsProvider {
     capture(event: string, properties?: Record<string, unknown>): void;
@@ -13,6 +13,7 @@ export interface AnalyticsProvider {
 
 let provider: AnalyticsProvider | null = null;
 let doNotTrack = false;
+let consented = false;
 let identifiedUserId: string | null = null;
 
 export function configureAnalytics(
@@ -23,8 +24,20 @@ export function configureAnalytics(
     doNotTrack = dnt;
 }
 
+/**
+ * The browser gate: closed until the visitor grants consent, and closed again,
+ * with the identity forgotten, when they withdraw it.
+ */
+export function setAnalyticsConsent(granted: boolean): void {
+    consented = granted;
+
+    if (!granted) {
+        resetAnalytics();
+    }
+}
+
 function blocked(): boolean {
-    if (doNotTrack || provider === null) {
+    if (!consented || doNotTrack || provider === null) {
         return true;
     }
 

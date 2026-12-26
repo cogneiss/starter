@@ -10,6 +10,7 @@ use App\Actions\ResolveHelpTopic;
 use App\Actions\VisibleAnnouncements;
 use App\Data\AnnouncementData;
 use App\Data\BillingStandingData;
+use App\Data\CookieConsentData;
 use App\Data\ImpersonatorData;
 use App\Data\NotificationData;
 use App\Data\OrganizationData;
@@ -20,6 +21,7 @@ use App\Models\Announcement;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\AiAvailability;
+use App\Support\Analytics\CookieConsent;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
 use Closure;
@@ -89,6 +91,7 @@ final class HandleInertiaRequests extends Middleware
             ...$this->workspaceProps($request, $user, $organization),
             ...$this->localeProps(),
             ...$this->notificationProps($user, $organization),
+            'cookieConsent' => new CookieConsentData(CookieConsent::required($request), CookieConsent::choice($request)),
         ];
     }
 

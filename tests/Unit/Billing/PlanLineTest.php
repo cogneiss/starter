@@ -87,3 +87,13 @@ it('keeps the default plan, with a warning, for an unknown single price', functi
 
     Log::shouldHaveReceived('warning')->once();
 });
+
+it('warns with the item price ids when a multi-item subscription matches no plan', function (): void {
+    config()->set('billing.enabled', true);
+    Log::spy();
+    subscriptionWith($this->organization, null, null, [['price_usage', 1], ['price_other', 2]]);
+
+    expect(resolve(CurrentPlan::class)->for($this->organization)->key)->toBe('free');
+
+    Log::shouldHaveReceived('warning')->once()->with('Subscription price maps to no plan', Mockery::on(fn (array $context): bool => collect($context['items'])->sort()->values()->all() === ['price_other', 'price_usage']));
+});

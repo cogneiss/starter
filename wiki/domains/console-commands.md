@@ -92,7 +92,7 @@ as `off — …` lines in the table: social login, the mail transport, the s3 di
 and the Slack token. Two PHP runtime warnings sit there too: a patch older than
 8.5.12 (the patch current on 2026-10-21) and `session.upload_progress.enabled`
 being on. None of them move the exit code. A blank
-`GOOGLE_CLIENT_ID` means social login is off, not that the machine is broken,
+`GOOGLE_CLIENT_ID`, `GITHUB_CLIENT_ID` or `MICROSOFT_CLIENT_ID` means that provider is off, not that the machine is broken,
 and printing it as FAIL next to a missing `APP_KEY` is how people learn to skim
 past this command. `tests/Feature/ZeroKeyBootTest.php` is the other half of that
 claim: it blanks every credential through the config layer and asserts each page

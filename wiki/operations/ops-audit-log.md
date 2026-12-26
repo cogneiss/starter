@@ -78,6 +78,10 @@ the request log records the requests), and `Media` and `Subscription`, whose key
 are bigint while `activity_log.subject_id` is a uuid morph, so neither can be an
 entry's subject. Widening that column to a string would let both join the list.
 
+`RevenueSnapshot` is in neither list: it has no organization and is written once
+a day by `billing:snapshot-revenue` (`routes/console.php`), so there is no act to
+audit.
+
 ## Retention
 
 `php artisan audit:prune` deletes entries older than

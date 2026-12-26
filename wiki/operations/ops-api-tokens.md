@@ -13,7 +13,9 @@ code_refs:
     - tests/Feature/ApiTokenTest.php
     - app/Data/ApiTokenData.php
     - app/Support/ApiAbilities.php
-updated: 2026-12-21
+    - app/Providers/AppServiceProvider.php
+    - app/Actions/DisableUser.php
+updated: 2026-12-26
 ---
 
 # Per-organization API tokens
@@ -43,6 +45,13 @@ decides who in the organization may manage tokens at all.
 `ApiTokenData` is the settings row: id, name, abilities, last-used and expiry
 times, creation time. The plaintext is not a field and, per its docblock,
 exists only in the flash message of the creating request.
+
+## A disabled account
+
+A platform admin disabling a user does not revoke their tokens. A Sanctum
+callback in `AppServiceProvider` refuses a token whose owner is inactive with a
+401 on `/api/v1` and `/mcp`, and `revoked_at` stays null, so enabling the
+account restores the integration ([[operations/ops-admin-area]]).
 
 ## Retention
 

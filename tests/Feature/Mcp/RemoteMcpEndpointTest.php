@@ -2,12 +2,15 @@
 
 declare(strict_types=1);
 
+use App\Actions\DisableUser;
+use App\Actions\EnableUser;
 use App\Enums\MembershipStatus;
 use App\Enums\PlatformSettingKey;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\PlatformSettings;
+use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
@@ -82,6 +85,22 @@ describe('with the endpoint on', function (): void {
         [, $bearer] = apiBearer($this->organization, ['read:users'], $this->owner);
 
         remoteMcpCall($this, $bearer, 'tools/list')->assertForbidden();
+    });
+
+    it('refuses a token of a disabled user and accepts it again after enabling', function (): void {
+        [$token, $bearer] = apiBearer($this->organization, ['mcp:use', 'read:users'], $this->owner);
+        $admin = User::factory()->superAdmin()->create();
+
+        resolve(DisableUser::class)->handle($admin, $this->owner);
+        resolve(Factory::class)->forgetGuards();
+
+        remoteMcpCall($this, $bearer, 'tools/list')->assertUnauthorized();
+        expect($token->fresh()?->revoked_at)->toBeNull();
+
+        resolve(EnableUser::class)->handle($admin, $this->owner);
+        resolve(Factory::class)->forgetGuards();
+
+        remoteMcpCall($this, $bearer, 'tools/list')->assertOk();
     });
 
     it('refuses a revoked token', function (): void {
