@@ -2,6 +2,7 @@ import { Head, router, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import { useEffect, useState } from 'react';
 import OrganizationApiTokenController from '@/actions/App/Http/Controllers/OrganizationApiTokenController';
+import { DatePicker } from '@/components/date-picker';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { toDateString } from '@/lib/dates';
 import { useTranslate } from '@/lib/i18n';
 import { destroy, edit } from '@/routes/api-token';
 import type { ApiToken, BreadcrumbItem } from '@/types';
@@ -53,6 +55,14 @@ export default function ApiTokens({
             }
         });
     }, []);
+
+    const [tomorrow] = useState(() => {
+        const now = new Date();
+
+        return toDateString(
+            new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1),
+        );
+    });
 
     const form = useForm('post', OrganizationApiTokenController.store().url, {
         name: '',
@@ -203,19 +213,15 @@ export default function ApiTokens({
                                 Expires at (optional)
                             </Label>
 
-                            <Input
+                            <DatePicker
                                 id="expires_at"
-                                type="date"
-                                className="mt-1 block w-full"
+                                name="expires_at"
                                 value={form.data.expires_at}
-                                onChange={(event) =>
-                                    form.setData(
-                                        'expires_at',
-                                        event.target.value,
-                                    )
+                                min={tomorrow}
+                                onChange={(value) =>
+                                    form.setData('expires_at', value)
                                 }
                                 onBlur={() => form.validate('expires_at')}
-                                name="expires_at"
                             />
 
                             <InputError

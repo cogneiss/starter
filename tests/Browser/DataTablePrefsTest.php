@@ -65,7 +65,8 @@ it('keeps look-and-feel in local storage and data state in the url', function ()
         ->assertPresent('[data-test="bulk-bar"]');
 
     // Filtering produces a different result set, so it does not.
-    $page->fill('[data-test="filter-joined-from"]', '2000-01-01')
+    $page->click('[data-test="filter-joined-trigger"]')
+        ->fill('[data-test="filter-joined-from"]', '2000-01-01')
         ->waitForText('Aaron Owner')
         ->assertQueryStringHas('f')
         ->assertScript("window.location.search.includes('f%5Bjoined%5D%5Bfrom%5D=2000-01-01')")

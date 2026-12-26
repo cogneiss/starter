@@ -531,6 +531,18 @@ return [
         'write_abilities' => 'Schrijfrechten',
     ],
 
+    'date_picker' => [
+        'any' => 'Elke datum',
+        'from' => 'Vanaf',
+        'to' => 'Tot en met',
+        'until' => 'Tot en met',
+        'choose' => 'Kies een datum',
+        'clear' => 'Wissen',
+        'last_7' => 'Laatste 7 dagen',
+        'last_30' => 'Laatste 30 dagen',
+        'this_month' => 'Deze maand',
+    ],
+
     'plan_gate' => [
         'title' => 'Niet in je abonnement',
         'body' => 'Dit zit niet in het abonnement van je organisatie. Wat er al is blijft werken, maar je kunt niets toevoegen totdat het abonnement dit bevat.',
