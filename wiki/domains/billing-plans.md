@@ -90,8 +90,8 @@ least one Stripe price, in catalog order. The amount of each plan is `amounts`
 in `config/billing.php`: the list price of one seat for one interval, in micros,
 before tax and discounts. It is config because reading Stripe would put a
 network call and a failure state behind a public page. Nothing compares it with
-Stripe's price, so a price change is made in Stripe and in env together. A blank
-or negative amount is unknown and reads "Price shown at checkout", never 0.
+Stripe's price, so a price change is made in Stripe and in env together. An amount
+that is not a whole non-negative number of micros (blank, `0.99`, `-5`) is unknown and reads "Price shown at checkout", never 0.
 `included_seats` is not shown: Checkout charges every member, so next to a
 per-member price it would read as free seats (`tests/Feature/Billing/PricingPageTest.php`).
 
