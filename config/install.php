@@ -487,7 +487,7 @@ return [
                 'tests/Feature/Billing/MultiPriceSubscriptionTest.php' => [
                     ["use App\\Actions\\GrantPlanCredits;\n"],
                     ["use App\\Models\\AiCreditLedgerEntry;\n"],
-                    ['// Credit grants (ai layer)', "// End of credit grants.\n"],
+                    ["\n// Credit grants (ai layer)", "// End of credit grants.\n"],
                 ],
                 'tests/Feature/Billing/CashierBillingGatewayTest.php' => [
                     ["it('creates a payment checkout session", "->toBe('price_pack');\n});\n\n"],
