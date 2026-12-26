@@ -426,6 +426,9 @@ return [
 
     'imports' => [
         'upload_hint' => 'Upload a CSV or Excel file. Nothing is created until the file has been scanned and read.',
+        'download_errors' => 'Download failed rows',
+        'line' => 'Line',
+        'errors' => 'Errors',
     ],
 
     'import' => [

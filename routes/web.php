@@ -32,6 +32,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
+use App\Http\Controllers\ImportErrorReportController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\JoinableOrganizationController;
@@ -369,6 +370,8 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('import.show');
         Route::post('settings/imports/batches/{batch}/retry', ImportRetryController::class)
             ->name('import.retry');
+        Route::get('settings/imports/batches/{batch}/errors', ImportErrorReportController::class)
+            ->name('import.errors');
         Route::get('settings/imports/uploads/{upload}', ImportDownloadController::class)
             ->name('import.download');
         Route::get('settings/imports/{import}', [ImportController::class, 'create'])

@@ -17,6 +17,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Resources tests/Feature/CrossOrgLeakTest.php tests/Feature/AuditActionsTest.php tests/Feature/AuditPageTest.php tests/Feature/Middleware/ReadOnlyWhileImpersonatingTest.php tests/Feature/Controllers/AdminPagesTest.php tests/Feature/Controllers/AdminAuditTest.php tests/Browser/CsvExportTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
+        },
+        {
+            "id": "xlsx-c",
+            "name": "Download the failed import rows as a spreadsheet",
+            "depends_on": [
+                "xlsx-a"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Import tests/Feature/CrossOrgLeakTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
         }
     ]
 }

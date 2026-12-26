@@ -1,5 +1,6 @@
 import { Head, Link, router } from '@inertiajs/react';
 import ImportController from '@/actions/App/Http/Controllers/ImportController';
+import ImportErrorReportController from '@/actions/App/Http/Controllers/ImportErrorReportController';
 import ImportRetryController from '@/actions/App/Http/Controllers/ImportRetryController';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -108,9 +109,27 @@ export default function Show({ batch, failures }: Props) {
                             </ul>
 
                             {!isPending && (
-                                <Button type="button" onClick={retry}>
-                                    {t('import.retry')}
-                                </Button>
+                                <div className="flex flex-wrap gap-2">
+                                    <Button
+                                        variant="outline"
+                                        nativeButton={false}
+                                        data-test="import-error-report"
+                                        render={
+                                            <a
+                                                href={
+                                                    ImportErrorReportController(
+                                                        { batch: batch.id },
+                                                    ).url
+                                                }
+                                            >
+                                                {t('imports.download_errors')}
+                                            </a>
+                                        }
+                                    />
+                                    <Button type="button" onClick={retry}>
+                                        {t('import.retry')}
+                                    </Button>
+                                </div>
                             )}
                         </div>
                     )}
