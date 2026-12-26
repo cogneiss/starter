@@ -23,7 +23,7 @@ cells: Record<string, string>,
 };
 export type AiAuditStatus = 'ok' | 'blocked' | 'error';
 export type AiAutoTopUpStatus = 'pending' | 'succeeded' | 'failed';
-export type AiAutoTopUpStop = 'payment_refused' | 'card_missing' | 'pack_unavailable' | 'unconfirmed';
+export type AiAutoTopUpStop = 'payment_refused' | 'card_missing' | 'pack_unavailable' | 'unconfirmed' | 'no_longer_due' | 'consent_missing' | 'subscription_inactive' | 'threshold_above_credit';
 export type AiBlockType = 'text' | 'markdown' | 'table' | 'list' | 'metric' | 'form' | 'confirm';
 export type AiConfirmBlock = {
 type: AiBlockType,

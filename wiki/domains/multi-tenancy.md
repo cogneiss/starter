@@ -11,7 +11,7 @@ code_refs:
     - app/Http/Middleware/RequireOrganization.php
     - config/organizations.php
     - app/Resources/ScopedToOrganization.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Multi-tenancy
@@ -43,6 +43,10 @@ A job that touches scoped models implements `OrganizationAware` and returns
 whatever organization the previous job on that worker left bound — which is not a
 missing-context error, it is the wrong organization's data, and it looks like it
 worked.
+
+`WithOrganizationContext` fails the job when the organization is archived. A job that
+must still run for an archived organization passes `new WithOrganizationContext(withTrashed: true)`
+(`app/Queue/Middleware/WithOrganizationContext.php`).
 
 ## Configuration
 

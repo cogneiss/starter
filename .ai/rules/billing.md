@@ -82,3 +82,7 @@ It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$cal
 ## A payment-failed notice is claimed per invoice id
 
 Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data. Its `database` channel runs on the `sync` connection so the row is stamped with the webhook's organization; never queue it.
+
+## An automatic top-up commits its row before Stripe hears anything
+
+`RunAiAutoTopUp` writes the pending `ai_auto_top_ups` row under the organization row lock, and every Stripe call carries a key built from that row id; never send a call without one. A row whose first attempt is more than 23 hours old is voided or settled, never resent. The credit is granted only by `SettleAiAutoTopUp`, with the invoice id as `external_reference`. A stop switches the setting off and a person agrees again; only an `active` subscription qualifies, so never widen it to `past_due`. The switch is `billing.auto_top_up.enabled`, off by default.

@@ -65,6 +65,7 @@ export default function AutoTopUpCard({
                         description={t('billing.credits.auto.description')}
                     />
 
+                    {/* One copy line per App\Enums\AiAutoTopUpStop case, in lang/<locale>/ui.php. */}
                     {autoTopUp.stoppedReason !== null && (
                         <Alert data-test="auto-top-up-stopped">
                             <AlertDescription>

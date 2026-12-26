@@ -71,6 +71,13 @@ code_refs:
     - app/Models/RevenueSnapshot.php
     - app/Data/BillingRevenueData.php
     - app/Data/BillingRevenuePointData.php
+    - app/Actions/RunAiAutoTopUp.php
+    - app/Actions/UpdateAiAutoTopUp.php
+    - app/Actions/SettleAiAutoTopUp.php
+    - app/Models/AiAutoTopUpSetting.php
+    - app/Enums/AiAutoTopUpStop.php
+    - app/Console/Commands/AutoTopUpCommand.php
+    - tests/Feature/Billing/AutoTopUpChargeTest.php
 updated: 2026-12-27
 ---
 
@@ -161,6 +168,82 @@ session metadata and writes a `billing_pack_checkout_started` audit entry. The r
 URLs are the billing page's named route. The webhook grants the credit only for a session
 whose `mode` is `payment` and `payment_status` is `paid`, with the session id as the
 ledger reference; `tests/Feature/Billing/CreditPackTest.php` covers the paths.
+
+## Automatic top-up
+
+An organization can let the app buy a credit pack when its AI balance runs low.
+It is off for the whole platform until `BILLING_AI_AUTO_TOP_UP=true`
+(`billing.auto_top_up.enabled` in `config/billing.php`, default off), and
+`billing:auto-top-up` (`app/Console/Commands/AutoTopUpCommand.php`) sweeps every
+five minutes (`routes/console.php`).
+
+**Consent.** An owner turns it on from the billing page
+(`app/Actions/UpdateAiAutoTopUp.php`). The action stores who agreed, when, and to
+which `terms_version`, and refuses without a Stripe customer or an active
+subscription. A setting whose consenting person has left, been deactivated or
+lost the right to bill stops with `consent_missing`.
+
+**Active subscriptions only.** `Organization::hasActiveSubscription` is true only
+for the Stripe status `active`. The sweep asks it on every run, whatever the
+balance, so a renewal that goes `past_due` switches the setting off with
+`subscription_inactive`. Paying the invoice does not switch it back on: the owner
+has to agree again, which records fresh consent.
+
+**Limits.** The organization picks a balance from `thresholds_micros`, a pack, and
+a monthly limit (default 3). The effective limit is the lower of that and the
+platform maximum `max_per_month` (10). A pack whose credit is below the chosen
+threshold stops with `threshold_above_credit`, since it would charge again at
+once.
+
+**One charge per attempt.** `app/Actions/RunAiAutoTopUp.php` commits a pending
+`ai_auto_top_ups` row before Stripe hears anything. Every Stripe call carries a key
+built from the row id, so a retry after a crash repeats nothing. The credit is
+granted once, by `app/Actions/SettleAiAutoTopUp.php`, whatever the order of
+events. Stripe drops a key after 24 hours, so a row whose first attempt is older
+than 23 hours is never sent again: its invoice is voided, or settled if it turns
+out to be paid.
+
+**Stop reasons and notices.** Every stop switches the setting off and writes
+the reason in `disabled_reason` (`app/Enums/AiAutoTopUpStop.php`):
+
+| Reason | Meaning | Mail text |
+| --- | --- | --- |
+| `payment_refused` | Stripe refused the card, or it needs the customer (3D Secure) | failed charge |
+| `card_missing` | No default card | failed charge |
+| `pack_unavailable` | The pack has no price | failed charge |
+| `unconfirmed` | An invoice was never confirmed and was voided | failed charge |
+| `consent_missing` | The person who agreed no longer qualifies | stopped, nothing charged |
+| `subscription_inactive` | The subscription is not `active` | stopped, nothing charged |
+| `threshold_above_credit` | Threshold above the pack's credit | stopped, nothing charged |
+| `no_longer_due` | An attempt's reason only: the setting was already off or the balance refilled | none |
+
+The active owners are mailed once per stop (the earliest active member when
+there is no owner), by `PaymentFailedNotification`. The claim is a cache entry.
+
+**Known limit: price changes.** The credit is frozen on the row and the price is
+not. A pack that gets a new price with the same credit after the claim is charged
+at the new price. Upgrade path: store the price id on the row, a schema change.
+The same docblock in `app/Actions/RunAiAutoTopUp.php` names two more: the balance
+can pass zero between two sweeps, and a refund in Stripe does not take the credit
+back.
+
+### Before switching on
+
+Do each of these in Stripe test mode first. None of them is covered by a test
+that reaches Stripe, because no test does.
+
+1. Deleting a draft invoice removes its invoice item, so no later invoice bills it.
+2. Deleting an item of a just-finalized invoice, or a finalized draft, is refused.
+3. Paying an invoice that customer balance already paid grants the credit once.
+4. A card that asks for 3D Secure off session comes back as a refusal and stops
+   the setting with `payment_refused`, not as a thrown 400.
+5. Voiding an invoice while a payment is processing ends in one outcome, never
+   a charge and a void.
+6. Replaying the keys after a crash between the steps gives one invoice, one item
+   and one charge.
+7. Two real workers on Postgres give one charge, one stop and one notice.
+
+Then set `BILLING_AI_AUTO_TOP_UP=true`.
 
 ## Tax
 
