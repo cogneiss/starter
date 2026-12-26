@@ -352,6 +352,11 @@ sends the suite to `testing_<worktree>` whenever `.git` is a file, and leaves an
 explicit `DB_DATABASE` alone (the `:memory:` of `composer test:sqlite`, say).
 Parallel runs append `_test_N` to that name as usual.
 
+The hook can run with a bare `PATH` and no shell aliases (Orca running
+`git worktree add`, say). For each of `php`, `composer` and `bun` that
+`command -v` cannot find, the script appends the lerd, Herd, Bun or Homebrew
+directory that holds it, and stops with the tool's name if none does.
+
 `tests/bootstrap.php` also gives every pest process that is not a parallel worker
 its own browser state file, through `PEST_BROWSER_STATE_FILE` in the system temp
 directory, because pest-plugin-browser otherwise keeps one file per checkout and

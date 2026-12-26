@@ -13,6 +13,20 @@
 
 set -e
 
+# A tool with a bare environment (Orca running `git worktree add`) has no shell
+# aliases, so look in the known install locations for whatever PATH lacks.
+for tool in php composer bun; do
+    command -v "$tool" >/dev/null && continue
+    for dir in "$HOME/.local/share/lerd/bin" "$HOME/Library/Application Support/Herd/bin" "$HOME/.bun/bin" /opt/homebrew/bin; do
+        if [ -x "$dir/$tool" ]; then
+            PATH="$PATH:$dir"
+            break
+        fi
+    done
+    command -v "$tool" >/dev/null || { echo "worktree-setup: $tool not found" >&2; exit 1; }
+done
+export PATH
+
 main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
 slug="$(php -r 'echo strtolower(preg_replace("/[^A-Za-z0-9]+/", "_", basename(getcwd())));')"
 
