@@ -558,6 +558,12 @@ return [
         'trial_mail_subject' => 'Je proefperiode van :organization eindigt op :date',
         'trial_mail_line' => 'De gratis proefperiode van :organization eindigt op :date. Daarna wordt het abonnement van de opgeslagen kaart afgeschreven.',
         'trial_mail_action' => 'Facturering beheren',
+        'payment_failed' => [
+            'subject' => 'Een betaling voor :organization is mislukt',
+            'line' => 'De laatste betaling voor :organization is niet gelukt. Werk de betaalmethode bij om de organisatie actief te houden.',
+            'next_attempt' => 'Stripe probeert het opnieuw op :date.',
+            'action' => 'Betaling herstellen',
+        ],
         'already_subscribed' => 'Deze organisatie heeft al een abonnement. Gebruik het klantenportaal om het te wijzigen.',
         'no_price' => 'Dit abonnement heeft geen prijs voor die periode.',
         'too_many_seats' => 'Dit abonnement staat :max plekken toe en er zijn er :used in gebruik. Verwijder eerst leden.',

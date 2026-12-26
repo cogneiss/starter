@@ -31,7 +31,7 @@ code_refs:
     - app/Enums/AiAuditStatus.php
     - app/Exceptions/AiQuotaExceededException.php
     - app/Http/Controllers/OrganizationAiUsageController.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # AI metering and quotas

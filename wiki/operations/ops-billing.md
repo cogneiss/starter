@@ -34,6 +34,7 @@ code_refs:
     - app/Actions/GrantTrialCredits.php
     - app/Billing/TrialEligibility.php
     - app/Notifications/TrialEndingNotification.php
+    - app/Notifications/PaymentFailedNotification.php
     - app/Http/Controllers/OrganizationBillingCreditPackController.php
     - tests/Feature/Billing/CreditPackTest.php
     - resources/js/pages/organization-billing/show.tsx
@@ -92,8 +93,16 @@ and nothing calls Stripe.
   unknown customer is acknowledged and ignored.
 - CSRF is exempt for the path `stripe/webhook` only (`bootstrap/app.php`).
 
-`invoice.payment_failed` has no Cashier handler, so the controller adds one that
-changes nothing and counts as handled, which lets the audit listener see it.
+`invoice.payment_failed` has no Cashier handler, so the controller adds one. It changes
+no Cashier state; it queues `app/Notifications/PaymentFailedNotification.php` to the same
+recipients as the trial notice, once per invoice id (claimed for 90 days under the
+organization's cache key, which outlasts Smart Retries). A first checkout payment
+(`subscription_create` or an on-session checkout), an archived organization and an
+organization billing does not apply to (`CurrentPlan::billable`) send nothing. The in-app
+row is written on the `sync` connection (`viaConnections`), inside the webhook's
+organization context, because a queue worker has none and the row would carry no
+`organization_id`; only the mail is queued. Owners may switch the mail and the in-app notice off separately. The handler
+counts as handled either way, so the audit listener still writes one entry per event.
 
 ## Events to subscribe
 

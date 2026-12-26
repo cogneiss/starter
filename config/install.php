@@ -500,7 +500,7 @@ return [
         ],
 
         'billing' => [
-            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal'],
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PaymentFailedNotification', 'payment_failed_notification'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -546,6 +546,7 @@ return [
                 'tests/Support/FakeStripeHttpClient.php',
                 'tests/Support/StripePayloads.php',
                 'tests/Unit/Billing',
+                'app/Notifications/PaymentFailedNotification.php',
             ],
             'composer' => ['laravel/cashier'],
             'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY'],
@@ -684,6 +685,12 @@ return [
                 ],
                 'tests/Unit/Data/UserDataTest.php' => [
                     ["        'billing_enabled' => false,\n"],
+                ],
+                'app/Models/User.php' => [
+                    ["        'payment_failed_notification' => ['mail', 'database'],\n"],
+                ],
+                'resources/js/pages/user-notification-preference/edit.tsx' => [
+                    ["    payment_failed_notification: 'Failed payments',\n"],
                 ],
             ],
         ],

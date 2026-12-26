@@ -78,6 +78,7 @@ final class User extends Authenticatable implements MustVerifyEmail, PasskeyUser
      */
     public const array NOTIFICATION_CHANNELS = [
         'organization_invitation_notification' => ['mail', 'database'],
+        'payment_failed_notification' => ['mail', 'database'],
     ];
 
     /**

@@ -18,6 +18,7 @@ const breadcrumbs: BreadcrumbItem[] = [
 
 const labels: Record<string, string> = {
     organization_invitation_notification: 'Organization invitations',
+    payment_failed_notification: 'Failed payments',
     mail: 'Email',
     database: 'In-app',
 };

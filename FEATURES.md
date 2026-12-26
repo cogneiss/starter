@@ -609,6 +609,12 @@ queues a mail to the active owners (`app/Notifications/TrialEndingNotification.p
 unless the subscription ends at or before the trial end. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
 
+**Payment-failed notice** — `invoice.payment_failed` tells the active owners once per
+invoice, by mail and in the app, with a link to the billing page
+(`app/Notifications/PaymentFailedNotification.php`). Stripe's retries share the invoice
+id, so they send nothing more; a first checkout payment and an archived organization
+send nothing. Each owner can switch either channel off in the notification settings.
+
 **Stripe Tax** — off by default. With `BILLING_TAX_ENABLED=true`
 (`config/billing.php`, `tax.enabled`), `app/Providers/AppServiceProvider.php`
 turns on Cashier's tax calculation, so the plan and credit-pack Checkouts ask
