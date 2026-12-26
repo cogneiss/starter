@@ -283,6 +283,7 @@ it('sends the same invoice key again after a crash during the create', function 
 it('grants once when the run crashed after the credit but before marking the row', function (): void {
     $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_done', 'attempted_at' => now()]);
     resolve(GrantAiCredits::class)->handle($this->organization, 10_000_000, 'auto_top_up:small', null, 'in_done');
+    $this->gateway->voided = false;
 
     topUpRun();
 
@@ -410,3 +411,78 @@ it('mails the owners the top-up line for a failed top-up invoice and the usual l
     'top-up' => [['auto_top_up' => 'row'], 'ui.billing.credits.auto.failed_mail'],
     'other' => [[], 'ui.billing.payment_failed.line'],
 ]);
+
+it('reuses a pending row a concurrent claim committed first, so one low balance is one charge', function (): void {
+    $claim = fn (): ?AiAutoTopUp => resolve(OrganizationContext::class)->runAs(
+        $this->organization,
+        fn (): ?AiAutoTopUp => new ReflectionMethod(RunAiAutoTopUp::class, 'claim')->invoke(resolve(RunAiAutoTopUp::class), $this->organization, now()),
+    );
+
+    $first = $claim();
+    $second = $claim();
+
+    expect(topUpRows($this->organization))->toHaveCount(1)
+        ->and($second?->id)->toBe($first?->id);
+});
+
+it('does not create or pay when a resumed row is no longer wanted', function (Closure $arrange): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending]);
+    $arrange($this);
+
+    topUpRun();
+
+    expect($this->gateway->methods())->not->toContain('createCreditInvoice')
+        ->and($this->gateway->methods())->not->toContain('payInvoice')
+        ->and($row->fresh()->status)->toBe(AiAutoTopUpStatus::Failed)
+        ->and($row->fresh()->failure_reason)->toBe(AiAutoTopUpStop::NoLongerDue)
+        ->and(topUpGrants($this->organization))->toBe(0);
+})->with([
+    'setting off' => [fn () => test()->setting->forceFill(['enabled' => false])->save()],
+    'platform switch off' => [fn () => config(['billing.auto_top_up.enabled' => false])],
+    'billing off' => [fn () => config(['billing.enabled' => false])],
+    'restricted' => [fn () => Subscription::factory()->for(test()->organization)->create(['stripe_status' => 'unpaid'])],
+    'archived' => [fn () => test()->organization->delete()],
+    'balance refilled' => [fn () => topUpSetBalance(test()->organization, 5_000_000)],
+    'another pack chosen' => [fn () => test()->setting->forceFill(['pack' => 'large'])->save()],
+]);
+
+it('voids the open invoice of a resumed row that is no longer wanted, and keeps the setting as the owner left it', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_open', 'attempted_at' => now()]);
+    $this->setting->forceFill(['enabled' => false])->save();
+
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['voidInvoice'])
+        ->and($row->fresh()->failure_reason)->toBe(AiAutoTopUpStop::NoLongerDue)
+        ->and($this->setting->fresh()->disabled_reason)->toBeNull();
+});
+
+it('settles a resumed row that is no longer wanted when its invoice turns out to be paid', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_paid', 'attempted_at' => now()]);
+    $this->setting->forceFill(['enabled' => false])->save();
+    $this->gateway->voided = false;
+
+    topUpRun();
+
+    expect($row->fresh()->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1);
+});
+
+it('credits nothing when the event invoice is not the one the row holds', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_mine', 'attempted_at' => now()]);
+
+    postTopUpEvent('invoice.payment_succeeded', topUpInvoice($row->id, 'in_other'))->assertOk();
+
+    expect($row->fresh()->status)->toBe(AiAutoTopUpStatus::Pending)
+        ->and($row->fresh()->stripe_invoice_id)->toBe('in_mine')
+        ->and(topUpGrants($this->organization))->toBe(0);
+});
+
+it('claims nothing and writes no row when billing cannot reach Stripe', function (): void {
+    config(['cashier.secret' => null]);
+
+    topUpRun();
+
+    expect(topUpRows($this->organization))->toBe([])
+        ->and($this->gateway->calls)->toBe([]);
+});

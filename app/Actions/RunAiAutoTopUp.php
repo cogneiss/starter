@@ -58,8 +58,7 @@ final readonly class RunAiAutoTopUp
         $now ??= now();
 
         $this->context->runAs($organization, function () use ($organization, $now): void {
-            $topUp = AiAutoTopUp::query()->where('status', AiAutoTopUpStatus::Pending)->oldest()->first()
-                ?? $this->claim($organization, $now);
+            $topUp = $this->claim($organization, $now);
 
             if ($topUp instanceof AiAutoTopUp) {
                 $this->send($organization, $topUp, $now);
@@ -69,18 +68,22 @@ final readonly class RunAiAutoTopUp
 
     /**
      * Decide under the organization row lock and commit the pending row before
-     * Stripe hears anything.
+     * Stripe hears anything. A pending row found under the lock is returned
+     * as it is, so two overlapping runs never open two attempts.
      */
     private function claim(Organization $organization, CarbonInterface $now): ?AiAutoTopUp
     {
         return DB::transaction(function () use ($organization, $now): ?AiAutoTopUp {
             $locked = Organization::withTrashed()->whereKey($organization->getKey())->lockForUpdate()->first();
+            $pending = AiAutoTopUp::query()->where('status', AiAutoTopUpStatus::Pending)->oldest()->first();
+
+            if ($pending instanceof AiAutoTopUp) {
+                return $pending;
+            }
+
             $setting = AiAutoTopUpSetting::query()->first();
 
-            if (! $locked instanceof Organization || $locked->trashed() || ! $setting instanceof AiAutoTopUpSetting || ! $setting->enabled
-                || ! config()->boolean('billing.auto_top_up.enabled') || ! resolve(CurrentPlan::class)->billable($locked)
-                || $this->standing->handle($locked) !== BillingStanding::Good
-                || AiCreditLedgerEntry::balanceMicros() >= $setting->threshold_micros
+            if (! $locked instanceof Organization || ! $locked->billsThroughStripe() || ! $this->wanted($locked, $setting)
                 || AiAutoTopUp::query()->where('created_at', '>=', $now->copy()->utc()->startOfMonth())->count() >= $setting->monthly_limit) {
                 return null;
             }
@@ -104,6 +107,23 @@ final readonly class RunAiAutoTopUp
         });
     }
 
+    /**
+     * Whether the owner's choice, the platform and the organization still call
+     * for a charge: switches on, billable and in good standing, balance below
+     * the threshold.
+     *
+     * @phpstan-assert-if-true AiAutoTopUpSetting $setting
+     */
+    private function wanted(?Organization $organization, ?AiAutoTopUpSetting $setting): bool
+    {
+        return $organization instanceof Organization && ! $organization->trashed()
+            && $setting instanceof AiAutoTopUpSetting && $setting->enabled
+            && config()->boolean('billing.auto_top_up.enabled')
+            && resolve(CurrentPlan::class)->billable($organization)
+            && $this->standing->handle($organization) === BillingStanding::Good
+            && AiCreditLedgerEntry::balanceMicros() < $setting->threshold_micros;
+    }
+
     private function send(Organization $organization, AiAutoTopUp $topUp, CarbonInterface $now): void
     {
         $attemptedAt = $topUp->attempted_at;
@@ -115,6 +135,14 @@ final readonly class RunAiAutoTopUp
 
         if ($attemptedAt->lt($now->copy()->subHours(self::RESEND_LIMIT_HOURS))) {
             $this->giveUp($organization, $topUp, $now);
+
+            return;
+        }
+
+        $setting = AiAutoTopUpSetting::query()->first();
+
+        if (! $this->wanted(Organization::withTrashed()->whereKey($organization->getKey())->first(), $setting) || $setting->pack !== $topUp->pack) {
+            $this->voidOrSettle($organization, $topUp, $topUp->stripe_invoice_id, AiAutoTopUpStop::NoLongerDue, $now);
 
             return;
         }
@@ -180,7 +208,7 @@ final readonly class RunAiAutoTopUp
 
         $setting = AiAutoTopUpSetting::query()->first();
 
-        if ($setting instanceof AiAutoTopUpSetting) {
+        if ($reason !== AiAutoTopUpStop::NoLongerDue && $setting instanceof AiAutoTopUpSetting) {
             $this->stop($organization, $setting, $reason);
         }
     }

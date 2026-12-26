@@ -81,6 +81,7 @@ return [
         'allowed_ip_ranges',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'stripe_invoice_id',
     ],
 
     /** Days an audit entry is kept before audit:prune deletes it. */

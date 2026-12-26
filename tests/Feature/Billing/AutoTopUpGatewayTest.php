@@ -163,3 +163,10 @@ it('voids an open invoice, leaves a paid one and accepts a void one', function (
     'paid' => ['paid', false, 0],
     'void' => ['void', true, 0],
 ]);
+
+it('treats an invoice Stripe no longer has as void, so the row can fail', function (): void {
+    $this->stripe->responses['get /v1/invoices/in_gone'] = [404, ['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such invoice.']]];
+
+    expect($this->gateway->voidInvoice($this->organization, 'in_gone', 'row11'))->toBeTrue()
+        ->and(requestsTo('/v1/invoices/in_gone/void'))->toHaveCount(0);
+});

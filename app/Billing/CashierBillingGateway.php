@@ -185,7 +185,17 @@ final class CashierBillingGateway implements BillingGateway
     public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool
     {
         $stripe = Cashier::stripe();
-        $status = $stripe->invoices->retrieve($invoiceId)->status;
+
+        try {
+            $status = $stripe->invoices->retrieve($invoiceId)->status;
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Stripe has no such invoice: nothing was collected and nothing can be.
+            if ($invalidRequestException->getHttpStatus() === 404) {
+                return true;
+            }
+
+            throw $invalidRequestException;
+        }
 
         if ($status === 'paid') {
             return false;

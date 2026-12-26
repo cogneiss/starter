@@ -751,6 +751,7 @@ return [
                     'card_missing' => 'Automatic top-up is off because there is no saved card. Add one in the customer portal, then turn it on again.',
                     'pack_unavailable' => 'Automatic top-up is off because the credit pack is no longer for sale. Choose another one.',
                     'unconfirmed' => 'Automatic top-up is off because Stripe did not confirm the last payment. No credit was added.',
+                    'no_longer_due' => 'Automatic top-up did not buy credit because the balance was already high enough or the setting was off.',
                 ],
                 'failed_mail' => 'The automatic AI credit top-up for :organization did not go through. No credit was added, and automatic top-up is now off.',
             ],

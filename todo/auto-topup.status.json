@@ -45,6 +45,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpPageTest.php tests/Browser/AutoTopUpTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php --compact --no-coverage"
+        },
+        {
+            "id": "fix-group-1",
+            "name": "Billing review group 1: one charge per low balance, gates before a resumed charge, invoice match, missing invoice, Stripe guard, audit redaction",
+            "depends_on": [
+                "charge"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpChargeTest.php tests/Feature/Billing/AutoTopUpGatewayTest.php tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         }
     ]
 }

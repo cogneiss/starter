@@ -6,7 +6,9 @@ namespace App\Enums;
 
 /**
  * Why an automatic top-up stopped: on a setting it is the reason the choice
- * was switched off, on an attempt the reason it failed.
+ * was switched off, on an attempt the reason it failed. `NoLongerDue` is only
+ * ever an attempt's reason: the choice was already off or the balance already
+ * refilled, so nothing was switched off.
  */
 enum AiAutoTopUpStop: string
 {
@@ -14,4 +16,5 @@ enum AiAutoTopUpStop: string
     case CardMissing = 'card_missing';
     case PackUnavailable = 'pack_unavailable';
     case Unconfirmed = 'unconfirmed';
+    case NoLongerDue = 'no_longer_due';
 }

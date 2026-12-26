@@ -749,6 +749,7 @@ return [
                     'card_missing' => 'Automatisch aanvullen staat uit omdat er geen opgeslagen kaart is. Voeg er een toe in het klantenportaal en zet het daarna weer aan.',
                     'pack_unavailable' => 'Automatisch aanvullen staat uit omdat het tegoedpakket niet meer te koop is. Kies een ander pakket.',
                     'unconfirmed' => 'Automatisch aanvullen staat uit omdat Stripe de laatste betaling niet heeft bevestigd. Er is geen tegoed toegevoegd.',
+                    'no_longer_due' => 'Automatisch aanvullen heeft geen tegoed gekocht omdat het saldo al hoog genoeg was of de instelling uit stond.',
                 ],
                 'failed_mail' => 'De automatische AI-tegoedaanvulling voor :organization is niet gelukt. Er is geen tegoed toegevoegd en automatisch aanvullen staat nu uit.',
             ],
