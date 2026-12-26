@@ -41,6 +41,10 @@ final readonly class SitemapController
             $pages[] = ['loc' => route('docs.show', ['section' => $doc->section, 'page' => $doc->slug]), 'lastmod' => null];
         }
 
+        if (config()->boolean('billing.enabled')) {
+            $pages[] = ['loc' => route('pricing'), 'lastmod' => null];
+        }
+
         // The declaration is prepended here because Blade cannot compile a
         // template that opens with an XML prolog.
         return response(

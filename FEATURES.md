@@ -304,13 +304,14 @@ A public landing page at `/`, a features page for every section of this file at
 `SETUP.md` and `wiki/`, so they cannot drift from the code), a Markdown blog (`content/blog/*.md`, drafts hidden
 in production), a changelog page rendered from `CHANGELOG.md`, `/sitemap.xml`,
 `/robots.txt` and a reusable SEO head component (description, canonical, Open
-Graph, Twitter) with no CMS and no pricing page, a dashboard behind auth and email verification
+Graph, Twitter) with no CMS, a dashboard behind auth and email verification
 (count widgets plus a deferred API-requests chart with a skeleton fallback),
 and the auth and settings screens listed above. Everything else is yours to
 build.
 
 The public routes are `home`, `blog.index`, `blog.show`, `docs.index`,
-`docs.show`, `features.index` and `features.show`. The blog is read by
+`docs.show`, `features.index`, `features.show` and, only while billing is on,
+`pricing`. The blog is read by
 `LoadBlogPosts`, the docs by `LoadDocPages` and `GroupDocPages`, and the features
 pages by `LoadFeatureSections` and `GroupFeatureSections`. `ParseFrontMatter`
 reads the header of each file, `ExtractNamedFeatures` and `InjectFeatureAnchors`
@@ -650,6 +651,18 @@ limit. `app/Billing/StripeSeatSync.php` sends the active-member count (at
 least `seat_sync_minimum`) to Stripe through the gateway only when it differs
 from the subscription, prorated unless `billing.prorate` is false, and
 `billing:sync-seats` reconciles every subscribed organization daily.
+
+**Public pricing page** — `/pricing` (`pricing`,
+`app/Http/Controllers/PricingController.php`) lists the default plan and every
+plan with a Stripe price, in catalog order, and is a 404 (also in the nav,
+footer and sitemap) while billing is off. Each plan shows its seat cap, its
+enabled features and its trial length. The amount is the plan's `amounts` in
+`config/billing.php`, micros per member for one interval, set through
+`BILLING_PRO_AMOUNT_MICROS_MONTHLY` and `_YEARLY`; a blank amount reads "Price
+shown at checkout", never 0. No Stripe price id reaches the browser.
+`app/Billing/PlanCatalog.php` `lineFor` returns a subscription's plan, interval
+and seat quantity as a `PlanLine`, from its own price or, when it holds several
+items, from the first item whose price is in the catalog.
 
 ## Developer experience
 

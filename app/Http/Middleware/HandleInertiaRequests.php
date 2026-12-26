@@ -122,7 +122,7 @@ final class HandleInertiaRequests extends Middleware
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)
                 : [],
-            'billing' => new BillingStandingData(resolve(ResolveBillingStanding::class)->handle($organization)),
+            'billing' => new BillingStandingData(config()->boolean('billing.enabled'), resolve(ResolveBillingStanding::class)->handle($organization)),
             'aiAssist' => $user instanceof User && $organization instanceof Organization
                 && ! AiAvailability::killed()
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),

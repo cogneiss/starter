@@ -22,7 +22,7 @@ code_refs:
     - app/Support/Install/Pruner.php
     - app/Support/Install/ManifestCompleteness.php
     - config/install.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Console commands

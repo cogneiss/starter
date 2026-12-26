@@ -60,6 +60,7 @@ use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
@@ -105,6 +106,7 @@ Route::get('docs/{section}/{page}', [DocController::class, 'show'])
     ->where(['section' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
     ->name('docs.show');
 Route::get('changelog', ChangelogController::class)->name('changelog');
+Route::get('pricing', PricingController::class)->name('pricing');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', fn (): ResponseFactory|Response => response(
     "User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n",

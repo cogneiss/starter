@@ -27,7 +27,7 @@ code_refs:
     - app/Http/Requests/UpdateUserNotificationPreferenceRequest.php
     - app/Http/Requests/UpdateUserPasswordRequest.php
     - app/Http/Requests/UpdateUserRequest.php
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # The HTTP layer

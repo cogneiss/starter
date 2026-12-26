@@ -55,7 +55,7 @@ code_refs:
     - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
     - vendor/laravel/cashier/src/Invoice.php
     - vendor/laravel/cashier/src/SubscriptionBuilder.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Billing core
@@ -114,7 +114,9 @@ seat-change prorations grant nothing), `invoice.payment_failed`, `checkout.sessi
 `checkout.session.async_payment_succeeded` (both grant a paid credit pack).
 
 Env keys in `.env.example`, read by `config/billing.php`: `BILLING_PRO_TRIAL_DAYS`, `STRIPE_PRICE_PRO_MONTHLY`,
-`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
+`STRIPE_PRICE_PRO_YEARLY`, `BILLING_PRO_AMOUNT_MICROS_MONTHLY` and `_YEARLY` (the
+per-seat list price shown on `/pricing`, in micros; change them whenever the
+Stripe price changes, because nothing compares the two), `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
 (a pack with a blank price is hidden and cannot be bought), plus the optional
 `BILLING_PRO_AI_CREDIT_MICROS_MONTHLY` and `_YEARLY`.
 
@@ -341,7 +343,9 @@ and the Stripe sync both ask it.
 - **Sync.** `app/Billing/StripeSeatSync.php` runs from `RecountOrganizationSeats`.
   It sends the active-member count, never below `billing.seat_sync_minimum`, to
   `BillingGateway::updateQuantity()` only when it differs from
-  `subscriptions.quantity`, and does nothing without a live subscription.
+  `subscriptions.quantity`, and does nothing without a live subscription. A
+  multi-item subscription has a null `quantity` (Cashier clears it), so the
+  comparison reads the quantity of the plan's item through `PlanCatalog::lineFor`.
   `billing.prorate` false switches proration off.
 - **Reconcile.** `billing:sync-seats` runs daily over every subscribed
   organization, so a recount job that never ran heals within a day. One failing

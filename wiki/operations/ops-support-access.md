@@ -25,7 +25,7 @@ code_refs:
     - tests/Feature/ImpersonationRequiresGrantTest.php
     - tests/Feature/AttackReviewRegressionsTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Support access grants and impersonation

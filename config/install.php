@@ -500,7 +500,7 @@ return [
         ],
 
         'billing' => [
-            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal'],
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PricingController', 'BillingPricingPlan', 'PlanLine'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -546,9 +546,12 @@ return [
                 'tests/Support/FakeStripeHttpClient.php',
                 'tests/Support/StripePayloads.php',
                 'tests/Unit/Billing',
+                'app/Http/Controllers/PricingController.php',
+                'app/Data/BillingPricingPlanData.php',
+                'resources/js/pages/pricing.tsx',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY', 'BILLING_PRO_AMOUNT_MICROS_MONTHLY', 'BILLING_PRO_AMOUNT_MICROS_YEARLY'],
             'edit' => [
                 'tests/Pest.php' => [
                     ["use Laravel\\Cashier\\Cashier;\n"],
@@ -607,6 +610,8 @@ return [
                 ],
                 'routes/web.php' => [
                     ["use App\\Http\\Controllers\\OrganizationBillingCheckoutController;\n", "use App\\Http\\Controllers\\OrganizationBillingPortalController;\n"],
+                    ["use App\\Http\\Controllers\\PricingController;\n"],
+                    ["Route::get('pricing', PricingController::class)->name('pricing');\n"],
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
                     ['        // Billing... the page, then one hop', "->name('organization-billing.portal');\n\n"],
                     ["// Stripe's events. Outside auth", "    ->name('billing.webhook');\n\n"],
@@ -684,6 +689,22 @@ return [
                 ],
                 'tests/Unit/Data/UserDataTest.php' => [
                     ["        'billing_enabled' => false,\n"],
+                ],
+                'app/Http/Controllers/SitemapController.php' => [
+                    ["        if (config()->boolean('billing.enabled')) {\n", "        }\n\n"],
+                ],
+                'resources/js/components/public-shell.tsx' => [
+                    [', pricing'],
+                    ["    const { billing } = usePage().props;\n"],
+                    ["        ...(billing.enabled\n", "            : []),\n"],
+                    ["                    {billing.enabled && (\n", "                    )}\n"],
+                ],
+                'tests/Feature/ZeroKeyBootTest.php' => [
+                    [", '/pricing'"],
+                    ["    \$this->actingAs(\$user)->get('/pricing')->assertNotFound();\n"],
+                ],
+                'tests/Feature/SitemapTest.php' => [
+                    ["it('Sitemap lists the pricing page last", "route('pricing'));\n});\n\n"],
                 ],
             ],
         ],

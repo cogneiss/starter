@@ -10,7 +10,7 @@ code_refs:
     - routes/web.php
     - config/organizations.php
     - config/session.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Custom domains

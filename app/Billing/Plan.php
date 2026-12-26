@@ -18,6 +18,7 @@ final readonly class Plan
      * @param  array{monthly: string|null, yearly: string|null}  $stripePrices
      * @param  array<string, bool>  $features
      * @param  array{monthly: int, yearly: int}  $aiCreditMicros
+     * @param  array{monthly: int|null, yearly: int|null}  $amountsMicros
      */
     public function __construct(
         public string $key,
@@ -30,6 +31,7 @@ final readonly class Plan
         public array $aiCreditMicros = ['monthly' => 0, 'yearly' => 0],
         public ?int $trialDays = null,
         public ?int $trialCreditMicros = null,
+        public array $amountsMicros = ['monthly' => null, 'yearly' => null],
     ) {}
 
     /**
@@ -45,6 +47,8 @@ final readonly class Plan
         $tier = $definition['api_rate_tier'] ?? null;
         /** @var array{monthly?: mixed, yearly?: mixed, trial?: mixed} $credit */
         $credit = is_array($definition['ai_credit_micros'] ?? null) ? $definition['ai_credit_micros'] : [];
+        /** @var array{monthly?: mixed, yearly?: mixed} $amounts */
+        $amounts = is_array($definition['amounts'] ?? null) ? $definition['amounts'] : [];
 
         return new self(
             key: $key,
@@ -63,6 +67,10 @@ final readonly class Plan
             ],
             trialDays: self::trialDaysFrom($key, $definition['trial_days'] ?? null),
             trialCreditMicros: is_numeric($credit['trial'] ?? null) ? max(0, (int) $credit['trial']) : null,
+            amountsMicros: [
+                'monthly' => is_numeric($amounts['monthly'] ?? null) ? (int) $amounts['monthly'] : null,
+                'yearly' => is_numeric($amounts['yearly'] ?? null) ? (int) $amounts['yearly'] : null,
+            ],
         );
     }
 
@@ -77,6 +85,17 @@ final readonly class Plan
     public function aiCreditMicros(string $interval): int
     {
         return $this->aiCreditMicros[$interval] ?? 0;
+    }
+
+    /**
+     * The list price, in micros, of one seat for one interval, or null when it
+     * is unknown. A blank or negative amount is unknown, never 0.
+     */
+    public function amountMicros(string $interval): ?int
+    {
+        $amount = $this->amountsMicros[$interval] ?? null;
+
+        return $amount !== null && $amount >= 0 ? $amount : null;
     }
 
     /**
