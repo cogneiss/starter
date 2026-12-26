@@ -38,7 +38,8 @@ needs an audit entry, and keep the entry to type, price, status and quantity.
 ## Add a plan
 
 Add an entry to `plans` in `config/billing.php` with its Stripe price ids from
-env, seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
+env, `amounts` (per-seat list price in micros, shown on `/pricing`; blank is
+unknown), seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
 (null for no trial, else 3 or more; `ai_credit_micros.trial` overrides the
 prorated trial credit). `App\Billing\TrialEligibility` decides who gets the
 trial.

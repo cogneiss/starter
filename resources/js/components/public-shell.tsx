@@ -6,7 +6,7 @@ import {
 } from '@/components/cookie-consent';
 import { useTranslate } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { changelog, dashboard, home, login } from '@/routes';
+import { changelog, dashboard, home, login, pricing } from '@/routes';
 import { index as blogIndex } from '@/routes/blog';
 import { index as docsIndex } from '@/routes/docs';
 import { index as featuresIndex } from '@/routes/features';
@@ -37,6 +37,7 @@ export function PublicShell({
 }) {
     const t = useTranslate();
     const { auth } = usePage().props;
+    const { billing } = usePage().props;
     const path = usePage().url.split('?')[0] ?? '';
 
     const links = [
@@ -48,6 +49,15 @@ export function PublicShell({
         { href: docsIndex(), label: t('site.docs'), prefix: '/docs' },
         { href: blogIndex(), label: t('site.blog'), prefix: '/blog' },
         { href: changelog(), label: t('site.changelog'), prefix: '/changelog' },
+        ...(billing.enabled
+            ? [
+                  {
+                      href: pricing(),
+                      label: t('billing.pricing.nav'),
+                      prefix: '/pricing',
+                  },
+              ]
+            : []),
     ];
 
     const linkClass = (active: boolean) =>
@@ -130,6 +140,11 @@ export function PublicShell({
                     <Link href={changelog()} className="hover:underline">
                         {t('site.changelog')}
                     </Link>
+                    {billing.enabled && (
+                        <Link href={pricing()} className="hover:underline">
+                            {t('billing.pricing.nav')}
+                        </Link>
+                    )}
                     <a href={repositoryUrl} className="hover:underline">
                         {t('site.github')}
                     </a>

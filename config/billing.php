@@ -59,6 +59,11 @@ return [
     | `ai_credit_micros.trial` is the AI credit a trial grants; without it the
     | monthly amount is prorated to the trial length.
     |
+    | `amounts` is what the public pricing page shows: the list price of one
+    | seat for one interval, in micros, before tax and discounts. Blank means
+    | unknown and shows "Price shown at checkout", never 0. Stripe is not asked,
+    | so change the price in Stripe and here together.
+    |
     */
 
     'plans' => [
@@ -70,6 +75,7 @@ return [
             ],
             'included_seats' => 3,
             'max_seats' => 5,
+            'amounts' => ['monthly' => 0, 'yearly' => 0],
             'features' => [],
             'api_rate_tier' => null,
             'ai_credit_micros' => ['monthly' => 0, 'yearly' => 0],
@@ -83,6 +89,10 @@ return [
             ],
             'included_seats' => 10,
             'max_seats' => null,
+            'amounts' => [
+                'monthly' => env('BILLING_PRO_AMOUNT_MICROS_MONTHLY'),
+                'yearly' => env('BILLING_PRO_AMOUNT_MICROS_YEARLY'),
+            ],
             'features' => [
                 'ai-assist-enabled' => true,
                 'ai-briefing-enabled' => true,

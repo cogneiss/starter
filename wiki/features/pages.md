@@ -7,6 +7,7 @@ code_refs:
     - app/Http/Controllers/BlogController.php
     - app/Http/Controllers/ChangelogController.php
     - app/Http/Controllers/SitemapController.php
+    - app/Http/Controllers/PricingController.php
     - app/Http/Controllers/HomeController.php
     - app/Http/Controllers/FeatureController.php
     - app/Http/Controllers/DocController.php
@@ -62,8 +63,9 @@ What ships rendered, and nothing more:
   slug is matched against the loaded posts and constrained to `[a-z0-9-]+`, so
   it never becomes a path. `/changelog` renders the repository's `CHANGELOG.md`.
   Both go through `App\Actions\RenderMarkdown`, which escapes raw HTML and drops
-  unsafe links. There is no admin screen and no pricing page; both are left out
-  on purpose.
+  unsafe links. There is no admin screen; it is left out on purpose. The pricing
+  page at `/pricing` exists only while billing is on and is described in
+  [[domains/billing-plans]]; the sitemap and the nav link follow the same flag.
 - `/sitemap.xml` lists the home page, blog index, every visible post, the
   changelog, the features and docs pages, and nothing behind a sign-in. `/robots.txt` is a route (not a static
   file) so its `Sitemap:` line carries the application's absolute URL.

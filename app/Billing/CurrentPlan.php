@@ -56,18 +56,19 @@ final readonly class CurrentPlan
                     && ($subscription->valid() || $subscription->stripe_status === 'past_due')),
         );
 
-        $price = $subscription?->stripe_price;
-
-        if (! is_string($price)) {
+        if (! $subscription instanceof Subscription) {
             return $this->catalog->default();
         }
 
-        $plan = $this->catalog->forPrice($price);
+        $line = $this->catalog->lineFor($subscription);
 
-        if (! $plan instanceof Plan) {
-            Log::warning('Subscription price maps to no plan', ['price' => $price]);
+        if (! $line instanceof PlanLine) {
+            // Price ids only; a multi-item subscription has no price of its own.
+            Log::warning('Subscription price maps to no plan', is_string($subscription->stripe_price)
+                ? ['price' => $subscription->stripe_price]
+                : ['items' => $subscription->items->pluck('stripe_price')->all()]);
         }
 
-        return $plan ?? $this->catalog->default();
+        return $line instanceof PlanLine ? $line->plan : $this->catalog->default();
     }
 }

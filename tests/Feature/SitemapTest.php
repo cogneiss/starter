@@ -33,6 +33,14 @@ it('Sitemap lists every features and docs page once and none that are hidden', f
         ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('docs.index').'/')))->toHaveCount(101);
 });
 
+it('Sitemap lists the pricing page last while billing is on', function (): void {
+    config()->set('billing.enabled', true);
+
+    preg_match_all('#<loc>(.*?)</loc>#', (string) $this->get(route('sitemap'))->getContent(), $matches);
+
+    expect(end($matches[1]))->toBe(route('pricing'));
+});
+
 it('Sitemap leaves out sign-in, app and admin routes', function (): void {
     $content = (string) $this->get(route('sitemap'))->getContent();
 

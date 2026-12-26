@@ -156,8 +156,19 @@ intervals: string[],
 trialDays: number | null,
 trialEligible: boolean,
 };
+export type BillingPricingPlan = {
+key: string,
+name: string,
+intervals: string[],
+monthlyAmountMicros: number | null,
+yearlyAmountMicros: number | null,
+maxSeats: number | null,
+trialDays: number | null,
+features: string[],
+};
 export type BillingStanding = 'good' | 'grace' | 'restricted';
 export type BillingStandingShared = {
+enabled: boolean,
 standing: BillingStanding,
 };
 export type BillingSummary = {

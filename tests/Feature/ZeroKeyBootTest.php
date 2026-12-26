@@ -111,7 +111,7 @@ it('serves every authenticated page with no third-party credentials', function (
     // Everything but the page that exists to be shown before verification (a
     // verified user is redirected away from it) and the admin control plane,
     // which answers 404 to anyone without the platform gate and is swept below.
-    $uris = array_values(array_diff(ownPageUris(guest: false), ['/verify-email', '/admin', '/admin/announcements/create', '/admin/ai-credits/create', '/admin/settings', '/admin/waitlist', '/settings/billing']));
+    $uris = array_values(array_diff(ownPageUris(guest: false), ['/verify-email', '/admin', '/admin/announcements/create', '/admin/ai-credits/create', '/admin/settings', '/admin/waitlist', '/settings/billing', '/pricing']));
 
     expect($uris)->not->toBeEmpty();
 
@@ -130,6 +130,7 @@ it('serves every authenticated page with no third-party credentials', function (
 
     // Billing is off with no Stripe keys, and the page answers 404 by design (BillingPageTest covers it switched on).
     $this->actingAs($user)->get('/settings/billing')->assertNotFound();
+    $this->actingAs($user)->get('/pricing')->assertNotFound();
 });
 
 it('serves the admin control plane with no third-party credentials', function (): void {
