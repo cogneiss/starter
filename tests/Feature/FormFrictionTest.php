@@ -21,6 +21,7 @@ function registerAttempt(array $overrides = []): TestResponse
         'email' => 'friction@example.com',
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
     ]);
 }
 

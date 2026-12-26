@@ -6,12 +6,14 @@ import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
 import { Button } from '@/components/ui/button';
+import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Spinner } from '@/components/ui/spinner';
 import AuthLayout from '@/layouts/auth-layout';
 import { useTranslate } from '@/lib/i18n';
 import { login } from '@/routes';
+import { show as legal } from '@/routes/legal';
 import { store } from '@/routes/register';
 import { create as waitlist } from '@/routes/waitlist';
 
@@ -142,6 +144,32 @@ export default function Register({
                                 <InputError
                                     message={errors.password_confirmation}
                                 />
+                            </div>
+
+                            <div className="grid gap-2">
+                                <div className="flex items-start gap-3">
+                                    <Checkbox
+                                        id="terms"
+                                        name="terms"
+                                        required
+                                        data-test="accept-terms"
+                                    />
+                                    <Label
+                                        htmlFor="terms"
+                                        className="text-sm font-normal"
+                                    >
+                                        {t('legal.accept_before')}{' '}
+                                        <TextLink href={legal('terms')}>
+                                            {t('legal.terms')}
+                                        </TextLink>{' '}
+                                        {t('legal.accept_middle')}{' '}
+                                        <TextLink href={legal('privacy')}>
+                                            {t('legal.privacy')}
+                                        </TextLink>
+                                        .
+                                    </Label>
+                                </div>
+                                <InputError message={errors.terms} />
                             </div>
 
                             <Button

@@ -28,6 +28,7 @@ it('may register a new user', function (): void {
             'email' => 'test@example.com',
             'password' => 'password1234',
             'password_confirmation' => 'password1234',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('dashboard');
@@ -51,6 +52,7 @@ it('requires name', function (): void {
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('register')
@@ -64,6 +66,7 @@ it('requires email', function (): void {
             'name' => 'Test User',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('register')
@@ -78,6 +81,7 @@ it('requires valid email', function (): void {
             'email' => 'not-an-email',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('register')
@@ -94,6 +98,7 @@ it('requires unique email', function (): void {
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('register')
@@ -133,6 +138,7 @@ it('requires matching password confirmation', function (): void {
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'different-password',
+            'terms' => true,
         ]);
 
     $response->assertRedirectToRoute('register')
@@ -221,6 +227,7 @@ it('refuses registration with an address in mixed case', function (): void {
             'email' => 'Ada@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
+            'terms' => true,
         ]);
 
     // `ValidEmail` refuses a capital too, so the message is what shows that

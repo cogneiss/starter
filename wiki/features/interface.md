@@ -4,6 +4,7 @@ status: current
 supersedes: []
 code_refs:
     - resources/js/app.tsx
+    - resources/js/components/cookie-consent.tsx
     - resources/js/components/value/money.tsx
     - resources/js/components/value/empty-value.tsx
     - resources/js/components/value/relative-time.tsx
@@ -12,7 +13,7 @@ code_refs:
     - config/inertia.php
     - app/Http/Middleware/HandleInertiaRequests.php
     - tests/Unit/Middleware/HandleInertiaRequestsTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Interface
@@ -103,7 +104,9 @@ Vite+ (Rolldown) via `vite.config.ts`, with the React Compiler enabled through
 Babel, so manual `useMemo` and `useCallback` are not needed. Preload `Link`
 headers are added to responses, and the `appearance` and `sidebar_state` cookies
 are left unencrypted so the server can read them before hydration
-([[features/account-settings]]).
+([[features/account-settings]]). The `cookie_consent` cookie is too, and
+`resources/js/components/cookie-consent.tsx` shows the banner it answers while
+analytics is configured ([[operations/ops-analytics]]).
 
 Accessibility is gated, not assumed: every page ships through axe-core at level 3
 ([[operations/testing]]).

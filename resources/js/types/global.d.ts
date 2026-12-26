@@ -3,6 +3,7 @@ import type {
     AnnouncementBanner,
     AppNotification,
     BillingStandingShared,
+    CookieConsent,
     HelpTopic,
     Impersonator,
     Organization,
@@ -41,6 +42,7 @@ declare module '@inertiajs/core' {
             sidebarOpen: boolean;
             unreadNotifications: number;
             doNotTrack: boolean;
+            cookieConsent: CookieConsent;
             recentNotifications: AppNotification[];
             [key: string]: unknown;
         };

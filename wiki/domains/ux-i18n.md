@@ -88,5 +88,5 @@ The patch deletes one Dutch key; the parity test is what notices.
 Later features added namespaces to both files: `waitlist`, `platform_settings`,
 `organization_security`, `support_access`, `organization_archive`,
 `organization_export`, `organization_logo`, `ai_proposals`, `help`,
-`reserved_slug` and `ai_budget`, among others. A new screen's strings go in both
+`reserved_slug`, `ai_budget`, `legal` and `cookies`, among others. A new screen's strings go in both
 files like every other.

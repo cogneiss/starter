@@ -27,7 +27,7 @@ code_refs:
     - app/Http/Requests/UpdateUserNotificationPreferenceRequest.php
     - app/Http/Requests/UpdateUserPasswordRequest.php
     - app/Http/Requests/UpdateUserRequest.php
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # The HTTP layer
@@ -159,7 +159,8 @@ the platform AI kill switch is on ([[domains/ai-kill-switch-and-reservations]]).
 
 Every write goes through a form request in `app/Http/Requests`, named after the
 action it validates (`CreateUserRequest`, `UpdateOrganizationRequest`, and so on).
-Registration (`CreateUserRequest`) checks the email field with
+Registration (`CreateUserRequest`) also requires `terms` to be accepted, and
+`UserController@store` drops it before the attributes reach `CreateUser`. It checks the email field with
 `app/Rules/ValidEmail.php`, and the profile form (`UpdateUserRequest`) does the
 same for an address that changed. The rule matches the whole value against a
 lower-case pattern and fails a value that is not a string. The pattern allows

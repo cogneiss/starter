@@ -254,6 +254,26 @@ return [
         ],
     ],
 
+    'legal' => [
+        'terms' => 'Gebruiksvoorwaarden',
+        'privacy' => 'Privacyverklaring',
+        'version' => 'Versie',
+        'and' => 'en',
+        'accept_before' => 'Ik ga akkoord met de',
+        'accept_middle' => 'en heb de',
+        'social_notice_before' => 'Door verder te gaan ga je akkoord met de',
+    ],
+
+    'cookies' => [
+        'region' => 'Cookietoestemming',
+        'title' => 'Cookies en analyse',
+        'body' => 'We gebruiken cookies om te meten hoe de dienst wordt gebruikt. Er wordt niets verstuurd voordat je ja zegt, en je kunt je keuze op elk moment wijzigen.',
+        'accept' => 'Accepteren',
+        'decline' => 'Weigeren',
+        'settings' => 'Cookie-instellingen',
+        'privacy_link' => 'Lees de privacyverklaring',
+    ],
+
     'member_remove' => [
         'button' => 'Verwijderen',
         'title' => 'Dit lid verwijderen?',

@@ -29,6 +29,7 @@ function registerAs(string $email)
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
     ]);
 }
 
@@ -54,6 +55,7 @@ function registerWithLink(string $email, array $link)
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
         ...$link,
     ]);
 }
@@ -70,6 +72,7 @@ function registerWithInvitation(string $email, string $token)
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
         'invitation' => $token,
     ]);
 }

@@ -32,6 +32,7 @@ use App\Http\Controllers\ImportDownloadController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\JoinableOrganizationController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MemberAvatarController;
 use App\Http\Controllers\NotificationBulkController;
 use App\Http\Controllers\NotificationController;
@@ -96,6 +97,7 @@ Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('blog/{slug}', [BlogController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('blog.show');
+Route::get('legal/{document}', [LegalPageController::class, 'show'])->name('legal.show');
 Route::get('features', [FeatureController::class, 'index'])->name('features.index');
 Route::get('features/{slug}', [FeatureController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')

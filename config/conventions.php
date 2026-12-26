@@ -16,6 +16,7 @@ use App\Models\FeatureOverride;
 use App\Models\ImpersonationLog;
 use App\Models\ImportBatch;
 use App\Models\ImportRow;
+use App\Models\LegalAcceptance;
 use App\Models\LoginHistory;
 use App\Models\Media;
 use App\Models\OnboardingProgress;
@@ -59,6 +60,7 @@ return [
         ImpersonationLog::class => 'Append-only audit table, never listed or linked.',
         ImportBatch::class => 'One run of an import, shown by its own progress page, never listed as a record.',
         ImportRow::class => 'A single line of an uploaded file, reached only through its batch.',
+        LegalAcceptance::class => 'Append-only record of who accepted which version of a legal document, read through the personal-data export, never listed or linked.',
         LoginHistory::class => 'Append-only audit table, read through UserData, never linked.',
         Media::class => 'A file attached to a record, reached through the model it belongs to, never listed or linked as a record of its own.',
         OnboardingProgress::class => "One person's decision to skip the activation checklist, read by the gate, never listed as a record.",

@@ -6,7 +6,7 @@ code_refs:
     - tests/Unit/Conventions/ConventionTest.php
     - config/conventions.php
     - tests/Unit/Conventions/RawSqlConventionTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Convention guards G1, G4 and G5

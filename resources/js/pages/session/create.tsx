@@ -1,5 +1,6 @@
 import { Form, Head } from '@inertiajs/react';
 import InputError from '@/components/input-error';
+import { LegalNotice } from '@/components/legal-notice';
 import PasskeyVerify from '@/components/passkey-verify';
 import PasswordInput from '@/components/password-input';
 import TextLink from '@/components/text-link';
@@ -127,6 +128,7 @@ export default function Login({
                                         {providerLabels[provider] ?? provider}
                                     </Button>
                                 ))}
+                                <LegalNotice />
                             </div>
                         )}
 

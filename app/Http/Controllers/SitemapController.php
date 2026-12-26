@@ -7,6 +7,7 @@ namespace App\Http\Controllers;
 use App\Actions\LoadBlogPosts;
 use App\Actions\LoadDocPages;
 use App\Actions\LoadFeatureSections;
+use App\Enums\LegalDocument;
 use Illuminate\Http\Response;
 
 /**
@@ -39,6 +40,10 @@ final readonly class SitemapController
 
         foreach ($docs->handle() as $doc) {
             $pages[] = ['loc' => route('docs.show', ['section' => $doc->section, 'page' => $doc->slug]), 'lastmod' => null];
+        }
+
+        foreach (LegalDocument::cases() as $document) {
+            $pages[] = ['loc' => route('legal.show', $document), 'lastmod' => null];
         }
 
         // The declaration is prepended here because Blade cannot compile a
