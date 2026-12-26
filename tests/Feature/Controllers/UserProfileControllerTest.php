@@ -197,3 +197,64 @@ it('refuses a profile address in mixed case', function (): void {
 
     expect($user->refresh()->email)->toBe('ada@example.com');
 })->group('email-case');
+
+it('saves a phone number and shows it back as a page prop', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => '+31 6 1234 5678',
+        ])->assertSessionDoesntHaveErrors();
+
+    expect($user->refresh()->phone)->toBe('+31612345678');
+
+    $this->actingAs($user)
+        ->get(route('user-profile.edit'))
+        ->assertInertia(fn ($page) => $page->where('phone', '+31612345678'));
+});
+
+it('refuses a bad phone number and keeps the old one', function (): void {
+    $user = User::factory()->create(['phone' => '+31612345678']);
+
+    $this->actingAs($user)
+        ->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => 'not a phone',
+        ])->assertSessionHasErrors(['phone' => __('ui.phone.invalid')]);
+
+    expect($user->refresh()->phone)->toBe('+31612345678');
+});
+
+it('clears the phone number when the value is blank', function (): void {
+    $user = User::factory()->create(['phone' => '+31612345678']);
+
+    $this->actingAs($user)
+        ->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => '',
+        ])->assertSessionDoesntHaveErrors();
+
+    expect($user->refresh()->phone)->toBeNull();
+});
+
+it('ignores a posted phone_country', function (): void {
+    $user = User::factory()->create();
+
+    $this->actingAs($user)
+        ->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), [
+            'name' => $user->name,
+            'email' => $user->email,
+            'phone' => '(201) 555-0123',
+            'phone_country' => 'US',
+        ])->assertSessionHasErrors('phone');
+
+    expect($user->refresh()->phone)->toBeNull();
+});

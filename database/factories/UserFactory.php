@@ -29,6 +29,7 @@ final class UserFactory extends Factory
             'email_verified_at' => now(),
             'current_organization_id' => null,
             'locale' => null,
+            'phone' => null,
             'is_active' => true,
             'is_super_admin' => false,
             'password' => 'password',
