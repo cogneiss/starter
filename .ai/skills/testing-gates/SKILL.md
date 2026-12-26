@@ -109,6 +109,15 @@ Use factory states before hand-building a model; `UserFactory` ships
 - New code with no test fails the coverage gate. Write the test in the same
   change, not in a follow-up.
 
+## The supply-chain guard
+
+`bin/supply-chain-guard` blocks a commit and the `secrets` job in `ci.yml` on a
+tracked `.env`, decode-then-run code, an install-time script in `package.json`,
+an `.npmrc` without `ignore-scripts=true` or a lockfile URL off
+`registry.npmjs.org`. Fix the file it names; it never prints the matching line.
+The OSV scan in `.github/workflows/supply-chain.yml` is scheduled and only
+reports.
+
 ## Scheduled, never blocking
 
 `composer test:sqlite` (nightly, the suite on SQLite minus the `pgvector` group —

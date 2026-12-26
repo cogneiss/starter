@@ -68,6 +68,33 @@ record, scanned, and only promoted to a real file after that. With no scanner
 configured the kit uses `NullScanner` and promotes on trust — reported by
 `app:doctor`, never silently assumed.
 
+## Controls and hooks that already exist
+
+Use these before writing a new one. All sit in `resources/js/components` or
+`resources/js/hooks`.
+
+| Need | Use |
+| --- | --- |
+| One date | `date-picker.tsx` |
+| A date range with presets | `date-range-picker.tsx` |
+| Pick from a long list; the server filters, React never narrows | `searchable-select.tsx` |
+| One uploaded file, by click or drop | `file-drop-zone.tsx` |
+| A part that must not blank the app when it throws | `error-boundary.tsx` |
+| Warn before a half-filled form is lost | `use-unsaved-changes.ts`, pass `form.isDirty` |
+| Show progress of an import or export job | `use-poll-while.ts` with the prop names to reload |
+| Inline edit that answers at once and rolls back | `use-pending-patch.ts` |
+| Reorder columns by drag or keyboard | the Columns panel in `data-table-columns.tsx` |
+| Organization brand colour input | `brand-colour-field.tsx` |
+| Phone number confirmed by texted code | `phone-verification.tsx` |
+
+## Spreadsheets
+
+Import and export of xlsx go through `app/Support/Spreadsheets`
+(`SpreadsheetRows` to read, `SpreadsheetWriter` to write). Values are text, a
+leading `=` is never a formula, and an archive that expands past
+`uploads.max_expanded_mb` is refused. A list export and an import row-error
+report use the same two classes.
+
 ## Copy, colour, motion
 
 - Strings live in `lang/<locale>/`, reach the browser through

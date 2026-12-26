@@ -10,5 +10,6 @@ Read each of these, then follow them:
 Load the matching skill before you start:
 
 - `org-access` (`.ai/skills/org-access/SKILL.md`)
+- `billing` (`.ai/skills/billing/SKILL.md`)
 
 The root `AGENTS.md` carries what every task needs.
