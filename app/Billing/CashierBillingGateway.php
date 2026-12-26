@@ -7,7 +7,9 @@ namespace App\Billing;
 use App\Models\Organization;
 use App\Models\Subscription;
 use Carbon\CarbonInterface;
+use InvalidArgumentException;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\InvalidRequestException;
 
 /**
  * Thin Cashier adapter. The subscription type is always `default`: an
@@ -16,6 +18,8 @@ use Laravel\Cashier\Cashier;
 final class CashierBillingGateway implements BillingGateway
 {
     public const string SUBSCRIPTION = 'default';
+
+    private const string DUPLICATE_METER_EVENT = 'duplicate_meter_event';
 
     public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null, array $meteredPrices = []): string
     {
@@ -72,9 +76,8 @@ final class CashierBillingGateway implements BillingGateway
         if ($subscription->hasMultiplePrices()) {
             $price = resolve(PlanCatalog::class)->lineFor($subscription)?->price;
 
-            if ($price === null) {
-                return;
-            }
+            // Rotating a plan price out of config must fail the seat sync, not silently stop seat billing.
+            throw_if($price === null, InvalidArgumentException::class, "Subscription {$subscription->stripe_id} has several items and none is a catalog plan price.");
         }
 
         if (config()->boolean('billing.prorate')) {
@@ -117,10 +120,16 @@ final class CashierBillingGateway implements BillingGateway
 
     public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void
     {
-        $organization->reportMeterEvent($eventName, $quantity, [
-            'identifier' => $identifier,
-            'timestamp' => $at->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
-        ]);
+        try {
+            $organization->reportMeterEvent($eventName, $quantity, [
+                'identifier' => $identifier,
+                'timestamp' => $at->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+            ]);
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Stripe answers a repeated identifier with a 400, not by dropping it. The
+            // first call arrived, so a retry after a crash or timeout has succeeded.
+            throw_if($invalidRequestException->getStripeCode() !== self::DUPLICATE_METER_EVENT, $invalidRequestException);
+        }
     }
 
     /**

@@ -67,7 +67,7 @@ function CheckoutForm({ plans }: { plans: BillingPlan[] }) {
                     ))}
                 </select>
 
-                {chosen?.metered && (
+                {chosen?.meteredIntervals.includes(form.data.interval) && (
                     <p
                         className="text-sm text-muted-foreground"
                         data-test="billing-metered-note"

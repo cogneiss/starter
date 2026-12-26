@@ -105,13 +105,23 @@ it('updates the plan item without proration when it is switched off', function (
     FakeStripeHttpClient::uninstall();
 });
 
-it('leaves a subscription without a plan line alone', function (): void {
+it('refuses to guess when no item is a catalog plan price, and names only the subscription', function (): void {
     $organization = twoItemOrganization(['price_use_m']);
     $stripe = FakeStripeHttpClient::install();
 
-    OrganizationContext::run($organization, fn () => new CashierBillingGateway()->updateQuantity($organization, 4));
+    expect(fn () => OrganizationContext::run($organization, fn () => new CashierBillingGateway()->updateQuantity($organization, 4)))
+        ->toThrow(InvalidArgumentException::class, 'Subscription sub_fake has several items and none is a catalog plan price.')
+        ->and($stripe->requests)->toBe([]);
 
-    expect($stripe->requests)->toBe([]);
+    FakeStripeHttpClient::uninstall();
+});
+
+it('counts a seat sync that cannot find the plan item as failed', function (): void {
+    FakeStripeHttpClient::install();
+    $organization = twoItemOrganization(['price_use_m']);
+    User::factory()->forOrganization($organization)->create();
+
+    $this->artisan('billing:sync-seats')->expectsOutputToContain('1 failed')->assertFailed();
 
     FakeStripeHttpClient::uninstall();
 });

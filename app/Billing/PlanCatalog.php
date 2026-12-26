@@ -103,11 +103,13 @@ final class PlanCatalog
     }
 
     /**
-     * Whether any interval of the plan carries a usage price today.
+     * The intervals whose Checkout adds a usage line today.
+     *
+     * @return list<string>
      */
-    public function isMetered(Plan $plan): bool
+    public function meteredIntervals(Plan $plan): array
     {
-        return array_any($plan->intervals(), fn (string $interval): bool => $this->meteredPrices($plan, $interval) !== []);
+        return array_values(array_filter($plan->intervals(), fn (string $interval): bool => $this->meteredPrices($plan, $interval) !== []));
     }
 
     /**

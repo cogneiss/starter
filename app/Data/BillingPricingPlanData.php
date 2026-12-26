@@ -19,6 +19,7 @@ final class BillingPricingPlanData extends Data
 {
     /**
      * @param  list<string>  $intervals
+     * @param  list<string>  $meteredIntervals
      * @param  list<string>  $features
      */
     public function __construct(
@@ -30,7 +31,7 @@ final class BillingPricingPlanData extends Data
         public ?int $maxSeats,
         public ?int $trialDays,
         public array $features,
-        public bool $metered,
+        public array $meteredIntervals,
     ) {}
 
     public static function fromPlan(Plan $plan): self
@@ -44,7 +45,7 @@ final class BillingPricingPlanData extends Data
             maxSeats: $plan->maxSeats,
             trialDays: $plan->trialDays,
             features: array_keys(array_filter($plan->features)),
-            metered: resolve(PlanCatalog::class)->isMetered($plan),
+            meteredIntervals: resolve(PlanCatalog::class)->meteredIntervals($plan),
         );
     }
 }

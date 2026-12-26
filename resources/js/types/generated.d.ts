@@ -155,7 +155,7 @@ maxSeats: number | null,
 intervals: string[],
 trialDays: number | null,
 trialEligible: boolean,
-metered: boolean,
+meteredIntervals: string[],
 };
 export type BillingPricingPlan = {
 key: string,
@@ -166,7 +166,7 @@ yearlyAmountMicros: number | null,
 maxSeats: number | null,
 trialDays: number | null,
 features: string[],
-metered: boolean,
+meteredIntervals: string[],
 };
 export type BillingStanding = 'good' | 'grace' | 'restricted';
 export type BillingStandingShared = {

@@ -670,10 +670,14 @@ off until `STRIPE_METER_API_REQUESTS` and the plan's usage price
 price joins the plan price as a second line of the same Checkout, with no
 quantity, and a yearly plan needs a yearly usage price. `billing:report-usage`
 (`app/Actions/ReportOrganizationUsage.php`) runs hourly, freezes each window of
-billable API requests (every logged request but 402, 429 and 5xx) as a
+billable API requests (every logged request but 402, 429 and 5xx, remote MCP
+calls included) as a
 `usage_reports` row, and sends it to Stripe's Billing Meters with the row id as
 the event identifier, so a retry counts once. A report is never resent more than
-23 hours after its first attempt. Usage during a trial is not reported.
+23 hours after its first attempt. Usage during a trial, and from before the
+usage price was added to the subscription, is not reported. The command exits
+non-zero when a report was given up on or a subscription holds a usage item no
+configured price explains.
 `app/Billing/UsageMeter.php` is the seam for another meter. The customer
 portal cannot change the plan of a subscription with a usage line.
 

@@ -590,8 +590,8 @@ return [
             ],
         ],
         'usage' => [
-            'pricing_note' => 'API requests are billed on top of the member price, at the rate in Stripe.',
-            'checkout_note' => 'API requests are billed on top of the member price, on the same invoice.',
+            'pricing_note' => 'API requests, including calls from remote MCP clients, are billed on top of the member price, at the rate in Stripe.',
+            'checkout_note' => 'API requests, including calls from remote MCP clients, are billed on top of the member price, on the same invoice.',
             'portal_note' => 'The customer portal cannot change the plan while API requests are billed. You can still update the card or cancel there.',
         ],
     ],

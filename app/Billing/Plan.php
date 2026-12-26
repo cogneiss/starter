@@ -110,6 +110,24 @@ final readonly class Plan
     }
 
     /**
+     * Every Stripe price the plan is sold at, whatever the interval.
+     *
+     * @return list<string>
+     */
+    public function priceIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->stripePrices as $price) {
+            if ($price !== null) {
+                $ids[] = $price;
+            }
+        }
+
+        return $ids;
+    }
+
+    /**
      * Every usage price of the plan, whatever meter or interval.
      *
      * @return list<string>

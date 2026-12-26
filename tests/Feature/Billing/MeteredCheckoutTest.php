@@ -11,6 +11,7 @@ use App\Data\BillingPricingPlanData;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use Stripe\Exception\InvalidRequestException;
 use Tests\Support\FakeBillingGateway;
 use Tests\Support\FakeStripeHttpClient;
 
@@ -100,17 +101,17 @@ it('keeps a usage price off while the meter has no event name', function (): voi
     config(['billing.meters.api_requests.event_name' => '']);
 
     expect(resolve(PlanCatalog::class)->meteredPrices(proPlan(), 'monthly'))->toBe([])
-        ->and(resolve(PlanCatalog::class)->isMetered(proPlan()))->toBeFalse();
+        ->and(resolve(PlanCatalog::class)->meteredIntervals(proPlan()))->toBe([]);
 });
 
 it('tells the pages whether a plan is metered', function (): void {
-    expect(BillingPlanData::fromPlan(proPlan(), false)->metered)->toBeFalse()
-        ->and(BillingPricingPlanData::fromPlan(proPlan())->metered)->toBeFalse();
+    expect(BillingPlanData::fromPlan(proPlan(), false)->meteredIntervals)->toBe([])
+        ->and(BillingPricingPlanData::fromPlan(proPlan())->meteredIntervals)->toBe([]);
 
     meterOn();
 
-    expect(BillingPlanData::fromPlan(proPlan(), false)->metered)->toBeTrue()
-        ->and(BillingPricingPlanData::fromPlan(proPlan())->metered)->toBeTrue();
+    expect(BillingPlanData::fromPlan(proPlan(), false)->meteredIntervals)->toBe(['monthly'])
+        ->and(BillingPricingPlanData::fromPlan(proPlan())->meteredIntervals)->toBe(['monthly']);
 });
 
 it('sends a usage event with its identifier and timestamp through the adapter', function (): void {
@@ -126,6 +127,28 @@ it('sends a usage event with its identifier and timestamp through the adapter', 
         'identifier' => 'id-1',
         'timestamp' => '2026-12-27T10:00:00Z',
     ]);
+
+    FakeStripeHttpClient::uninstall();
+});
+
+it('takes a repeated identifier as success, because the first call arrived', function (): void {
+    $stripe = FakeStripeHttpClient::install();
+    $gateway = new CashierBillingGateway();
+    $at = now();
+
+    $gateway->reportUsage($this->organization, 'api_requests', 42, 'id-1', $at);
+    $gateway->reportUsage($this->organization, 'api_requests', 42, 'id-1', $at);
+
+    expect(collect($stripe->requests)->where(1, '/v2/billing/meter_events'))->toHaveCount(2);
+
+    FakeStripeHttpClient::uninstall();
+});
+
+it('still fails on any other rejection from Stripe', function (): void {
+    $stripe = FakeStripeHttpClient::install();
+    $stripe->meterError = 'archived_meter';
+
+    expect(fn () => new CashierBillingGateway()->reportUsage($this->organization, 'api_requests', 1, 'id-2', now()))->toThrow(InvalidRequestException::class);
 
     FakeStripeHttpClient::uninstall();
 });

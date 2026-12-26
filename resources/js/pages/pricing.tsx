@@ -156,7 +156,7 @@ export default function Pricing({
                                       )}
                             </p>
 
-                            {plan.metered && (
+                            {plan.meteredIntervals.includes(interval) && (
                                 <p
                                     className="text-sm text-muted-foreground"
                                     data-test={`pricing-metered-${plan.key}`}

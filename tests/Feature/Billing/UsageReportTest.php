@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Actions\ReportOrganizationUsage;
+use App\Billing\BillingGateway;
+use App\Billing\CashierBillingGateway;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
 use App\Models\Subscription;
@@ -11,7 +13,9 @@ use App\Models\UsageReport;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Log;
 use Tests\Support\FakeBillingGateway;
+use Tests\Support\FakeStripeHttpClient;
 
 beforeEach(function (): void {
     Date::setTestNow('2026-12-27 12:30:00');
@@ -28,7 +32,7 @@ beforeEach(function (): void {
     $this->organization = meteredOrganization('2026-12-27 09:00:00');
 });
 
-function meteredOrganization(string $subscribedAt, array $subscription = [], string $price = 'price_use_m'): Organization
+function meteredOrganization(string $subscribedAt, array $subscription = [], string $price = 'price_use_m', ?string $itemAt = null): Organization
 {
     $organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_'.str()->random(8)]);
     $created = Subscription::factory()->create([
@@ -36,8 +40,8 @@ function meteredOrganization(string $subscribedAt, array $subscription = [], str
         'created_at' => $subscribedAt,
         ...$subscription,
     ]);
-    SubscriptionItem::factory()->for($created, 'subscription')->create(['stripe_price' => 'price_pro_m', 'quantity' => 1]);
-    SubscriptionItem::factory()->for($created, 'subscription')->create(['stripe_price' => $price, 'quantity' => null]);
+    SubscriptionItem::factory()->for($created, 'subscription')->create(['stripe_price' => 'price_pro_m', 'quantity' => 1, 'created_at' => $subscribedAt]);
+    SubscriptionItem::factory()->for($created, 'subscription')->create(['stripe_price' => $price, 'quantity' => null, 'created_at' => $itemAt ?? $subscribedAt]);
 
     return $organization;
 }
@@ -55,7 +59,7 @@ function reportsOf(Organization $organization): array
     return UsageReport::withoutOrganizationScope()->where('organization_id', $organization->id)->oldest('window_start')->get()->all();
 }
 
-function runUsage(Organization $organization, ?string $at = null): bool
+function runUsage(Organization $organization, ?string $at = null): int
 {
     if ($at !== null) {
         Date::setTestNow($at);
@@ -76,7 +80,7 @@ it('reports exactly the billable requests of the covered time', function (): voi
     requestAt($this->organization, '2026-12-27 12:00:00');
     requestAt(Organization::factory()->create(), '2026-12-27 10:00:00');
 
-    expect(runUsage($this->organization))->toBeTrue();
+    expect(runUsage($this->organization))->toBe(0);
 
     [$report] = reportsOf($this->organization);
 
@@ -108,7 +112,7 @@ it('counts an instant once across two windows', function (): void {
 it('writes nothing for a window without usage, and sends no call', function (): void {
     requestAt($this->organization, '2026-12-27 10:00:00', 500);
 
-    expect(runUsage($this->organization))->toBeTrue()
+    expect(runUsage($this->organization))->toBe(0)
         ->and(reportsOf($this->organization))->toBe([])
         ->and($this->gateway->usage)->toBe([]);
 });
@@ -126,7 +130,7 @@ it('retries an unconfirmed report with the same identifier and quantity', functi
     requestAt($this->organization, '2026-12-27 10:30:00');
     $this->gateway->failAfterSend = true;
 
-    expect(fn (): bool => runUsage($this->organization))->toThrow(RuntimeException::class);
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class);
 
     [$sent] = reportsOf($this->organization);
     $attempted = $sent->attempted_at;
@@ -136,7 +140,7 @@ it('retries an unconfirmed report with the same identifier and quantity', functi
     $this->gateway->failAfterSend = false;
     requestAt($this->organization, '2026-12-27 12:40:00');
 
-    expect(runUsage($this->organization, '2026-12-27 13:30:00'))->toBeTrue();
+    expect(runUsage($this->organization, '2026-12-27 13:30:00'))->toBe(0);
 
     $reports = reportsOf($this->organization);
 
@@ -153,12 +157,12 @@ it('never resends an attempt older than 23 hours, fails that run once and goes o
     Exceptions::fake();
     requestAt($this->organization, '2026-12-27 10:00:00');
     $this->gateway->failAfterSend = true;
-    expect(fn (): bool => runUsage($this->organization))->toThrow(RuntimeException::class);
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class);
     $this->gateway->failAfterSend = false;
     $sends = count($this->gateway->usage);
     requestAt($this->organization, '2026-12-28 12:10:00');
 
-    expect(runUsage($this->organization, '2026-12-28 13:30:00'))->toBeFalse();
+    expect(runUsage($this->organization, '2026-12-28 13:30:00'))->toBe(1);
 
     [$old, $next] = reportsOf($this->organization);
 
@@ -169,17 +173,17 @@ it('never resends an attempt older than 23 hours, fails that run once and goes o
         ->and($next->reported_at)->not->toBeNull();
     Exceptions::assertReported(fn (RuntimeException $exception): bool => str_contains($exception->getMessage(), $old->id));
 
-    expect(runUsage($this->organization, '2026-12-28 14:30:00'))->toBeTrue()
+    expect(runUsage($this->organization, '2026-12-28 14:30:00'))->toBe(0)
         ->and($this->gateway->usage)->toHaveCount($sends + 1);
 });
 
 it('still resends just inside the 23 hours', function (): void {
     requestAt($this->organization, '2026-12-27 10:00:00');
     $this->gateway->failAfterSend = true;
-    expect(fn (): bool => runUsage($this->organization))->toThrow(RuntimeException::class);
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class);
     $this->gateway->failAfterSend = false;
 
-    expect(runUsage($this->organization, '2026-12-28 11:29:00'))->toBeTrue()
+    expect(runUsage($this->organization, '2026-12-28 11:29:00'))->toBe(0)
         ->and($this->gateway->usage)->toHaveCount(2);
 });
 
@@ -239,7 +243,7 @@ it('refuses a meter source that is not a usage meter', function (): void {
     requestAt($this->organization, '2026-12-27 10:00:00');
     config(['billing.meters.api_requests.source' => stdClass::class]);
 
-    expect(fn (): bool => runUsage($this->organization))->toThrow(RuntimeException::class, 'must implement UsageMeter');
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class, 'must implement UsageMeter');
 });
 
 it('runs from the command for every subscribed organization and survives one failure', function (): void {
@@ -252,7 +256,7 @@ it('runs from the command for every subscribed organization and survives one fai
     requestAt($archived, '2026-12-27 10:00:00');
     $this->gateway->failAfterSend = true;
 
-    $this->artisan('billing:report-usage')->expectsOutputToContain('Checked 3 organization(s); 3 failed.')->assertFailed();
+    $this->artisan('billing:report-usage')->expectsOutputToContain('Checked 3 organization(s); 3 failed; 0 need attention.')->assertFailed();
 
     expect($this->gateway->usage)->toHaveCount(3);
     Exceptions::assertReportedCount(3);
@@ -260,7 +264,7 @@ it('runs from the command for every subscribed organization and survives one fai
     $this->gateway->failAfterSend = false;
     Date::setTestNow('2026-12-27 13:30:00');
 
-    $this->artisan('billing:report-usage')->expectsOutputToContain('Checked 3 organization(s); 0 failed.')->assertSuccessful();
+    $this->artisan('billing:report-usage')->expectsOutputToContain('Checked 3 organization(s); 0 failed; 0 need attention.')->assertSuccessful();
 
     expect($this->gateway->usage)->toHaveCount(6);
 });
@@ -273,7 +277,7 @@ it('fails the command run once when a report was abandoned', function (): void {
     $this->gateway->failAfterSend = false;
     Date::setTestNow('2026-12-28 13:30:00');
 
-    $this->artisan('billing:report-usage')->expectsOutputToContain('1 failed')->assertFailed();
+    $this->artisan('billing:report-usage')->expectsOutputToContain('0 failed; 1 need attention')->assertFailed();
     $this->artisan('billing:report-usage')->assertSuccessful();
 });
 
@@ -297,4 +301,83 @@ it('reports when only the monthly usage price is set', function (): void {
     runUsage($this->organization);
 
     expect(reportsOf($this->organization))->toHaveCount(1);
+});
+
+it('bills nothing from before the usage item was added', function (): void {
+    $late = meteredOrganization('2026-12-01 00:00:00', itemAt: '2026-12-27 10:00:00');
+    requestAt($late, '2026-12-20 10:00:00');
+    requestAt($late, '2026-12-27 09:59:59');
+    requestAt($late, '2026-12-27 10:30:00');
+    requestAt($late, '2026-12-27 11:30:00');
+
+    runUsage($late);
+
+    [$report] = reportsOf($late);
+
+    expect($report->quantity)->toBe(2)->and($report->window_start->toDateTimeString())->toBe('2026-12-27 10:00:00');
+});
+
+it('settles a half-sent report even after the subscription, the item or the event name is gone', function (string $change): void {
+    requestAt($this->organization, '2026-12-27 10:00:00');
+    $this->gateway->failAfterSend = true;
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class);
+    $this->gateway->failAfterSend = false;
+
+    match ($change) {
+        'canceled' => Subscription::withoutOrganizationScope()->update(['stripe_status' => 'canceled']),
+        'item removed' => SubscriptionItem::query()->where('stripe_price', 'price_use_m')->delete(),
+    };
+
+    expect(runUsage($this->organization, '2026-12-27 13:30:00'))->toBe(0)
+        ->and(reportsOf($this->organization)[0]->reported_at)->not->toBeNull()
+        ->and($this->gateway->usage)->toHaveCount(2);
+})->with(['canceled', 'item removed']);
+
+it('cannot send without an event name, but still gives up on a report that aged out', function (): void {
+    Exceptions::fake();
+    requestAt($this->organization, '2026-12-27 10:00:00');
+    $this->gateway->failAfterSend = true;
+    expect(fn (): int => runUsage($this->organization))->toThrow(RuntimeException::class);
+    $this->gateway->failAfterSend = false;
+    config(['billing.meters.api_requests.event_name' => null]);
+
+    expect(runUsage($this->organization, '2026-12-27 20:00:00'))->toBe(0)
+        ->and($this->gateway->usage)->toHaveCount(1)
+        ->and(reportsOf($this->organization)[0]->abandoned_at)->toBeNull()
+        ->and(runUsage($this->organization, '2026-12-28 13:30:00'))->toBe(1)
+        ->and(reportsOf($this->organization)[0]->abandoned_at)->not->toBeNull();
+});
+
+it('takes the retry of an event Stripe already has as sent', function (): void {
+    $stripe = FakeStripeHttpClient::install();
+    app()->instance(BillingGateway::class, new CashierBillingGateway());
+    requestAt($this->organization, '2026-12-27 10:00:00');
+
+    runUsage($this->organization);
+    [$report] = reportsOf($this->organization);
+    $report->forceFill(['reported_at' => null])->save();
+
+    expect(runUsage($this->organization, '2026-12-27 13:30:00'))->toBe(0)
+        ->and(reportsOf($this->organization)[0]->reported_at)->not->toBeNull()
+        ->and(collect($stripe->requests)->where(1, '/v2/billing/meter_events')->pluck(2)->pluck('identifier')->unique()->all())->toBe([$report->id]);
+
+    FakeStripeHttpClient::uninstall();
+});
+
+it('raises a usage item that no configured price explains, and fails the command', function (): void {
+    Log::spy();
+    $rotated = meteredOrganization('2026-12-27 09:00:00', ['stripe_id' => 'sub_rotated'], 'price_use_old');
+
+    expect(runUsage($rotated))->toBe(1);
+
+    Log::shouldHaveReceived('warning')->once()->with('Subscription has a usage item no configured price explains', ['subscription' => 'sub_rotated', 'items' => 1]);
+
+    $this->artisan('billing:report-usage')->expectsOutputToContain('0 failed; 1 need attention')->assertFailed();
+});
+
+it('ignores unknown items while no meter is switched on', function (): void {
+    config(['billing.meters.api_requests.event_name' => null]);
+    $rotated = meteredOrganization('2026-12-27 09:00:00', price: 'price_use_old');
+
+    expect(runUsage($rotated))->toBe(0);
 });

@@ -10,7 +10,8 @@ use Carbon\CarbonInterface;
 
 /**
  * Billable API requests: every logged request except 402, 429 and 5xx, which
- * the customer did not get value from. The caller binds the organization, and
+ * the customer did not get value from. A remote MCP call is logged like any
+ * other API request, so it is billed too. The caller binds the organization, and
  * the model's scope does the rest.
  */
 final class ApiRequestMeter implements UsageMeter

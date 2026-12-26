@@ -16,6 +16,12 @@ final class FakeStripeHttpClient implements ClientInterface
     /** @var list<array{0: string, 1: string, 2: mixed}> */
     public array $requests = [];
 
+    /** @var list<string> the meter event identifiers already accepted, as Stripe's 24 hour dedupe keeps them */
+    public array $meterIdentifiers = [];
+
+    /** Answer the next meter events with this 400 error code instead of accepting them. */
+    public ?string $meterError = null;
+
     public static function install(): self
     {
         $client = new self();
@@ -35,6 +41,10 @@ final class FakeStripeHttpClient implements ClientInterface
         $path = (string) parse_url((string) $absUrl, PHP_URL_PATH);
 
         $this->requests[] = [(string) $method, $path, $params];
+
+        if ($path === '/v2/billing/meter_events' && ($error = $this->meterRejection($params)) !== null) {
+            return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => $error, 'message' => 'Rejected by the fake.']], JSON_THROW_ON_ERROR), 400, []];
+        }
 
         $body = match (true) {
             $path === '/v1/customers' => ['id' => 'cus_fake', 'object' => 'customer'],
@@ -61,6 +71,28 @@ final class FakeStripeHttpClient implements ClientInterface
     public function paths(): array
     {
         return array_map(fn (array $request): string => $request[0].' '.$request[1], $this->requests);
+    }
+
+    /**
+     * The 400 code for a rejected meter event: a forced error, or the repeat of an identifier.
+     */
+    private function meterRejection(mixed $params): ?string
+    {
+        if ($this->meterError !== null) {
+            return $this->meterError;
+        }
+
+        $identifier = is_array($params) && is_string($params['identifier'] ?? null) ? $params['identifier'] : null;
+
+        if ($identifier !== null && in_array($identifier, $this->meterIdentifiers, true)) {
+            return 'duplicate_meter_event';
+        }
+
+        if ($identifier !== null) {
+            $this->meterIdentifiers[] = $identifier;
+        }
+
+        return null;
     }
 
     /**
