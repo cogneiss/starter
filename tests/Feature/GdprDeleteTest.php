@@ -62,6 +62,7 @@ it('erases every trace of the person from every table in the schema', function (
     $user = User::factory()->forOrganization($organization)->create([
         'name' => 'Erasure Target Person',
         'email' => 'erasure.target@example.com',
+        'phone' => '+31612345678',
     ]);
 
     LoginHistory::factory()->create([
@@ -133,7 +134,8 @@ it('erases every trace of the person from every table in the schema', function (
     // varchar, text or json column of any table.
     expect(sweepSchemaFor('erasure.target@example.com'))->toBe([])
         ->and(sweepSchemaFor('Erasure Target Person'))->toBe([])
-        ->and(sweepSchemaFor('203.0.113.77'))->toBe([]);
+        ->and(sweepSchemaFor('203.0.113.77'))->toBe([])
+        ->and(sweepSchemaFor('31612345678'))->toBe([]);
 
     $user->refresh();
 

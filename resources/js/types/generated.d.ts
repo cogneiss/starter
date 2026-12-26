@@ -104,7 +104,7 @@ cost_micros: number,
 export type AnnouncementBanner = {
 id: string,
 title: string,
-body: string,
+body_html: string,
 level: AnnouncementLevel,
 };
 export type AnnouncementLevel = 'info' | 'warning';
@@ -115,6 +115,7 @@ abilities: string[],
 lastUsedAt: string | null,
 expiresAt: string | null,
 createdAt: string,
+allowedIpCount: number,
 };
 export type ApiTokenRisk = {
 tokenName: string,
@@ -339,6 +340,9 @@ current_ip: string | null,
 idle_timeout_min: number,
 idle_timeout_max: number,
 session_lifetime_minutes: number,
+two_factor_roles: TwoFactorRole[],
+two_factor_grace_days: number,
+two_factor_required_for_all: boolean,
 };
 export type Passkey = {
 id: number,
@@ -440,6 +444,11 @@ export type SupportAccessUse = {
 staffName: string,
 startedAt: string,
 endedAt: string | null,
+};
+export type TwoFactorRole = {
+id: number,
+name: string,
+required: boolean,
 };
 export type User = {
 id: string,

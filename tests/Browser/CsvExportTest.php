@@ -30,6 +30,7 @@ it('asks the list endpoint for the same query as csv', function (): void {
     visit('/settings/members')
         ->wait(1)
         ->click('[data-test="table-export"]')
+        ->click('[data-test="table-export-csv"]')
         ->waitForText('Export downloaded.')
         ->assertPresent('[data-test="export-ready"]')
         ->assertMissing('[data-test="table-error"]')

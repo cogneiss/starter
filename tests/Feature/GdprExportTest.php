@@ -20,7 +20,7 @@ beforeEach(function (): void {
     Storage::fake('temp-uploads');
 
     $this->organization = Organization::factory()->create();
-    $this->member = User::factory()->forOrganization($this->organization)->create();
+    $this->member = User::factory()->forOrganization($this->organization)->create(['phone' => '+31612345678']);
 });
 
 /**
@@ -70,6 +70,7 @@ it('builds a ZIP holding the profile and one JSON file per declared table', func
     $profile = json_decode((string) $zip->getFromName('profile.json'), true);
 
     expect($profile['email'])->toBe($this->member->email)
+        ->and($profile['phone'])->toBe('+31612345678')
         ->and($profile)->not->toHaveKeys(['password', 'remember_token', 'two_factor_secret']);
 
     foreach (config()->array('gdpr.tables') as $table) {

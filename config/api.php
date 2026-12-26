@@ -56,6 +56,17 @@ return [
     ],
 
     /**
+     * Failed bearer-token attempts (401s) one address may make per minute
+     * before every request from it is a 429 until the window clears.
+     */
+    'failed_auth_per_minute' => ($failedAuth = (int) env('API_FAILED_AUTH_PER_MINUTE')) > 0 ? $failedAuth : 30,
+
+    /**
+     * Seconds between two last-used writes for one token.
+     */
+    'last_used_interval_seconds' => 60,
+
+    /**
      * When a token is worth a look, judged from its last 24 hours of request
      * log. Fewer than `min_requests` is always ok; one rule met is watch, two or
      * more is suspicious. `throttled` and `refused` are shares of the requests

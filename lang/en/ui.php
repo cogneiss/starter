@@ -22,6 +22,11 @@ return [
         'dropped' => 'Dropped at position',
         'cancelled' => 'Move cancelled',
     ],
+    'table' => [
+        'export' => 'Export',
+        'export_csv' => 'CSV',
+        'export_xlsx' => 'Excel (.xlsx)',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',
@@ -58,6 +63,7 @@ return [
         'delete' => 'Delete',
         'title_field' => 'Title',
         'body_field' => 'Message',
+        'body_hint' => 'Up to 500 characters. You can use **bold**, *italic*, `code` and [links](https://example.com).',
         'level_field' => 'Level',
         'starts_field' => 'Starts',
         'ends_field' => 'Ends (optional)',
@@ -374,6 +380,17 @@ return [
         'restore' => 'Restore',
     ],
 
+    'brand' => [
+        'heading' => 'Brand colours',
+        'help' => 'Used for buttons, focus rings and charts. Shades are adjusted so text stays readable.',
+        'primary' => 'Primary colour',
+        'accent' => 'Chart accent',
+        'hex' => 'Hex value',
+        'default' => 'Default',
+        'use_default' => 'Use default',
+        'invalid' => 'Enter a colour as #RRGGBB.',
+    ],
+
     'organization_logo' => [
         'heading' => 'Organization logo',
         'help' => 'PNG, JPEG or WebP, up to 1 MB and 1024 by 1024 pixels.',
@@ -409,6 +426,9 @@ return [
 
     'imports' => [
         'upload_hint' => 'Upload a CSV or Excel file. Nothing is created until the file has been scanned and read.',
+        'download_errors' => 'Download failed rows',
+        'line' => 'Line',
+        'errors' => 'Errors',
     ],
 
     'import' => [
@@ -571,6 +591,13 @@ return [
         'write_abilities' => 'Write abilities',
     ],
 
+    'api_token_hardening' => [
+        'allowed_ips_label' => 'Allowed IP addresses (optional)',
+        'allowed_ips_help' => 'One address or CIDR range per line. Leave empty to allow every address your organization allows.',
+        'allowed_one' => '1 allowed address',
+        'allowed_many' => 'allowed addresses',
+    ],
+
     'date_picker' => [
         'any' => 'Any date',
         'from' => 'From',
@@ -600,6 +627,13 @@ return [
         'description' => 'Nothing you saved is lost. Try again, or reload the page.',
         'retry' => 'Try again',
         'reload' => 'Reload page',
+    ],
+
+    'phone' => [
+        'label' => 'Phone number (optional)',
+        'help' => 'Include the country code, for example +31 6 12345678. Only you can see this.',
+        'on_file' => 'On file:',
+        'invalid' => 'Enter a valid phone number, starting with + and the country code.',
     ],
 
     'member_avatar' => [
@@ -769,5 +803,17 @@ return [
             'intro' => 'These API tokens had unusual traffic in the last 24 hours. Nothing was blocked.',
             'row' => ':organization, :token (:rating): :reasons',
         ],
+    ],
+
+    'two_factor_policy' => [
+        'heading' => 'Two-factor authentication',
+        'help' => 'Choose which roles must set up two-factor authentication, and how many days they get before they are held on the setup screen. 0 means at once.',
+        'required_for_all' => 'Every member of this organization already needs two-factor authentication.',
+        'roles_legend' => 'Roles that need it',
+        'days_label' => 'Days to set it up',
+        'save' => 'Save',
+        'banner_region' => 'Two-factor authentication',
+        'banner' => 'Set up two-factor authentication by :date to keep access to :organization.',
+        'banner_action' => 'Set up now',
     ],
 ];

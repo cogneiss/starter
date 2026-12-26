@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Admin;
 use App\Admin\AdminResource;
 use App\Admin\AdminResources;
 use App\Data\AdminRowData;
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Models\Activity;
 use App\Models\User;
@@ -41,7 +42,7 @@ final readonly class AdminResourceController
 
         // Every admin page reads across organizations (AdminResources builds
         // unscoped queries), so the policy is bypassed for the whole request.
-        if ($this->exportsCsv($request)) {
+        if ($this->exportFormat($request) instanceof ExportFormat) {
             return RowSecurity::bypass(fn (): StreamedResponse => $this->export($resource, $user, $request));
         }
 

@@ -17,9 +17,10 @@ use Laravel\Pennant\Feature;
 
 final readonly class UserProfileController
 {
-    public function edit(Request $request): Response
+    public function edit(Request $request, #[CurrentUser] User $user): Response
     {
         return Inertia::render('user-profile/edit', [
+            'phone' => $user->phone,
             'status' => $request->session()->get('status'),
             'avatarPlanGated' => ! Feature::active(KnownFeatures::MediaLibrary->value),
         ]);

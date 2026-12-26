@@ -41,6 +41,11 @@ export function DatePicker({
     const selected = parseDateString(value) ?? undefined;
     const earliest = parseDateString(min) ?? undefined;
 
+    const close = () => {
+        setOpen(false);
+        onBlur?.();
+    };
+
     return (
         <Popover
             open={open}
@@ -86,7 +91,7 @@ export function DatePicker({
                     disabled={earliest ? { before: earliest } : undefined}
                     onSelect={(date) => {
                         onChange(date ? toDateString(date) : '');
-                        setOpen(false);
+                        close();
                     }}
                 />
 
@@ -98,7 +103,7 @@ export function DatePicker({
                         data-test={name ? `${name}-clear` : undefined}
                         onClick={() => {
                             onChange('');
-                            setOpen(false);
+                            close();
                         }}
                     >
                         {t('date_picker.clear')}

@@ -139,6 +139,10 @@ final class AppServiceProvider extends ServiceProvider
         // resolved, git fallback included, so its events name the commit too.
         config()->set('sentry.release', config('services.sentry.release'));
 
+        // Sanctum saves the token on every request, and each save is an audit
+        // row. RecordApiTokenUse writes last_used_at at most once a minute.
+        config()->set('sanctum.last_used_at', false);
+
         // Same shape as the error reporter: null unless a key is configured.
         $this->app->singleton(AnalyticsReporter::class, fn (): AnalyticsReporter => config('services.posthog.key') === null
             ? new NullAnalyticsReporter()

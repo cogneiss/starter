@@ -61,14 +61,17 @@ it('lets reads through while impersonating', function (): void {
         ->assertOk();
 });
 
-it('refuses a CSV export while impersonating', function (): void {
+it('refuses a spreadsheet export while impersonating', function (string $accept): void {
     [$target, $session] = readOnlyTarget();
 
     $this->actingAs($target)
         ->withSession($session)
-        ->get('/__read-only/read', ['Accept' => 'text/csv'])
+        ->get('/__read-only/read', ['Accept' => $accept])
         ->assertForbidden();
-});
+})->with([
+    'csv' => 'text/csv',
+    'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+]);
 
 it('is inert when nobody is impersonating', function (): void {
     $this->actingAs(User::factory()->create())

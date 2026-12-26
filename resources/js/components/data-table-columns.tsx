@@ -19,7 +19,7 @@ import { GripVertical } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useTranslate } from '@/lib/i18n';
-import { transitionStyle } from '@/lib/motion';
+import { sortableTransition, transitionStyle } from '@/lib/motion';
 
 type Column = { id: string; label: string };
 
@@ -43,7 +43,7 @@ function ColumnRow({
 }) {
     const t = useTranslate();
     const { attributes, listeners, setNodeRef, transform, transition } =
-        useSortable({ id: column.id });
+        useSortable({ id: column.id, transition: sortableTransition() });
 
     return (
         <li

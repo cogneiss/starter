@@ -1,9 +1,16 @@
 import { Columns3 } from 'lucide-react';
 import { useRef, type ComponentProps } from 'react';
 import { DataTableColumnsPanel } from '@/components/data-table-columns';
+import type { ExportFormat } from '@/components/data-table-export';
 import { parameters } from '@/components/data-table-query';
 import { DataTableViews } from '@/components/data-table-views';
 import { Button } from '@/components/ui/button';
+import {
+    DropdownMenu,
+    DropdownMenuContent,
+    DropdownMenuItem,
+    DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
 import {
     Popover,
@@ -26,7 +33,7 @@ type ToolbarProps = {
     searches: ComponentProps<typeof DataTableViews>['searches'];
     query: ResourceQuery;
     exportable: boolean;
-    onExport: () => void;
+    onExport: (format: ExportFormat) => void;
     exported: boolean;
 };
 
@@ -107,14 +114,33 @@ export function DataTableToolbar({
             )}
 
             {exportable && (
-                <Button
-                    size="sm"
-                    variant="outline"
-                    data-test="table-export"
-                    onClick={onExport}
-                >
-                    Export CSV
-                </Button>
+                <DropdownMenu>
+                    <DropdownMenuTrigger
+                        render={
+                            <Button
+                                size="sm"
+                                variant="outline"
+                                data-test="table-export"
+                            />
+                        }
+                    >
+                        {t('table.export')}
+                    </DropdownMenuTrigger>
+                    <DropdownMenuContent align="start">
+                        <DropdownMenuItem
+                            data-test="table-export-csv"
+                            onClick={() => onExport('csv')}
+                        >
+                            {t('table.export_csv')}
+                        </DropdownMenuItem>
+                        <DropdownMenuItem
+                            data-test="table-export-xlsx"
+                            onClick={() => onExport('xlsx')}
+                        >
+                            {t('table.export_xlsx')}
+                        </DropdownMenuItem>
+                    </DropdownMenuContent>
+                </DropdownMenu>
             )}
 
             {exported && (

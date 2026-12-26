@@ -24,6 +24,7 @@ final class OrganizationFactory extends Factory
             'name' => $name,
             'slug' => Str::slug($name).'-'.Str::lower(Str::random(6)),
             'require_two_factor' => false,
+            'two_factor_grace_days' => 0,
             'personal' => false,
         ];
     }

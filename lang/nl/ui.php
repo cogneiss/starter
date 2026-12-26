@@ -20,6 +20,11 @@ return [
         'dropped' => 'Neergezet op positie',
         'cancelled' => 'Verplaatsen geannuleerd',
     ],
+    'table' => [
+        'export' => 'Exporteren',
+        'export_csv' => 'CSV',
+        'export_xlsx' => 'Excel (.xlsx)',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',
@@ -56,6 +61,7 @@ return [
         'delete' => 'Verwijderen',
         'title_field' => 'Titel',
         'body_field' => 'Bericht',
+        'body_hint' => 'Maximaal 500 tekens. Je kunt **vet**, *cursief*, `code` en [links](https://example.com) gebruiken.',
         'level_field' => 'Niveau',
         'starts_field' => 'Begint',
         'ends_field' => 'Eindigt (optioneel)',
@@ -372,6 +378,17 @@ return [
         'restore' => 'Herstellen',
     ],
 
+    'brand' => [
+        'heading' => 'Merkkleuren',
+        'help' => 'Gebruikt voor knoppen, focusranden en grafieken. Tinten worden aangepast zodat tekst leesbaar blijft.',
+        'primary' => 'Hoofdkleur',
+        'accent' => 'Accent voor grafieken',
+        'hex' => 'Hexwaarde',
+        'default' => 'Standaard',
+        'use_default' => 'Standaard gebruiken',
+        'invalid' => 'Voer een kleur in als #RRGGBB.',
+    ],
+
     'organization_logo' => [
         'heading' => 'Organisatielogo',
         'help' => 'PNG, JPEG of WebP, maximaal 1 MB en 1024 bij 1024 pixels.',
@@ -407,6 +424,9 @@ return [
 
     'imports' => [
         'upload_hint' => 'Upload een CSV- of Excel-bestand. Er wordt niets aangemaakt voordat het bestand is gescand en gelezen.',
+        'download_errors' => 'Download mislukte regels',
+        'line' => 'Regel',
+        'errors' => 'Fouten',
     ],
 
     'import' => [
@@ -569,6 +589,13 @@ return [
         'write_abilities' => 'Schrijfrechten',
     ],
 
+    'api_token_hardening' => [
+        'allowed_ips_label' => 'Toegestane IP-adressen (optioneel)',
+        'allowed_ips_help' => 'Eén adres of CIDR-bereik per regel. Laat leeg om elk adres toe te staan dat je organisatie toestaat.',
+        'allowed_one' => '1 toegestaan adres',
+        'allowed_many' => 'toegestane adressen',
+    ],
+
     'date_picker' => [
         'any' => 'Elke datum',
         'from' => 'Vanaf',
@@ -598,6 +625,13 @@ return [
         'description' => 'Wat je hebt opgeslagen is niet verloren. Probeer het opnieuw of herlaad de pagina.',
         'retry' => 'Opnieuw proberen',
         'reload' => 'Pagina herladen',
+    ],
+
+    'phone' => [
+        'label' => 'Telefoonnummer (optioneel)',
+        'help' => 'Geef de landcode op, bijvoorbeeld +31 6 12345678. Alleen jij kunt dit zien.',
+        'on_file' => 'Op bestand:',
+        'invalid' => 'Voer een geldig telefoonnummer in, beginnend met + en de landcode.',
     ],
 
     'member_avatar' => [
@@ -767,5 +801,17 @@ return [
             'intro' => 'Deze API-tokens hadden de afgelopen 24 uur opvallend verkeer. Er is niets geblokkeerd.',
             'row' => ':organization, :token (:rating): :reasons',
         ],
+    ],
+
+    'two_factor_policy' => [
+        'heading' => 'Tweestapsverificatie',
+        'help' => 'Kies welke rollen tweestapsverificatie moeten instellen en hoeveel dagen ze krijgen voordat ze op het instelscherm blijven hangen. 0 betekent direct.',
+        'required_for_all' => 'Elk lid van deze organisatie heeft al tweestapsverificatie nodig.',
+        'roles_legend' => 'Rollen die het nodig hebben',
+        'days_label' => 'Dagen om het in te stellen',
+        'save' => 'Opslaan',
+        'banner_region' => 'Tweestapsverificatie',
+        'banner' => 'Stel tweestapsverificatie in vóór :date om toegang tot :organization te houden.',
+        'banner_action' => 'Nu instellen',
     ],
 ];

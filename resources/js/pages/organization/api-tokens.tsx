@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { Textarea } from '@/components/ui/textarea';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { toDateString } from '@/lib/dates';
@@ -68,6 +69,7 @@ export default function ApiTokens({
         name: '',
         abilities: [] as string[],
         expires_at: '',
+        allowed_ip_ranges: '',
     });
 
     const submit = (event: FormEvent) => {
@@ -230,6 +232,36 @@ export default function ApiTokens({
                             />
                         </div>
 
+                        <div className="grid gap-2">
+                            <Label htmlFor="allowed_ip_ranges">
+                                {t('api_token_hardening.allowed_ips_label')}
+                            </Label>
+
+                            <Textarea
+                                id="allowed_ip_ranges"
+                                name="allowed_ip_ranges"
+                                value={form.data.allowed_ip_ranges}
+                                onChange={(event) =>
+                                    form.setData(
+                                        'allowed_ip_ranges',
+                                        event.target.value,
+                                    )
+                                }
+                                onBlur={() =>
+                                    form.validate('allowed_ip_ranges')
+                                }
+                            />
+
+                            <p className="text-sm text-muted-foreground">
+                                {t('api_token_hardening.allowed_ips_help')}
+                            </p>
+
+                            <InputError
+                                className="mt-2"
+                                message={form.errors.allowed_ip_ranges}
+                            />
+                        </div>
+
                         <Button
                             type="submit"
                             disabled={form.processing}
@@ -266,6 +298,14 @@ export default function ApiTokens({
                                             : 'Never used'}
                                         {token.expiresAt &&
                                             ` · Expires ${new Date(token.expiresAt).toLocaleDateString()}`}
+                                        {token.allowedIpCount > 0 &&
+                                            ` · ${
+                                                token.allowedIpCount === 1
+                                                    ? t(
+                                                          'api_token_hardening.allowed_one',
+                                                      )
+                                                    : `${token.allowedIpCount} ${t('api_token_hardening.allowed_many')}`
+                                            }`}
                                     </p>
                                 </div>
 
@@ -275,7 +315,9 @@ export default function ApiTokens({
                                     onClick={() =>
                                         router.delete(
                                             destroy({ token: token.id }).url,
-                                            { preserveScroll: true },
+                                            {
+                                                preserveScroll: true,
+                                            },
                                         )
                                     }
                                     data-test={`revoke-token-${token.id}`}

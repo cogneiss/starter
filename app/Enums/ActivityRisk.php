@@ -13,7 +13,6 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript('ActivityRisk')]
 enum ActivityRisk: string
 {
-    case Ok = 'ok';
     case Watch = 'watch';
     case Suspicious = 'suspicious';
 }

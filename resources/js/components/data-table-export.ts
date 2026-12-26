@@ -1,9 +1,16 @@
 import { useState } from 'react';
 
+export type ExportFormat = 'csv' | 'xlsx';
+
+const formats: Record<ExportFormat, string> = {
+    csv: 'text/csv',
+    xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+};
+
 /**
- * Downloads the list's current query as CSV, and says when it has.
+ * Downloads the list's current query as a spreadsheet, and says when it has.
  */
-export function useCsvExport(
+export function useListExport(
     path: string,
     label: string,
     onFailed: (failed: boolean) => void,
@@ -14,17 +21,19 @@ export function useCsvExport(
      * The export asks the list endpoint it is already looking at for the same
      * query in another representation, so there is no second endpoint to keep
      * in step and no chance of exporting a different set of rows than the one
-     * on screen. `Accept` is what makes it CSV; without that header the server
-     * answers with the page and the download never appears.
+     * on screen. `Accept` is what picks the format; without that header the
+     * server answers with the page and the download never appears.
      */
-    async function exportCsv() {
+    async function exportList(format: ExportFormat) {
         setExported(false);
 
         const response = await fetch(path + window.location.search, {
-            headers: { Accept: 'text/csv' },
+            headers: { Accept: formats[format] },
         });
 
-        if (!response.headers.get('content-type')?.startsWith('text/csv')) {
+        if (
+            !response.headers.get('content-type')?.startsWith(formats[format])
+        ) {
             onFailed(true);
 
             return;
@@ -34,7 +43,7 @@ export function useCsvExport(
         const anchor = document.createElement('a');
 
         anchor.href = url;
-        anchor.download = `${label.toLowerCase()}.csv`;
+        anchor.download = `${label.toLowerCase()}.${format}`;
         anchor.click();
 
         // Released on the next tick: revoking it in the same one cancels the
@@ -44,5 +53,5 @@ export function useCsvExport(
         setExported(true);
     }
 
-    return { exported, exportCsv };
+    return { exported, exportList };
 }

@@ -37,6 +37,13 @@
             "status": "passing",
             "note": "2026-11-18: required_status_checks replaced (was setup, tests, security, docs, static, a11y, analyze (actions), analyze (javascript-typescript), scan). deletion and non_fast_forward rules and both bypass actors kept. The names are the ci.yml job ids, which have no name: override; no check-run has reported them yet because CI is deferred.",
             "command": "gh api repos/cogneiss/starter/rulesets/26004808 --jq '.rules[]|select(.type==\"required_status_checks\")|.parameters.required_status_checks[].context' | /usr/bin/grep -qx verify"
+        },
+        {
+            "id": 6,
+            "name": "attack-review findings on auth, API tokens and email blocking are fixed",
+            "status": "passing",
+            "note": "2026-12-26: archived-org digest crash, 2FA grace renewal by rejoin (first deadline logged as two_factor_grace_started), digest Markdown escape, shortened grace capped, IDN domains in the blocklist, IPv6 /64 failed-auth key, held members can delete the account and export data. CI needs a step that creates the starter_rls_probe role: the RLS test now fails instead of skipping when CI is set.",
+            "command": "vendor/bin/pest tests/Feature/TwoFactorPolicyTest.php tests/Feature/ApiTokenHardeningTest.php tests/Feature/ApiTokenRiskTest.php tests/Feature/DisposableEmailTest.php --compact"
         }
     ]
 }

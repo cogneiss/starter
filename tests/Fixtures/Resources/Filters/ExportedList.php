@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Tests\Fixtures\Resources\Filters;
 
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Resources\ResourceRegistry;
 use Illuminate\Http\Request;
@@ -37,7 +38,7 @@ final class ExportedList
 
         $request->setUserResolver(fn () => auth()->user());
 
-        abort_unless(new self()->exportsCsv($request), 406);
+        abort_unless(new self()->exportFormat($request) instanceof ExportFormat, 406);
 
         return new self()->exportResource('audit-logs', $request);
     }

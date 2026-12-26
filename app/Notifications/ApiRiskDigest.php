@@ -35,13 +35,22 @@ final class ApiRiskDigest extends Notification
 
         foreach ($this->risks as $risk) {
             $message->line(__('ui.api_risk.digest.row', [
-                'organization' => $risk->organizationName,
-                'token' => $risk->tokenName,
+                'organization' => $this->escape($risk->organizationName),
+                'token' => $this->escape($risk->tokenName),
                 'rating' => __('ui.api_risk.rating.'.$risk->rating->value),
                 'reasons' => collect($risk->reasons)->map(fn (string $key): string => __('ui.'.$key))->implode(', '),
             ]));
         }
 
         return $message;
+    }
+
+    /**
+     * Customer-controlled text must not turn into a link or an image in a mail
+     * that platform admins read.
+     */
+    private function escape(string $text): string
+    {
+        return (string) preg_replace('/([\\\\`*_{}\[\]()<>#!|~])/', '\\\\$1', $text);
     }
 }

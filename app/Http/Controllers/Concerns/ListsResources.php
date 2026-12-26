@@ -7,6 +7,7 @@ namespace App\Http\Controllers\Concerns;
 use App\Actions\ExportResource;
 use App\Data\ResourceListData;
 use App\Data\SavedSearchData;
+use App\Enums\ExportFormat;
 use App\Models\SavedSearch;
 use App\Resources\ResourceContract;
 use App\Resources\ResourceRegistry;
@@ -87,13 +88,13 @@ trait ListsResources
      * screen. The same URL with the same query string answers both, so an export
      * cannot drift away from the filters the person is looking at.
      */
-    protected function exportsCsv(Request $request): bool
+    protected function exportFormat(Request $request): ?ExportFormat
     {
-        return ResourceQuery::wantsCsv($request);
+        return ResourceQuery::exportFormat($request);
     }
 
     /**
-     * The list this request describes, streamed as CSV.
+     * The list this request describes, streamed in the format the request asked for.
      */
     protected function exportResource(ResourceContract|string $key, Request $request): StreamedResponse
     {
@@ -103,6 +104,7 @@ trait ListsResources
             $resource,
             ResourceQuery::fromRequest($request, $resource),
             $request->user(),
+            $this->exportFormat($request) ?? ExportFormat::Csv,
         );
     }
 

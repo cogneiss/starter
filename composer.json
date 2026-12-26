@@ -25,6 +25,7 @@
         "laravel/wayfinder": "^0.1.23",
         "nunomaduro/essentials": "^1.2.0",
         "openspout/openspout": "^5.18",
+        "propaganistas/laravel-phone": "^6.1.1",
         "sentry/sentry-laravel": "^4.32",
         "socialiteproviders/microsoft": "^5.0",
         "spatie/laravel-activitylog": "^5.1.9",

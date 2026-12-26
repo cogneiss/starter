@@ -32,6 +32,7 @@ use App\Http\Controllers\HelpController;
 use App\Http\Controllers\HomeController;
 use App\Http\Controllers\ImportController;
 use App\Http\Controllers\ImportDownloadController;
+use App\Http\Controllers\ImportErrorReportController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\JoinableOrganizationController;
@@ -64,6 +65,7 @@ use App\Http\Controllers\OrganizationOwnershipTransferController;
 use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
+use App\Http\Controllers\OrganizationTwoFactorPolicyController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\SavedSearchController;
@@ -244,6 +246,8 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-security.edit');
         Route::patch('settings/security', [OrganizationSecurityController::class, 'update'])
             ->name('organization-security.update');
+        Route::patch('settings/security/two-factor', [OrganizationTwoFactorPolicyController::class, 'update'])
+            ->name('organization-two-factor-policy.update');
         Route::get('settings/organization/ai-usage', [OrganizationAiUsageController::class, 'index'])
             ->name('organization.ai-usage');
         Route::get('settings/organization/api-usage', [OrganizationApiUsageController::class, 'index'])
@@ -370,6 +374,8 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('import.show');
         Route::post('settings/imports/batches/{batch}/retry', ImportRetryController::class)
             ->name('import.retry');
+        Route::get('settings/imports/batches/{batch}/errors', ImportErrorReportController::class)
+            ->name('import.errors');
         Route::get('settings/imports/uploads/{upload}', ImportDownloadController::class)
             ->name('import.download');
         Route::get('settings/imports/{import}', [ImportController::class, 'create'])

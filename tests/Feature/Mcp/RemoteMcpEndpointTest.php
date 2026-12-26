@@ -87,6 +87,19 @@ describe('with the endpoint on', function (): void {
         remoteMcpCall($this, $bearer, 'tools/list')->assertForbidden();
     });
 
+    it('refuses an address outside the token list and throttles repeated bad tokens', function (): void {
+        [$token, $bearer] = apiBearer($this->organization, ['mcp:use', 'read:users'], $this->owner);
+        $token->forceFill(['allowed_ip_ranges' => ['203.0.113.0/24']])->saveQuietly();
+
+        remoteMcpCall($this, $bearer, 'tools/list', server: ['REMOTE_ADDR' => '198.51.100.9'])->assertForbidden();
+
+        config()->set('api.failed_auth_per_minute', 1);
+        resolve(Factory::class)->forgetGuards();
+
+        remoteMcpCall($this, 'Bearer nope', 'tools/list')->assertUnauthorized();
+        remoteMcpCall($this, $bearer, 'tools/list')->assertStatus(429);
+    });
+
     it('refuses a token of a disabled user and accepts it again after enabling', function (): void {
         [$token, $bearer] = apiBearer($this->organization, ['mcp:use', 'read:users'], $this->owner);
         $admin = User::factory()->superAdmin()->create();

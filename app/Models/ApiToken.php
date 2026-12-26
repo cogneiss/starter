@@ -32,6 +32,7 @@ use Laravel\Sanctum\PersonalAccessToken;
  * @property-read string $name
  * @property-read string $token
  * @property-read list<string>|null $abilities
+ * @property-read list<string>|null $allowed_ip_ranges
  * @property-read CarbonInterface|null $last_used_at
  * @property-read CarbonInterface|null $expires_at
  * @property-read CarbonInterface|null $revoked_at
@@ -117,6 +118,7 @@ final class ApiToken extends PersonalAccessToken
             'organization_id' => 'string',
             'created_by' => 'string',
             'revoked_at' => 'datetime',
+            'allowed_ip_ranges' => 'array',
         ];
     }
 }

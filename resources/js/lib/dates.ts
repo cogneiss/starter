@@ -47,10 +47,17 @@ export function parseDateString(value: string | null | undefined): Date | null {
 export type DatePreset = {
     key: 'last_7' | 'last_30' | 'this_month';
     from: string;
-    to: string;
+    /** Null leaves the range open-ended, so it runs up to now. */
+    to: string | null;
 };
 
-/** The ranges a filter offers in one click, counted back from `today`. */
+/**
+ * The ranges a filter offers in one click, counted back from `today`.
+ *
+ * They end open rather than at today's date: the server compares the stored
+ * UTC date, which is already tomorrow in the evening west of UTC and would
+ * hide the newest rows.
+ */
 export function datePresets(today: Date): DatePreset[] {
     const day = (offset: number) =>
         new Date(
@@ -60,18 +67,18 @@ export function datePresets(today: Date): DatePreset[] {
         );
 
     return [
-        { key: 'last_7', from: toDateString(day(6)), to: toDateString(day(0)) },
+        { key: 'last_7', from: toDateString(day(6)), to: null },
         {
             key: 'last_30',
             from: toDateString(day(29)),
-            to: toDateString(day(0)),
+            to: null,
         },
         {
             key: 'this_month',
             from: toDateString(
                 new Date(today.getFullYear(), today.getMonth(), 1),
             ),
-            to: toDateString(day(0)),
+            to: null,
         },
     ];
 }

@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Http\Middleware;
 
+use App\Enums\ExportFormat;
 use App\Support\Impersonation;
 use App\Support\ResourceQuery;
 use Closure;
@@ -57,7 +58,7 @@ final readonly class ReadOnlyWhileImpersonating
     {
         return $request->is(...self::DENIED_PATHS)
             || $request->routeIs(...self::DENIED_ROUTES)
-            || ResourceQuery::wantsCsv($request);
+            || ResourceQuery::exportFormat($request) instanceof ExportFormat;
     }
 
     private function isReadOnly(Request $request): bool

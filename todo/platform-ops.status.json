@@ -77,6 +77,12 @@
             "command": "composer test"
         },
         {
+            "id": 16,
+            "name": "a token can be pinned to addresses, guessing is throttled, and use no longer floods the audit log",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/ApiTokenHardeningTest.php tests/Feature/ApiTokenTest.php tests/Feature/ApiTokenScopeTest.php tests/Feature/ApiUsageTest.php tests/Feature/ApiErrorTest.php tests/Feature/RateTierTest.php tests/Feature/TokenLogCanaryTest.php tests/Feature/OrganizationNetworkPolicyTest.php tests/Feature/Controllers/ApiTokenPageTest.php tests/Feature/Mcp tests/Feature/RowSecurityEnforcedTest.php tests/Unit/Conventions tests/Unit/LocaleKeyParityTest.php --compact --no-coverage && bin/check-migrations"
+        },
+        {
             "id": 17,
             "name": "API tokens get a risk rating and admins a daily digest",
             "status": "passing",

@@ -10,7 +10,7 @@ import { useEffect, useState } from 'react';
 import { useConfirm } from '@/components/confirm-dialog';
 import { DataTableBody } from '@/components/data-table-body';
 import { DataTableBulkBar } from '@/components/data-table-bulk-bar';
-import { useCsvExport } from '@/components/data-table-export';
+import { useListExport } from '@/components/data-table-export';
 import { DataTableFilters } from '@/components/data-table-filters';
 import { DataTableHead } from '@/components/data-table-head';
 import { DataTablePagination } from '@/components/data-table-pagination';
@@ -140,7 +140,7 @@ export function DataTable<TRow extends RowData>({
     const [selection, setSelection] = useState<string[]>([]);
     const [everyMatch, setEveryMatch] = useState(false);
     const [action, setAction] = useState(bulk?.actions[0]?.value ?? '');
-    const { exported, exportCsv } = useCsvExport(path, label, setFailed);
+    const { exported, exportList } = useListExport(path, label, setFailed);
 
     useEffect(() => {
         window.localStorage.setItem(
@@ -237,7 +237,7 @@ export function DataTable<TRow extends RowData>({
                 searches={list.searches}
                 query={list.query}
                 exportable={exportable}
-                onExport={() => void exportCsv()}
+                onExport={(format) => void exportList(format)}
                 exported={exported}
             />
 

@@ -49,6 +49,7 @@ final readonly class OrganizationApiTokenController
             $request->string('name')->value(),
             $abilities,
             $expiresAt,
+            $request->allowedIpRanges(),
         );
 
         // The one and only place the plaintext exists: a flash the redirect

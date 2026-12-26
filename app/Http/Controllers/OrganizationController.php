@@ -11,12 +11,14 @@ use App\Http\Requests\CreateOrganizationRequest;
 use App\Http\Requests\UpdateOrganizationRequest;
 use App\Models\Organization;
 use App\Models\User;
+use App\Support\BrandPalette;
 use App\Support\OrganizationContext;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Gate;
 use Inertia\Inertia;
 use Inertia\Response;
+use Symfony\Component\HttpFoundation\Response as HttpResponse;
 
 final readonly class OrganizationController
 {
@@ -44,10 +46,17 @@ final readonly class OrganizationController
 
         Gate::authorize('view', $organization);
 
-        return Inertia::render('organization/edit');
+        return Inertia::render('organization/edit', [
+            'brand' => [
+                'primary' => $organization->brand_primary_color,
+                'accent' => $organization->brand_accent_color,
+                'defaultPrimary' => BrandPalette::DEFAULT_PRIMARY,
+                'defaultAccent' => BrandPalette::DEFAULT_ACCENT,
+            ],
+        ]);
     }
 
-    public function update(UpdateOrganizationRequest $request, OrganizationContext $context, UpdateOrganization $action): RedirectResponse
+    public function update(UpdateOrganizationRequest $request, OrganizationContext $context, UpdateOrganization $action): HttpResponse
     {
         $organization = $context->get();
         assert($organization instanceof Organization);
@@ -60,6 +69,12 @@ final readonly class OrganizationController
             'type' => 'success',
             'message' => __('Organization updated.'),
         ]);
+
+        // The palette is in the document head, which an Inertia visit never
+        // reloads, so a changed colour needs a full page load to take effect.
+        if ($organization->wasChanged(['brand_primary_color', 'brand_accent_color'])) {
+            return Inertia::location(route('organization.edit'));
+        }
 
         return to_route('organization.edit');
     }

@@ -61,6 +61,9 @@ boots the app with the keys empty and fails a change that makes one required.
 | `laravel/cashier` | Stripe subscriptions with the organization as the billable. Its routes are off (`Cashier::ignoreRoutes()`); the app owns the webhook route. Blank keys leave billing inert. | `config/cashier.php` | [[operations/packages]] |
 | `laravel/fortify` | Login, two-factor and passkeys. The kit owns registration, password reset and profile routes. | `config/fortify.php` | [[features/authentication]] |
 | `laravel/mcp` | The MCP server in `app/Mcp` builds on it. Required directly, since otherwise only the dev-only `laravel/boost` would pull it in. | package defaults | [[domains/ai-layer-overview]] |
+| `spatie/laravel-pdf` | Renders the admin revenue PDF through its dompdf driver. | `config/laravel-pdf.php` | [[operations/packages]] |
+| `dompdf/dompdf` | Pure-PHP PDF engine behind `spatie/laravel-pdf`. | `config/laravel-pdf.php` | [[operations/packages]] |
+| `openspout/openspout` | Reads and writes XLSX files for imports and exports. | package defaults | [[operations/packages]] |
 | `laravel/pennant` | Feature flags, resolved from the `feature_overrides` table. | `config/pennant.php` | [[domains/feature-flags]] |
 | `laravel/reverb` | WebSocket server for organization channels. | package defaults | [[domains/ux-realtime-notifications]] |
 | `laravel/sanctum` | API tokens scoped to one organization. | package defaults | [[operations/ops-api-tokens]] |
@@ -133,6 +136,10 @@ fixes and the date the owner approved it (`phpseclib/phpseclib` and
 | `class-variance-authority` | Variant props on UI components. | package defaults | [[domains/ux-primitives]] |
 | `cn` | Joins class names and resolves conflicting Tailwind classes. `cn()` is re-exported from it. | `resources/js/lib/utils.ts` | [[domains/ux-primitives]] |
 | `lucide-react` | Icons. | package defaults | [[domains/ux-primitives]] |
+| `@dnd-kit/core` | Drag and drop engine for reordering. | package defaults | [[domains/ux-list-kit]] |
+| `@dnd-kit/sortable` | Sortable lists on top of dnd-kit core. | package defaults | [[domains/ux-list-kit]] |
+| `@dnd-kit/utilities` | Shared helpers (transform CSS) for dnd-kit. | package defaults | [[domains/ux-list-kit]] |
+| `react-day-picker` | Calendar behind the date picker. | package defaults | [[domains/ux-primitives]] |
 | `@tanstack/react-table` | Table rendering for the list kit. Search, sort and paging stay on the server. | `resources/js/components/data-table.tsx` | [[domains/ux-list-kit]] |
 | `@laravel/echo-react` | Configures the shared Echo instance that subscribes to organization channels. | `resources/js/hooks/use-organization-channel.ts` | [[domains/ux-realtime-notifications]] |
 | `laravel-echo` | Supplies the `Echo` type. `@laravel/echo-react` ships type declarations that import it without installing it, so the hook's connection is untyped when it is missing. | `resources/js/hooks/use-organization-channel.ts` | [[domains/ux-realtime-notifications]] |

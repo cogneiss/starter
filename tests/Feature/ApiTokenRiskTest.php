@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\ArchiveOrganization;
 use App\Actions\AssessApiTokenRisk;
 use App\Enums\ActivityRisk;
 use App\Enums\KnownFeatures;
@@ -229,4 +230,36 @@ it('writes the digest with names and reasons and no token hash', function (): vo
         ->and($text)->toContain($this->token->name)
         ->and($text)->toContain(__('ui.api_risk.reason.throttled'))
         ->and($text)->not->toContain($this->token->getRawOriginal('token'));
+});
+
+it('still mails the digest when an organization with logged requests was archived', function (): void {
+    Notification::fake();
+    $admin = User::factory()->create(['is_super_admin' => true]);
+    $other = Organization::factory()->create();
+    [$noisy] = apiBearer($other);
+
+    logRequests($this->organization, $this->token->id, 1);
+    resolve(ArchiveOrganization::class)->handle($this->organization);
+    logRequests($other, $noisy->id, 100, ['status' => 429]);
+
+    $this->artisan('api:report-risk')->assertSuccessful();
+
+    Notification::assertSentTo($admin, ApiRiskDigest::class, fn (ApiRiskDigest $digest): bool => str_contains(
+        implode(' ', $digest->toMail($admin)->introLines),
+        $noisy->name,
+    ));
+});
+
+it('keeps customer-controlled names from rendering as links or images in the digest', function (): void {
+    $admin = User::factory()->create(['is_super_admin' => true]);
+    $this->token->forceFill(['name' => '[Rotate your key](https://evil.test/login)'])->saveQuietly();
+    $this->organization->forceFill(['name' => '![x](https://evil.test/p.png)'])->saveQuietly();
+
+    logRequests($this->organization, $this->token->id, 100, ['status' => 429]);
+
+    $html = (string) new ApiRiskDigest(assessRisks())->toMail($admin)->render();
+
+    expect($html)->toContain('evil.test')
+        ->and($html)->not->toContain('<a href="https://evil.test')
+        ->and($html)->not->toContain('<img src="https://evil.test');
 });

@@ -147,6 +147,18 @@
       "name": "Drag to reorder table columns",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/DataTableColumnOrderTest.php tests/Browser/DataTablePrefsTest.php --compact --no-coverage"
+    },
+    {
+      "id": "extras-ui",
+      "name": "Brand colour settings on the organization page",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/OrganizationBrandTest.php tests/Browser/BrandColourTest.php --compact --no-coverage"
+    },
+    {
+      "id": "banner-markdown",
+      "name": "inline Markdown in announcement banners",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Unit/Actions/RenderInlineMarkdownTest.php tests/Feature/AnnouncementTest.php tests/Browser/AnnouncementBannerTest.php tests/Browser/AnnouncementAudiencePickerTest.php tests/Browser/AiDraftButtonTest.php tests/Unit/TypeScriptGenerationTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Unit/Conventions/UxTokenConventionTest.php --compact --no-coverage"
     }
   ]
 }
