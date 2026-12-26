@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminHealthController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
+use App\Http\Controllers\Admin\AdminRevenueController;
 use App\Http\Controllers\Admin\AdminWaitlistController;
 use App\Http\Controllers\AiBlockController;
 use App\Http\Controllers\AiConfirmController;
@@ -550,6 +551,8 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
     Route::patch('admin/waitlist/{waitlistEntry}', [AdminWaitlistController::class, 'update'])
         ->middleware(HandlePrecognitiveRequests::class)
         ->name('admin.waitlist.update');
+    Route::get('admin/revenue', AdminRevenueController::class)
+        ->name('admin.revenue');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
 

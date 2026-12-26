@@ -664,6 +664,25 @@ shown at checkout", never 0. No Stripe price id reaches the browser.
 and seat quantity as a `PlanLine`, from its own price or, when it holds several
 items, from the first item whose price is in the catalog.
 
+**Revenue metrics** — `/admin/revenue` (`admin.revenue`,
+`app/Http/Controllers/Admin/AdminRevenueController.php`) shows a platform admin
+the MRR now, the paying, trialing and unpriced subscriptions, 30-day customer
+and revenue churn (`app/Actions/SummarizeRevenue.php`), an MRR chart and a monthly chart of new, expansion,
+contraction and churned MRR; it is a 404 while billing is off. MRR is the list
+price per seat times the seats of each `default` subscription that is `active`
+or `past_due` and has not ended (yearly divided by 12, rounded down), read
+through `PlanCatalog::lineFor` in `app/Billing/RevenueCalculator.php`; trials,
+unpaid and incomplete subscriptions, tax, discounts, credit packs and metered
+usage are left out. A paying subscription on an unknown plan or amount is
+counted as unpriced and keeps its last counted value, never 0.
+`billing:snapshot-revenue` (`app/Actions/CaptureRevenueSnapshot.php`) writes one
+`revenue_snapshots` row a day at 00:10 and splits the change into new,
+expansion, contraction and churn so that each day's MRR equals the previous
+day's plus the movement; churn is what remains, so a purged organization still
+balances. The first snapshot is a baseline, and a change to `amounts` shows as
+expansion or contraction. Churn reads "Not enough history" until a snapshot is
+30 days old.
+
 ## Developer experience
 
 ### Architecture
@@ -1236,6 +1255,7 @@ Local loops:
 | `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
 | `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
 | `php artisan billing:sync-seats`               | Reconcile the billed seat quantity of every subscribed organization, daily.    |
+| `php artisan billing:snapshot-revenue`         | Write today's platform revenue snapshot (MRR and its movement), daily at 00:10. |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |

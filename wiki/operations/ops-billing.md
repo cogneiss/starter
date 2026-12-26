@@ -52,6 +52,9 @@ code_refs:
     - app/Providers/AppServiceProvider.php
     - tests/Feature/Billing/TaxTest.php
     - config/billing.php
+    - app/Billing/RevenueCalculator.php
+    - app/Actions/CaptureRevenueSnapshot.php
+    - app/Http/Controllers/Admin/AdminRevenueController.php
     - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
     - vendor/laravel/cashier/src/Invoice.php
     - vendor/laravel/cashier/src/SubscriptionBuilder.php
@@ -353,3 +356,45 @@ and the Stripe sync both ask it.
 - **Downgrades.** Members are never removed automatically; a plan below the
   current seat count only blocks new members and invitations.
 
+## Revenue
+
+`/admin/revenue` (`app/Http/Controllers/Admin/AdminRevenueController.php`) is a
+platform-admin page, 404 while billing is off. MRR is the list price per seat
+times the seats of each `default` subscription that is `active` or `past_due`
+and has not ended; a yearly price is divided by 12 and rounded down, and a
+subscription set to cancel counts until it ends. Trials, `unpaid`, `incomplete`,
+tax, discounts, credit packs and metered usage are not counted
+(`app/Billing/RevenueCalculator.php`).
+
+- **Why the calculator reads `subscriptions`.** It is the one exception to
+  "a plan comes from `CurrentPlan`": `CurrentPlan` answers for one organization
+  and is cached, while revenue needs every row once. It still asks
+  `PlanCatalog::lineFor`, which ignores status, so the calculator filters status
+  itself and eager-loads `items`. A two-item subscription counts its plan item
+  only; the metered item is not in the catalog.
+- **Unpriced.** A paying subscription whose plan or amount is unknown
+  (`Plan::amountMicros` returns null) keeps `subscriptions.snapshot_mrr_micros`,
+  its last counted value, and shows in the unpriced count. It is never read as 0.
+- **Snapshot.** `billing:snapshot-revenue` runs daily at 00:10
+  (`app/Actions/CaptureRevenueSnapshot.php`) in one transaction, under
+  `RowSecurity::bypass` (without it row-level security returns no rows and MRR
+  reads 0). It compares each subscription's current MRR with
+  `snapshot_mrr_micros`: from 0 is new, more is expansion, less but above 0 is
+  contraction. Churn is what remains, `previous MRR + new + expansion -
+  contraction - current MRR`, so the identity holds to the micro even when a
+  purge deleted a row. A second run on one day writes nothing, and the first
+  snapshot is a baseline with no movement. A missed day rolls into the next
+  snapshot.
+- **No timestamp change.** The new value is written with `toBase()->update()`.
+  `ResolveBillingStanding` starts the past-due grace clock at
+  `subscriptions.updated_at`, so an Eloquent save would extend the grace period
+  every day.
+- **Why a table.** Price and quantity are overwritten in place and a purge
+  deletes the row, so past MRR cannot be derived. A lapsed trial looks like a
+  lost customer once Cashier clears `trial_ends_at`; `snapshot_mrr_micros` is 0
+  for a trial, so it is not churn.
+- **Churn, 30 days.** Churned subscriptions (or MRR) since the newest snapshot
+  at least 30 days old, divided by that snapshot's paying subscriptions (or
+  MRR). Without such a snapshot the page says "Not enough history".
+- **Changing `amounts`.** A change in `config/billing.php` shows up as
+  expansion or contraction on the next snapshot. No backfill is possible.

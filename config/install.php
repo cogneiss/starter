@@ -499,7 +499,7 @@ return [
         ],
 
         'billing' => [
-            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PricingController', 'BillingPricingPlan', 'PlanLine'],
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PricingController', 'BillingPricingPlan', 'PlanLine', 'RevenueSnapshot', 'revenue_snapshots', 'RevenueCalculator', 'SummarizeRevenue', 'BillingRevenue', 'AdminRevenueController', 'snapshot_mrr_micros'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -548,6 +548,18 @@ return [
                 'app/Http/Controllers/PricingController.php',
                 'app/Data/BillingPricingPlanData.php',
                 'resources/js/pages/pricing.tsx',
+                'app/Actions/CaptureRevenueSnapshot.php',
+                'app/Actions/SummarizeRevenue.php',
+                'app/Console/Commands/SnapshotRevenueCommand.php',
+                'app/Models/RevenueSnapshot.php',
+                'database/factories/RevenueSnapshotFactory.php',
+                'database/migrations/2026_12_27_000100_create_revenue_snapshots_table.php',
+                'database/migrations/2026_12_27_000110_add_snapshot_mrr_micros_to_subscriptions_table.php',
+                'app/Http/Controllers/Admin/AdminRevenueController.php',
+                'app/Data/BillingRevenueData.php',
+                'app/Data/BillingRevenuePointData.php',
+                'resources/js/pages/admin/revenue.tsx',
+                'resources/js/components/revenue-chart.tsx',
             ],
             'composer' => ['laravel/cashier'],
             'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY', 'BILLING_PRO_AMOUNT_MICROS_MONTHLY', 'BILLING_PRO_AMOUNT_MICROS_YEARLY'],
@@ -580,6 +592,7 @@ return [
                 ],
                 'routes/console.php' => [
                     ["Schedule::command('billing:sync-seats')->daily();\n"],
+                    ["Schedule::command('billing:snapshot-revenue')->dailyAt('00:10');\n"],
                 ],
                 'bootstrap/app.php' => [
                     ["use App\\Http\\Middleware\\EnsureOrganizationInGoodStanding;\n"],
@@ -611,6 +624,8 @@ return [
                     ["use App\\Http\\Controllers\\OrganizationBillingCheckoutController;\n", "use App\\Http\\Controllers\\OrganizationBillingPortalController;\n"],
                     ["use App\\Http\\Controllers\\PricingController;\n"],
                     ["Route::get('pricing', PricingController::class)->name('pricing');\n"],
+                    ["use App\\Http\\Controllers\\Admin\\AdminRevenueController;\n"],
+                    ["    Route::get('admin/revenue', AdminRevenueController::class)\n", "        ->name('admin.revenue');\n"],
                     ["use App\\Http\\Controllers\\StripeWebhookController;\n"],
                     ['        // Billing... the page, then one hop', "->name('organization-billing.portal');\n\n"],
                     ["// Stripe's events. Outside auth", "    ->name('billing.webhook');\n\n"],
@@ -636,6 +651,8 @@ return [
                     ["\n        \$planTier = resolve(CurrentPlan::class)", "            \$tier = \$planTier;\n        }\n"],
                 ],
                 'config/conventions.php' => [
+                    ["use App\\Models\\RevenueSnapshot;\n"],
+                    ['        RevenueSnapshot::class =>', "never listed or linked as a record.',\n"],
                     ["use App\\Models\\Subscription;\n"],
                     ["use App\\Models\\SubscriptionItem;\n"],
                     ['        Subscription::class =>', "through its subscription.',\n"],
@@ -698,7 +715,14 @@ return [
                     ["        ...(billing.enabled\n", "            : []),\n"],
                     ["                    {billing.enabled && (\n", "                    )}\n"],
                 ],
+                'resources/js/pages/admin/health.tsx' => [
+                    [', revenue'],
+                    ["    const { billing } = usePage().props;\n"],
+                    ["                    {billing.enabled && (\n", "                    )}\n"],
+                ],
                 'tests/Feature/ZeroKeyBootTest.php' => [
+                    [", '/admin/revenue'"],
+                    ["    \$this->actingAs(\$admin)->get('/admin/revenue')->assertNotFound();\n"],
                     [", '/pricing'"],
                     ["    \$this->actingAs(\$user)->get('/pricing')->assertNotFound();\n"],
                 ],

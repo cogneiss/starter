@@ -166,6 +166,23 @@ maxSeats: number | null,
 trialDays: number | null,
 features: string[],
 };
+export type BillingRevenue = {
+currency: string,
+mrrMicros: number,
+payingSubscriptions: number,
+trialingSubscriptions: number,
+unpricedSubscriptions: number,
+customerChurnRate: number | null,
+revenueChurnRate: number | null,
+};
+export type BillingRevenuePoint = {
+label: string,
+mrrMicros: number,
+newMicros: number,
+expansionMicros: number,
+contractionMicros: number,
+churnedMicros: number,
+};
 export type BillingStanding = 'good' | 'grace' | 'restricted';
 export type BillingStandingShared = {
 enabled: boolean,
