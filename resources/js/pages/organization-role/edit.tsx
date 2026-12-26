@@ -6,6 +6,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslate } from '@/lib/i18n';
@@ -47,6 +48,8 @@ export default function EditRole({
             permissions: role?.permissions ?? ([] as string[]),
         },
     );
+
+    useUnsavedChanges(form.isDirty);
 
     const toggle = (name: string, checked: boolean) => {
         form.setData(
@@ -177,6 +180,7 @@ export default function EditRole({
                             <Button
                                 render={<Link href={index()} />}
                                 variant="secondary"
+                                data-test="cancel-role-link"
                             >
                                 {t('organization_roles.cancel')}
                             </Button>

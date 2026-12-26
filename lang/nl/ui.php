@@ -608,6 +608,13 @@ return [
         'uploading' => 'Uploaden',
     ],
 
+    'unsaved_changes' => [
+        'title' => 'Weggaan zonder op te slaan?',
+        'description' => 'Je wijzigingen op deze pagina zijn niet opgeslagen.',
+        'leave' => 'Pagina verlaten',
+        'stay' => 'Verder bewerken',
+    ],
+
     'media' => [
         'refused' => 'Het bestand kon niet worden geaccepteerd. Probeer een ander bestand.',
     ],

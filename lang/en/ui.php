@@ -610,6 +610,13 @@ return [
         'uploading' => 'Uploading',
     ],
 
+    'unsaved_changes' => [
+        'title' => 'Leave without saving?',
+        'description' => 'Your changes on this page have not been saved.',
+        'leave' => 'Leave page',
+        'stay' => 'Keep editing',
+    ],
+
     'media' => [
         'refused' => 'The file could not be accepted. Try another file.',
     ],

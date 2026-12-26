@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslate } from '@/lib/i18n';
@@ -40,6 +41,8 @@ export default function Security({
         confirm_lockout: false,
         password: '',
     });
+
+    useUnsavedChanges(form.isDirty);
 
     const lockedOut = Boolean(
         form.errors.allowed_ip_ranges && !form.data.confirm_lockout,

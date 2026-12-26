@@ -7,6 +7,7 @@ import { SearchableSelect } from '@/components/searchable-select';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
+import { useUnsavedChanges } from '@/hooks/use-unsaved-changes';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslate } from '@/lib/i18n';
 import { index, pages } from '@/routes/admin';
@@ -62,6 +63,8 @@ export default function Announcement({
             organization_id: announcement?.organization_id ?? '',
         },
     );
+
+    useUnsavedChanges(form.isDirty);
 
     const submit = (event: FormEvent) => {
         event.preventDefault();
