@@ -1,0 +1,412 @@
+<?php
+
+declare(strict_types=1);
+
+use App\Actions\GrantAiCredits;
+use App\Actions\RunAiAutoTopUp;
+use App\Enums\AiAutoTopUpStatus;
+use App\Enums\AiAutoTopUpStop;
+use App\Enums\AutoTopUpCharge;
+use App\Models\Activity;
+use App\Models\AiAutoTopUp;
+use App\Models\AiAutoTopUpSetting;
+use App\Models\AiCreditLedgerEntry;
+use App\Models\Organization;
+use App\Models\Subscription;
+use App\Models\User;
+use App\Notifications\PaymentFailedNotification;
+use App\Support\OrganizationContext;
+use Carbon\CarbonImmutable;
+use Illuminate\Support\Facades\Exceptions;
+use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
+use Illuminate\Testing\TestResponse;
+use Tests\Support\FakeBillingGateway;
+use Tests\Support\StripePayloads;
+
+beforeEach(function (): void {
+    config([
+        'billing.enabled' => true,
+        'billing.auto_top_up.enabled' => true,
+        'cashier.secret' => 'sk_test_offline',
+        'cashier.webhook.secret' => StripePayloads::SECRET,
+        'cashier.webhook.tolerance' => 300,
+        'billing.credit_packs.small.stripe_price' => 'price_pack_s',
+        'billing.plans.pro.stripe_prices' => ['monthly' => 'price_pro_m', 'yearly' => 'price_pro_y'],
+        'billing.plans.pro.ai_credit_micros' => ['monthly' => 20_000_000, 'yearly' => 240_000_000],
+    ]);
+
+    $this->gateway = FakeBillingGateway::bind();
+    $this->organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_auto']);
+    $this->setting = AiAutoTopUpSetting::factory()->create([
+        'organization_id' => $this->organization->id,
+        'enabled' => true,
+        'pack' => 'small',
+        'threshold_micros' => 5_000_000,
+        'monthly_limit' => 3,
+    ]);
+
+    topUpSetBalance($this->organization, 0);
+});
+
+function topUpSetBalance(Organization $organization, int $micros): void
+{
+    $current = OrganizationContext::run($organization, fn (): int => AiCreditLedgerEntry::balanceMicros());
+
+    if ($micros !== $current) {
+        AiCreditLedgerEntry::post($organization, $micros - $current, 'test');
+    }
+}
+
+function topUpBalance(Organization $organization): int
+{
+    return OrganizationContext::run($organization, fn (): int => AiCreditLedgerEntry::balanceMicros());
+}
+
+function topUpGrants(Organization $organization): int
+{
+    return OrganizationContext::run($organization, fn (): int => AiCreditLedgerEntry::query()->where('reason', 'like', 'auto_top_up:%')->count());
+}
+
+/**
+ * @return list<AiAutoTopUp>
+ */
+function topUpRows(Organization $organization): array
+{
+    return AiAutoTopUp::withoutOrganizationScope()->where('organization_id', $organization->id)->oldest()->get()->all();
+}
+
+function topUpRun(?DateTimeInterface $now = null): void
+{
+    resolve(RunAiAutoTopUp::class)->handle(test()->organization, $now instanceof DateTimeInterface ? CarbonImmutable::instance($now) : null);
+}
+
+/**
+ * @param  array<string, mixed>  $attributes
+ */
+function topUpRow(array $attributes = []): AiAutoTopUp
+{
+    return AiAutoTopUp::factory()->create([
+        'organization_id' => test()->organization->id,
+        'credit_micros' => 10_000_000,
+        ...$attributes,
+    ]);
+}
+
+/**
+ * @param  array<string, mixed>  $object
+ */
+function postTopUpEvent(string $type, array $object, ?string $eventId = null): TestResponse
+{
+    $event = StripePayloads::event($type, $object, $eventId);
+
+    return test()->call(
+        'POST',
+        route('billing.webhook'),
+        server: collect(StripePayloads::headers($event))->mapWithKeys(fn (string $value, string $name): array => ['HTTP_'.mb_strtoupper(str_replace('-', '_', $name)) => $value])->all(),
+        content: json_encode($event, JSON_THROW_ON_ERROR),
+    );
+}
+
+/**
+ * @return array<string, mixed>
+ */
+function topUpInvoice(string $rowId, string $id = 'in_top', string $price = 'price_pack_s'): array
+{
+    return [...StripePayloads::invoice('cus_auto', $id, $price, 'manual'), 'metadata' => ['auto_top_up' => $rowId]];
+}
+
+it('buys the pack once for a low balance and credits it once', function (): void {
+    topUpRun();
+    topUpRun();
+
+    [$row] = topUpRows($this->organization);
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice', 'payInvoice'])
+        ->and($this->gateway->calls[0][2])->toBe(['price_pack_s', ['auto_top_up' => $row->id, 'credit_pack' => 'small'], $row->id])
+        ->and($this->gateway->calls[1][2])->toBe(['in_fake', $row->id])
+        ->and(topUpRows($this->organization))->toHaveCount(1)
+        ->and($row->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and($row->stripe_invoice_id)->toBe('in_fake')
+        ->and($row->credit_micros)->toBe(10_000_000)
+        ->and($row->attempted_at)->not->toBeNull()
+        ->and($row->settled_at)->not->toBeNull()
+        ->and(topUpBalance($this->organization))->toBe(10_000_000)
+        ->and(topUpGrants($this->organization))->toBe(1);
+});
+
+it('claims nothing when a condition fails', function (Closure $arrange): void {
+    $arrange($this);
+    $before = count(topUpRows($this->organization));
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and(topUpRows($this->organization))->toHaveCount($before);
+})->with([
+    'balance at the threshold' => [fn () => topUpSetBalance(test()->organization, 5_000_000)],
+    'limit reached' => [function (): void {
+        foreach (range(1, 3) as $ignored) {
+            topUpRow(['status' => AiAutoTopUpStatus::Failed]);
+        }
+    }],
+    'setting off' => [fn () => test()->setting->forceFill(['enabled' => false])->save()],
+    'platform switch off' => [fn () => config(['billing.auto_top_up.enabled' => false])],
+    'billing off' => [fn () => config(['billing.enabled' => false])],
+    'no setting' => [fn () => test()->setting->delete()],
+    'grace' => [fn () => Subscription::factory()->for(test()->organization)->create(['stripe_status' => 'past_due'])],
+    'restricted' => [fn () => Subscription::factory()->for(test()->organization)->create(['stripe_status' => 'unpaid'])],
+    'archived' => [fn () => test()->organization->delete()],
+]);
+
+it('counts attempts per calendar month, failed ones too', function (): void {
+    foreach (range(1, 3) as $ignored) {
+        topUpRow(['status' => AiAutoTopUpStatus::Failed, 'created_at' => now()->utc()->startOfMonth()->subDay()]);
+    }
+
+    topUpRun();
+
+    expect(topUpRows($this->organization))->toHaveCount(4)
+        ->and(topUpGrants($this->organization))->toBe(1);
+});
+
+it('stops with a refusal, voids the invoice and switches the setting off', function (): void {
+    $this->gateway->charge = AutoTopUpCharge::Refused;
+
+    topUpRun();
+    topUpRun();
+
+    [$row] = topUpRows($this->organization);
+    $entry = Activity::withoutOrganizationScope()->where('organization_id', $this->organization->id)->where('event', 'billing_auto_top_up_stopped')->sole();
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice', 'payInvoice', 'voidInvoice'])
+        ->and($this->gateway->calls[2][2])->toBe(['in_fake', $row->id])
+        ->and($row->status)->toBe(AiAutoTopUpStatus::Failed)
+        ->and($row->failure_reason)->toBe(AiAutoTopUpStop::PaymentRefused)
+        ->and($this->setting->fresh()->enabled)->toBeFalse()
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::PaymentRefused)
+        ->and($entry->causer_id)->toBeNull()
+        ->and($entry->properties['after'])->toBe(['enabled' => false, 'disabled_reason' => 'payment_refused'])
+        ->and(topUpBalance($this->organization))->toBe(0);
+});
+
+it('credits instead when a refused invoice turns out to be paid', function (): void {
+    $this->gateway->charge = AutoTopUpCharge::Refused;
+    $this->gateway->voided = false;
+
+    topUpRun();
+
+    expect(topUpRows($this->organization)[0]->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1)
+        ->and($this->setting->fresh()->enabled)->toBeTrue();
+});
+
+it('creates no invoice and stops when there is no card', function (): void {
+    $this->gateway->creditInvoiceId = null;
+
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice'])
+        ->and(topUpRows($this->organization)[0]->failure_reason)->toBe(AiAutoTopUpStop::CardMissing)
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::CardMissing);
+});
+
+it('stops without a Stripe call when the pack is no longer for sale', function (): void {
+    config(['billing.credit_packs.small.stripe_price' => null]);
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and(topUpRows($this->organization))->toBe([])
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::PackUnavailable);
+});
+
+it('fails a pending row whose pack was withdrawn before the invoice', function (): void {
+    topUpRow(['status' => AiAutoTopUpStatus::Pending]);
+    config(['billing.credit_packs.small.stripe_price' => null]);
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and(topUpRows($this->organization)[0]->failure_reason)->toBe(AiAutoTopUpStop::PackUnavailable);
+});
+
+it('leaves the row pending while Stripe is still processing, and does not charge again', function (): void {
+    $this->gateway->charge = AutoTopUpCharge::Processing;
+
+    topUpRun();
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice', 'payInvoice', 'payInvoice'])
+        ->and(topUpRows($this->organization))->toHaveCount(1)
+        ->and(topUpRows($this->organization)[0]->status)->toBe(AiAutoTopUpStatus::Pending)
+        ->and(topUpBalance($this->organization))->toBe(0);
+});
+
+it('reuses the row and the keys after a crash following the invoice, and charges once', function (): void {
+    $this->gateway->payFails = new RuntimeException('connection reset');
+
+    expect(fn () => topUpRun())->toThrow(RuntimeException::class);
+
+    [$row] = topUpRows($this->organization);
+
+    expect($row->status)->toBe(AiAutoTopUpStatus::Pending)
+        ->and($row->stripe_invoice_id)->toBe('in_fake');
+
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice', 'payInvoice', 'payInvoice'])
+        ->and(array_column($this->gateway->calls, 2)[1][1])->toBe($row->id)
+        ->and(array_column($this->gateway->calls, 2)[2][1])->toBe($row->id)
+        ->and(topUpRows($this->organization))->toHaveCount(1)
+        ->and(topUpRows($this->organization)[0]->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1)
+        ->and(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('sends the same invoice key again after a crash during the create', function (): void {
+    $this->gateway->createFails = new RuntimeException('timeout');
+
+    expect(fn () => topUpRun())->toThrow(RuntimeException::class);
+
+    topUpRun();
+
+    [$row] = topUpRows($this->organization);
+
+    expect($this->gateway->methods())->toBe(['createCreditInvoice', 'createCreditInvoice', 'payInvoice'])
+        ->and($this->gateway->calls[0][2][2])->toBe($row->id)
+        ->and($this->gateway->calls[1][2][2])->toBe($row->id)
+        ->and(topUpRows($this->organization))->toHaveCount(1)
+        ->and(topUpGrants($this->organization))->toBe(1);
+});
+
+it('grants once when the run crashed after the credit but before marking the row', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_done', 'attempted_at' => now()]);
+    resolve(GrantAiCredits::class)->handle($this->organization, 10_000_000, 'auto_top_up:small', null, 'in_done');
+
+    topUpRun();
+
+    expect($row->fresh()->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1)
+        ->and(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('credits once whether the webhook comes before the run, after it or twice', function (): void {
+    $this->gateway->charge = AutoTopUpCharge::Processing;
+
+    topUpRun();
+
+    [$row] = topUpRows($this->organization);
+    $invoice = topUpInvoice($row->id, 'in_fake');
+
+    postTopUpEvent('invoice.payment_succeeded', $invoice, 'evt_a')->assertOk();
+    postTopUpEvent('invoice.payment_succeeded', $invoice, 'evt_b')->assertOk();
+
+    $this->gateway->charge = AutoTopUpCharge::Paid;
+    topUpRun();
+
+    expect(topUpRows($this->organization)[0]->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1)
+        ->and(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('credits once when the webhook arrives before the run resumes the row', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_early', 'attempted_at' => now()]);
+
+    postTopUpEvent('invoice.payment_succeeded', topUpInvoice($row->id, 'in_early'))->assertOk();
+    topUpRun();
+
+    expect($row->fresh()->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpGrants($this->organization))->toBe(1)
+        ->and($this->gateway->methods())->toBe([]);
+});
+
+it('credits a late payment on a row already marked failed', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Failed, 'failure_reason' => AiAutoTopUpStop::Unconfirmed, 'stripe_invoice_id' => 'in_late', 'attempted_at' => now()->subDays(2), 'settled_at' => now()->subDay()]);
+
+    postTopUpEvent('invoice.payment_succeeded', topUpInvoice($row->id, 'in_late'))->assertOk();
+
+    expect($row->fresh()->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and($row->fresh()->failure_reason)->toBeNull()
+        ->and(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('credits nothing for a row of another organization, an unknown row or a bad id', function (string $which): void {
+    $other = Organization::factory()->create(['personal' => false]);
+    $foreign = AiAutoTopUp::factory()->create(['organization_id' => $other->id, 'status' => AiAutoTopUpStatus::Pending]);
+    $id = match ($which) {
+        'foreign' => $foreign->id,
+        'unknown' => (string) Str::uuid(),
+        default => 'not-a-uuid',
+    };
+
+    postTopUpEvent('invoice.payment_succeeded', topUpInvoice($id, 'in_x'))->assertOk();
+
+    expect(topUpBalance($this->organization))->toBe(0)
+        ->and(topUpBalance($other))->toBe(topUpBalance($other))
+        ->and($foreign->fresh()->status)->toBe(AiAutoTopUpStatus::Pending);
+})->with(['foreign', 'unknown', 'malformed']);
+
+it('ignores an invoice without a top-up row id', function (): void {
+    postTopUpEvent('invoice.payment_succeeded', [...StripePayloads::invoice('cus_auto', 'in_plain', 'price_pack_s', 'manual'), 'metadata' => []])->assertOk();
+
+    expect(topUpBalance($this->organization))->toBe(0);
+});
+
+it('grants no plan credit for a top-up invoice, so the two do not add up', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_sum', 'attempted_at' => now()]);
+
+    postTopUpEvent('invoice.payment_succeeded', topUpInvoice($row->id, 'in_sum', 'price_pro_m'))->assertOk();
+
+    expect(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('settles an old row from what Stripe says, and sends nothing again', function (): void {
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_old', 'attempted_at' => now()->subHours(24)]);
+    $this->gateway->voided = false;
+
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['voidInvoice'])
+        ->and($row->fresh()->status)->toBe(AiAutoTopUpStatus::Succeeded)
+        ->and(topUpBalance($this->organization))->toBe(10_000_000);
+});
+
+it('voids and stops an old open row, and reports it', function (): void {
+    Exceptions::fake();
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'stripe_invoice_id' => 'in_old', 'attempted_at' => now()->subHours(24)]);
+
+    topUpRun();
+
+    expect($this->gateway->methods())->toBe(['voidInvoice'])
+        ->and($row->fresh()->status)->toBe(AiAutoTopUpStatus::Failed)
+        ->and($row->fresh()->failure_reason)->toBe(AiAutoTopUpStop::Unconfirmed)
+        ->and($this->setting->fresh()->disabled_reason)->toBe(AiAutoTopUpStop::Unconfirmed)
+        ->and(topUpBalance($this->organization))->toBe(0);
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('stops an old row that never got an invoice, without a Stripe call', function (): void {
+    Exceptions::fake();
+    $row = topUpRow(['status' => AiAutoTopUpStatus::Pending, 'attempted_at' => now()->subHours(30)]);
+
+    topUpRun();
+
+    expect($this->gateway->calls)->toBe([])
+        ->and($row->fresh()->failure_reason)->toBe(AiAutoTopUpStop::Unconfirmed);
+
+    Exceptions::assertReported(RuntimeException::class);
+});
+
+it('mails the owners the top-up line for a failed top-up invoice and the usual line otherwise', function (array $metadata, string $line): void {
+    Notification::fake();
+    $owner = User::factory()->forOrganization($this->organization)->create();
+
+    postTopUpEvent('invoice.payment_failed', [...StripePayloads::invoice('cus_auto', 'in_f'.count($metadata), 'price_pack_s', 'manual'), 'metadata' => $metadata])->assertOk();
+
+    Notification::assertSentTo($owner, PaymentFailedNotification::class, fn (PaymentFailedNotification $notification): bool => $notification->toMail($owner)->introLines[0] === __($line, ['organization' => $this->organization->name]));
+})->with([
+    'top-up' => [['auto_top_up' => 'row'], 'ui.billing.credits.auto.failed_mail'],
+    'other' => [[], 'ui.billing.payment_failed.line'],
+]);

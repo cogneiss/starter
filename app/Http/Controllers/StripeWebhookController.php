@@ -7,9 +7,11 @@ namespace App\Http\Controllers;
 use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
 use App\Actions\GrantTrialCredits;
+use App\Actions\SettleAiAutoTopUp;
 use App\Billing\CreditPackCatalog;
 use App\Billing\CurrentPlan;
 use App\Enums\MembershipStatus;
+use App\Models\AiAutoTopUp;
 use App\Models\Organization;
 use App\Models\User;
 use App\Notifications\PaymentFailedNotification;
@@ -21,7 +23,9 @@ use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Lang;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -189,6 +193,7 @@ final class StripeWebhookController extends WebhookController
             Notification::send($recipients, new PaymentFailedNotification(
                 $organization->name,
                 is_int($nextAttempt) ? CarbonImmutable::createFromTimestamp($nextAttempt) : null,
+                $this->autoTopUpFailureLine($organization, $invoice),
             ));
         } catch (Throwable $throwable) {
             // Release the claim so that Stripe's retry sends the notice.
@@ -216,6 +221,7 @@ final class StripeWebhookController extends WebhookController
         if (is_array($invoice) && $organization instanceof Organization) {
             /** @var array<string, mixed> $invoice */
             resolve(GrantPlanCredits::class)->handle($organization, $invoice);
+            $this->settleAutoTopUp($organization, $invoice);
         }
 
         return $response;
@@ -247,6 +253,42 @@ final class StripeWebhookController extends WebhookController
     protected function getUserByStripeId($stripeId): ?Organization
     {
         return is_string($stripeId) ? $this->findOrganization($stripeId) : null;
+    }
+
+    /**
+     * The mail line for a failed automatic top-up, which replaces the plan
+     * wording: no credit was added and the setting is now off.
+     */
+    private function autoTopUpFailureLine(Organization $organization, mixed $invoice): ?string
+    {
+        return data_get($invoice, 'metadata.auto_top_up') === null
+            ? null
+            : Lang::string('ui.billing.credits.auto.failed_mail', ['organization' => $organization->name]);
+    }
+
+    /**
+     * An invoice the automatic top-up created names its row in the metadata.
+     * A paid one settles that row, whichever of the run and this event comes
+     * first; an id that is not a row of this organization settles nothing.
+     * `GrantPlanCredits` grants nothing for these `manual` invoices, so the
+     * two never add up.
+     *
+     * @param  array<string, mixed>  $invoice
+     */
+    private function settleAutoTopUp(Organization $organization, array $invoice): void
+    {
+        $rowId = data_get($invoice, 'metadata.auto_top_up');
+        $invoiceId = $invoice['id'] ?? null;
+
+        if (! is_string($rowId) || ! Str::isUuid($rowId) || ! is_string($invoiceId)) {
+            return;
+        }
+
+        $topUp = AiAutoTopUp::query()->find($rowId);
+
+        if ($topUp instanceof AiAutoTopUp) {
+            resolve(SettleAiAutoTopUp::class)->handle($organization, $topUp, $invoiceId);
+        }
     }
 
     /**

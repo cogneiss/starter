@@ -14,7 +14,7 @@ use Illuminate\Notifications\Notification;
 /**
  * Sent to an organization's owners when an invoice payment fails, once per
  * invoice. Queued, so one failing recipient does not fail the webhook and mail
- * the others again. It carries a name and a date only: queued arguments are
+ * the others again. `$line` replaces the usual explanation. It carries a name, a date and that line only: queued arguments are
  * stored in `jobs` and `failed_jobs`, and no Stripe data belongs there.
  */
 final class PaymentFailedNotification extends Notification implements ShouldQueue
@@ -24,6 +24,7 @@ final class PaymentFailedNotification extends Notification implements ShouldQueu
     public function __construct(
         private readonly string $organizationName,
         private readonly ?CarbonImmutable $nextAttemptAt,
+        private readonly ?string $line = null,
     ) {}
 
     /**
@@ -65,7 +66,7 @@ final class PaymentFailedNotification extends Notification implements ShouldQueu
     {
         $message = (new MailMessage)
             ->subject(__('ui.billing.payment_failed.subject', ['organization' => $this->organizationName]))
-            ->line(__('ui.billing.payment_failed.line', ['organization' => $this->organizationName]));
+            ->line($this->line ?? __('ui.billing.payment_failed.line', ['organization' => $this->organizationName]));
 
         if ($this->nextAttemptAt instanceof CarbonImmutable) {
             $message->line(__('ui.billing.payment_failed.next_attempt', ['date' => $this->nextAttemptAt->toFormattedDateString()]));

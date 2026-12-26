@@ -683,6 +683,9 @@ return [
             'balance' => 'Saldo',
             'buy' => ':name kopen',
             'buy_hint' => 'Een eenmalige betaling in Stripe Checkout. Het tegoed komt binnen zodra de betaling is verwerkt.',
+            'auto' => [
+                'failed_mail' => 'De automatische AI-tegoedaanvulling voor :organization is niet gelukt. Er is geen tegoed toegevoegd en automatisch aanvullen staat nu uit.',
+            ],
         ],
         'pricing' => [
             'nav' => 'Prijzen',

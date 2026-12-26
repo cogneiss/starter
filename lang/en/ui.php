@@ -685,6 +685,9 @@ return [
             'balance' => 'Balance',
             'buy' => 'Buy :name',
             'buy_hint' => 'A one-off payment in Stripe Checkout. The credit arrives once the payment clears.',
+            'auto' => [
+                'failed_mail' => 'The automatic AI credit top-up for :organization did not go through. No credit was added, and automatic top-up is now off.',
+            ],
         ],
         'pricing' => [
             'nav' => 'Pricing',

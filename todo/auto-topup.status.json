@@ -18,6 +18,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpGatewayTest.php tests/Feature/Billing/CashierBillingGatewayTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php --compact --no-coverage"
+        },
+        {
+            "id": "charge",
+            "name": "Charge once, settle once",
+            "depends_on": [
+                "gateway"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
         }
     ]
 }

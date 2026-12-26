@@ -9,6 +9,7 @@ use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use Carbon\CarbonInterface;
 use RuntimeException;
+use Throwable;
 
 /**
  * Records what the application asked Stripe to do. Bind it with
@@ -37,6 +38,11 @@ final class FakeBillingGateway implements BillingGateway
     public AutoTopUpCharge $charge = AutoTopUpCharge::Paid;
 
     public bool $voided = true;
+
+    /** Thrown by createCreditInvoice and payInvoice once, after the call is recorded: a crash of unknown outcome. */
+    public ?Throwable $createFails = null;
+
+    public ?Throwable $payFails = null;
 
     public static function bind(): self
     {
@@ -103,12 +109,16 @@ final class FakeBillingGateway implements BillingGateway
     {
         $this->calls[] = ['createCreditInvoice', $organization->id, [$price, $metadata, $key]];
 
+        $this->crash($this->createFails);
+
         return $this->creditInvoiceId;
     }
 
     public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
     {
         $this->calls[] = ['payInvoice', $organization->id, [$invoiceId, $key]];
+
+        $this->crash($this->payFails);
 
         return $this->charge;
     }
@@ -126,5 +136,15 @@ final class FakeBillingGateway implements BillingGateway
     public function methods(): array
     {
         return array_column($this->calls, 0);
+    }
+
+    private function crash(?Throwable &$failure): void
+    {
+        if ($failure instanceof Throwable) {
+            $throwable = $failure;
+            $failure = null;
+
+            throw $throwable;
+        }
     }
 }
