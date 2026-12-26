@@ -115,6 +115,12 @@
             "status": "passing",
             "command": "php artisan test --compact tests/Browser/OrganizationAccessTest.php",
             "note": "2026-11-18: replaces the unrecorded manual pass. The 7 steps were derived from this plan's phases and routes, not recovered: create an organization, switch organizations, rename it, invite a member, accept an invitation, change a role and remove a member, and the sessions and two-factor screens including the forced-2FA hold. 9/9 green on 5 consecutive runs. The sessions list itself is not asserted because the test env uses SESSION_DRIVER=array."
+        },
+        {
+            "id": 19,
+            "name": "disposable email addresses are refused and an admin can unblock one",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Unit/Support/DisposableEmailTest.php tests/Feature/DisposableEmailTest.php tests/Feature/PlatformSettingsTest.php tests/Unit/Support/PlatformSettingsTest.php tests/Unit/Rules tests/Feature/SignupModeTest.php tests/Feature/WaitlistTest.php tests/Feature/Controllers/UserControllerTest.php tests/Feature/Controllers/UserProfileControllerTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
         }
     ]
 }

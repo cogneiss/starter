@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Requests;
 
 use App\Models\User;
+use App\Rules\NotDisposableEmail;
 use App\Rules\ValidEmail;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
@@ -26,6 +27,7 @@ final class CreateUserRequest extends FormRequest
                 'max:255',
                 'email',
                 new ValidEmail,
+                new NotDisposableEmail,
                 Rule::unique(User::class),
             ],
             'password' => [

@@ -20,11 +20,12 @@ final readonly class UpdatePlatformSettings
 {
     public function __construct(private PlatformSettings $settings) {}
 
-    public function handle(User $admin, SignupMode $signupMode, bool $aiKillSwitch): void
+    public function handle(User $admin, SignupMode $signupMode, bool $aiKillSwitch, string $allowedEmailSenders): void
     {
-        DB::transaction(function () use ($admin, $signupMode, $aiKillSwitch): void {
+        DB::transaction(function () use ($admin, $signupMode, $aiKillSwitch, $allowedEmailSenders): void {
             $this->change($admin, PlatformSettingKey::SignupMode, $this->settings->signupMode()->value, $signupMode->value);
             $this->change($admin, PlatformSettingKey::AiKillSwitch, $this->settings->aiKillSwitch(), $aiKillSwitch);
+            $this->change($admin, PlatformSettingKey::AllowedEmailSenders, implode("\n", $this->settings->allowedEmailSenders()), $allowedEmailSenders);
         });
     }
 

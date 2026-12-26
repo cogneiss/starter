@@ -34,6 +34,7 @@ export default function Settings({ settings }: Props) {
     const form = useForm('patch', update.url(), {
         signup_mode: settings.signup_mode as string,
         ai_kill_switch: settings.ai_kill_switch,
+        allowed_email_senders: settings.allowed_email_senders,
     });
 
     const submit = (event: FormEvent) => {
@@ -94,6 +95,29 @@ export default function Settings({ settings }: Props) {
                         {t('platform_settings.ai_kill_switch_help')}
                     </p>
                     <InputError message={form.errors.ai_kill_switch} />
+                </div>
+
+                <div className="grid gap-2">
+                    <Label htmlFor="allowed_email_senders">
+                        {t('email_blocking.allowed_senders')}
+                    </Label>
+                    <textarea
+                        id="allowed_email_senders"
+                        name="allowed_email_senders"
+                        rows={5}
+                        className="w-full rounded-md border border-input bg-background px-3 py-2 text-sm"
+                        value={form.data.allowed_email_senders}
+                        onChange={(event) =>
+                            form.setData(
+                                'allowed_email_senders',
+                                event.target.value,
+                            )
+                        }
+                    />
+                    <p className="text-sm text-muted-foreground">
+                        {t('email_blocking.allowed_senders_help')}
+                    </p>
+                    <InputError message={form.errors.allowed_email_senders} />
                 </div>
 
                 <div className="flex items-center gap-3">

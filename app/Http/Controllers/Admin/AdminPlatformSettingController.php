@@ -24,7 +24,7 @@ final readonly class AdminPlatformSettingController
     public function edit(PlatformSettings $settings): Response
     {
         return Inertia::render('admin/settings', [
-            'settings' => new PlatformSettingsData($settings->signupMode(), $settings->aiKillSwitch()),
+            'settings' => new PlatformSettingsData($settings->signupMode(), $settings->aiKillSwitch(), implode("\n", $settings->allowedEmailSenders())),
         ]);
     }
 
@@ -34,6 +34,7 @@ final readonly class AdminPlatformSettingController
             $admin,
             SignupMode::from($request->string('signup_mode')->value()),
             $request->boolean('ai_kill_switch'),
+            $request->string('allowed_email_senders')->value(),
         );
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('ui.platform_settings.saved')]);
