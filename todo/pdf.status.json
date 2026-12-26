@@ -1,0 +1,12 @@
+{
+  "plan": "Revenue page PDF download",
+  "created": "2026-12-26",
+  "phases": [
+    {
+      "id": "revenue-pdf",
+      "name": "admin revenue page downloads as a PDF",
+      "status": "failing",
+      "command": "vendor/bin/pest tests/Feature/Billing/RevenuePdfTest.php tests/Feature/Billing/AdminRevenueTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
+    }
+  ]
+}

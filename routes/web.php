@@ -9,6 +9,7 @@ use App\Http\Controllers\Admin\AdminHealthController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
 use App\Http\Controllers\Admin\AdminRevenueController;
+use App\Http\Controllers\Admin\AdminRevenuePdfController;
 use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminWaitlistController;
 use App\Http\Controllers\AiBlockController;
@@ -556,6 +557,8 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
         ->name('admin.waitlist.update');
     Route::get('admin/revenue', AdminRevenueController::class)
         ->name('admin.revenue');
+    Route::get('admin/revenue/pdf', AdminRevenuePdfController::class)
+        ->name('admin.revenue-pdf');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
     Route::patch('admin/users/{user}', [AdminUserController::class, 'update'])

@@ -1,6 +1,7 @@
 import { Head } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import { MovementChart, MrrChart } from '@/components/revenue-chart';
+import { buttonVariants } from '@/components/ui/button';
 import {
     Card,
     CardContent,
@@ -11,7 +12,7 @@ import {
 import { Money } from '@/components/value/money';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslate } from '@/lib/i18n';
-import { index, revenue as revenueRoute } from '@/routes/admin';
+import { index, revenue as revenueRoute, revenuePdf } from '@/routes/admin';
 import type {
     BillingRevenue,
     BillingRevenuePoint,
@@ -73,10 +74,19 @@ export default function Revenue({ revenue, daily, monthly }: Props) {
             <Head title={t('billing.revenue.title')} />
 
             <div className="space-y-6 p-4">
-                <Heading
-                    title={t('billing.revenue.title')}
-                    description={t('billing.revenue.description')}
-                />
+                <div className="flex flex-wrap items-start justify-between gap-4">
+                    <Heading
+                        title={t('billing.revenue.title')}
+                        description={t('billing.revenue.description')}
+                    />
+                    <a
+                        href={revenuePdf.url()}
+                        className={buttonVariants({ variant: 'outline' })}
+                        data-test="revenue-pdf"
+                    >
+                        {t('billing.revenue.download_pdf')}
+                    </a>
+                </div>
 
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     <Figure
