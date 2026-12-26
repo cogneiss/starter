@@ -3,6 +3,10 @@ paths:
     - "routes/api.php"
     - "app/Http/Controllers/Api/**"
     - "app/Http/Middleware/EnsureTokenMatchesOrganization.php"
+    - "app/Http/Middleware/EnforceTokenNetworkPolicy.php"
+    - "app/Http/Middleware/ThrottleFailedApiAuthentication.php"
+    - "app/Actions/AssessApiTokenRisk.php"
+    - "app/Listeners/RecordApiTokenUse.php"
     - "app/Http/Middleware/ApplyRateTier.php"
     - "app/Http/Middleware/LogApiRequest.php"
     - "app/Http/Middleware/EnsurePlatformAdmin.php"
@@ -29,6 +33,18 @@ never from a header, a route parameter or a request body.
 creation and stored hashed; there is no code path that can print one back.
 A token whose owner is disabled is refused (`Sanctum::authenticateAccessTokensUsing`
 in `AppServiceProvider`); it is not revoked.
+
+## A token can be narrowed and is watched
+
+A token may carry `allowed_ip_ranges`. `EnforceTokenNetworkPolicy` answers 403
+from any other address, and only narrows: the organization's own network policy
+still applies first. `ThrottleFailedApiAuthentication` counts each 401 against
+the caller's address (`api.failed_auth_per_minute`) and answers 429 before the
+token is looked up. `RecordApiTokenUse` writes `last_used_at` at most once per
+`api.last_used_interval_seconds`. `AssessApiTokenRisk` rates tokens from the last
+24 hours of the request log when read and stores nothing; thresholds are
+`api.risk`, and `api:report-risk` mails the daily digest. Never log a token or
+the matching address list into a message.
 
 ## A foreign id is a 404
 

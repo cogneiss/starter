@@ -128,6 +128,16 @@ yourself. After any change to who is an active member, dispatch
 (`JoinOrganizationByDomain`, and `DecideAccessRequest` on approval) goes through
 `AddOrganizationMember` too; a domain match never feeds `AssertRegistrationAllowed`.
 
+## Two-factor policy and email blocking
+
+Whether a member must have two-factor authentication comes from
+`App\Support\TwoFactorPolicy` (organization switch or role list, plus grace
+days); `EnsureTwoFactorEnabled` enforces it. A new route in an organization that
+holds sensitive data takes the `two-factor` middleware alias. A new form or
+action that accepts an email address uses the `NotDisposableEmail` rule or
+`DisposableEmail::isBlocked()`; the list and the switch are in
+`config/email_blocking.php`.
+
 ## Vocabulary
 
 User-facing text says **organization**, never "tenant". Code and comments too.
