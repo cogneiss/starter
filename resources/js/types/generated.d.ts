@@ -104,7 +104,7 @@ cost_micros: number,
 export type AnnouncementBanner = {
 id: string,
 title: string,
-body: string,
+body_html: string,
 level: AnnouncementLevel,
 };
 export type AnnouncementLevel = 'info' | 'warning';

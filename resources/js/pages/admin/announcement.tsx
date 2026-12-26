@@ -114,10 +114,14 @@ export default function Announcement({
                     <Input
                         {...field('body')}
                         required
+                        aria-describedby="body-hint"
                         onChange={(event) =>
                             form.setData('body', event.target.value)
                         }
                     />
+                    <p id="body-hint" className="text-sm text-muted-foreground">
+                        {t('announcements.body_hint')}
+                    </p>
                     <AiDraftButton
                         field="announcement.body"
                         value={form.data.body}

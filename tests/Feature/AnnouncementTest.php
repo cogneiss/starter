@@ -175,3 +175,38 @@ it('Announcement admin form searches organizations on the server and keeps the s
             ->count('organizations', 1)
             ->where('organizations.0.name', 'Zulu Org'));
 });
+
+it('Announcement reaches members as rendered html without the markdown source', function (): void {
+    Announcement::factory()->create(['body' => '<img src=x onerror=alert(1)> **Back** at [status](https://status.test)']);
+
+    $this->actingAs($this->member)->get(route('dashboard'))->assertInertia(function ($page): void {
+        $banner = $page->toArray()['props']['announcements'][0];
+
+        expect($banner)->not->toHaveKey('body')
+            ->and($banner['body_html'])->toContain('<strong>Back</strong>')
+            ->toContain('<a href="https://status.test" target="_blank" rel="noopener noreferrer">status</a>')
+            ->not->toContain('<img')
+            ->not->toContain('onerror');
+    });
+});
+
+it('Announcement body accepts 500 characters and refuses 501', function (): void {
+    $this->actingAs(User::factory()->superAdmin()->create());
+
+    $payload = fn (int $length): array => [
+        'title' => 'Long',
+        'body' => str_repeat('a', $length),
+        'level' => 'info',
+        'starts_at' => now()->format('Y-m-d H:i:s'),
+        'ends_at' => null,
+        'organization_id' => null,
+    ];
+
+    $this->post(route('admin.announcements.store'), $payload(501))->assertSessionHasErrors('body');
+    $this->post(route('admin.announcements.store'), $payload(500))->assertSessionDoesntHaveErrors();
+
+    $announcement = Announcement::query()->sole();
+
+    $this->get(route('admin.announcements.edit', $announcement))
+        ->assertInertia(fn ($page) => $page->where('announcement.body', str_repeat('a', 500)));
+});

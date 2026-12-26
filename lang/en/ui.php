@@ -58,6 +58,7 @@ return [
         'delete' => 'Delete',
         'title_field' => 'Title',
         'body_field' => 'Message',
+        'body_hint' => 'Up to 500 characters. You can use **bold**, *italic*, `code` and [links](https://example.com).',
         'level_field' => 'Level',
         'starts_field' => 'Starts',
         'ends_field' => 'Ends (optional)',
