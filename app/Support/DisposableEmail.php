@@ -27,6 +27,8 @@ final readonly class DisposableEmail
             return false;
         }
 
+        $email = Str::beforeLast($email, '@').'@'.$this->asciiDomain(Str::afterLast($email, '@'));
+
         $allowed = $this->settings->allowedEmailSenders();
 
         if (in_array($email, $allowed, true)) {
@@ -44,6 +46,17 @@ final readonly class DisposableEmail
         }
 
         return $blocked;
+    }
+
+    /**
+     * The domain as DNS sees it, so fullwidth letters and ideographic dots
+     * cannot hide a listed domain. A name the conversion refuses stays as is.
+     */
+    private function asciiDomain(string $domain): string
+    {
+        $ascii = idn_to_ascii($domain, IDNA_NONTRANSITIONAL_TO_ASCII, INTL_IDNA_VARIANT_UTS46);
+
+        return $ascii === false ? $domain : mb_rtrim($ascii, '.');
     }
 
     /**

@@ -8,6 +8,7 @@ use App\Actions\CreateOrganizationInvitation;
 use App\Models\Organization;
 use App\Models\Role;
 use App\Models\User;
+use App\Rules\ValidEmail;
 use App\Support\OrganizationContext;
 use App\Support\OrganizationRoleRules;
 
@@ -46,7 +47,7 @@ final readonly class OrganizationInvitationImport implements ImportContract
     public function rules(): array
     {
         return [
-            'email' => ['required', 'email'],
+            'email' => ['required', 'email', new ValidEmail],
             'role' => ['required', 'string'],
         ];
     }

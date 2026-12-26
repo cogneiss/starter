@@ -72,6 +72,6 @@ final readonly class EnsureTwoFactorEnabled
      */
     private function isEscapeHatch(Request $request): bool
     {
-        return $request->routeIs('two-factor.*', 'password.confirm*', 'verification.*', 'logout', 'organization-switch.update', 'organization-leave.store');
+        return $request->routeIs('two-factor.*', 'password.confirm*', 'verification.*', 'logout', 'organization-switch.update', 'organization-leave.store', 'user.destroy', 'gdpr-export.*');
     }
 }

@@ -192,6 +192,10 @@ it('writes last use inside a bypass with row security on', function (): void {
     if (DB::getDriverName() !== 'pgsql'
         || DB::selectOne("select 1 as present from pg_roles where rolname = 'starter_rls_probe'") === null
         || ! DB::selectOne("select pg_has_role(current_user, 'starter_rls_probe', 'member') as member")->member) {
+        if (getenv('CI') !== false && getenv('CI') !== '') {
+            $this->fail('CI must run PostgreSQL with the starter_rls_probe role created; this test may not skip there.');
+        }
+
         $this->markTestSkipped('Needs PostgreSQL and the starter_rls_probe role.');
     }
 
@@ -208,3 +212,14 @@ it('writes last use inside a bypass with row security on', function (): void {
 
     expect(ApiToken::withoutOrganizationScope()->find($this->token->id)->last_used_at)->not->toBeNull();
 })->group('pgsql');
+
+it('counts failures from one IPv6 /64 against the same limit', function (): void {
+    config()->set('api.failed_auth_per_minute', 3);
+
+    foreach (['2001:db8:1:2::1', '2001:db8:1:2::2', '2001:db8:1:2:aaaa::3'] as $ip) {
+        callApi($this, 'Bearer '.Str::uuid().'|nope', $ip)->assertUnauthorized();
+    }
+
+    callApi($this, 'Bearer '.Str::uuid().'|nope', '2001:db8:1:2:ffff:ffff:ffff:ffff')->assertStatus(429);
+    callApi($this, 'Bearer '.Str::uuid().'|nope', '2001:db8:1:3::1')->assertUnauthorized();
+});

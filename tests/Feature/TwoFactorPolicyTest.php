@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\AddOrganizationMember;
 use App\Actions\CreateUser;
 use App\Actions\LinkSocialAccount;
+use App\Actions\UpdateTwoFactorPolicy;
 use App\Models\Activity;
 use App\Models\ImpersonationLog;
 use App\Models\OnboardingProgress;
@@ -295,4 +296,50 @@ it('applies the organization-wide switch with the same grace days', function ():
     actingAsFresh($this, $user)->get(route('dashboard'))->assertOk();
     $this->travel(4)->days();
     actingAsFresh($this, $user)->get(route('dashboard'))->assertRedirectToRoute('two-factor.show');
+});
+
+it('does not renew the grace clock when a held person leaves and rejoins', function (): void {
+    $organization = organizationWithTwoFactorRole(7);
+    $person = signUpPerson();
+    joinAs($person, $organization);
+
+    actingAsFresh($this, $person)->get(route('dashboard'))->assertOk();
+    $first = OrganizationMembership::query()->where('user_id', $person->id)->where('organization_id', $organization->id)->value('two_factor_grace_ends_at');
+
+    $this->travel(5)->days();
+    actingAsFresh($this, $person)->post(route('organization-leave.store'), ['password' => 'correct-horse-9!'])->assertRedirect();
+    resolve(AddOrganizationMember::class)->handle($organization, $person, 'Member');
+    $person->forceFill(['current_organization_id' => $organization->id])->save();
+
+    actingAsFresh($this, $person)->get(route('dashboard'))->assertOk();
+    expect(OrganizationMembership::query()->where('user_id', $person->id)->where('organization_id', $organization->id)->value('two_factor_grace_ends_at'))->toEqual($first);
+
+    $this->travel(3)->days();
+    actingAsFresh($this, $person)->get(route('dashboard'))->assertRedirectToRoute('two-factor.show');
+});
+
+it('caps a running clock when the grace period is shortened', function (): void {
+    $organization = organizationWithTwoFactorRole(30);
+    $person = signUpPerson();
+    joinAs($person, $organization);
+
+    actingAsFresh($this, $person)->get(route('dashboard'))->assertOk();
+
+    resolve(UpdateTwoFactorPolicy::class)->handle($organization, [], 1);
+
+    expect(OrganizationMembership::query()->where('user_id', $person->id)->where('organization_id', $organization->id)->value('two_factor_grace_ends_at'))
+        ->toBeLessThanOrEqual(now()->addDay()->addSecond());
+});
+
+it('lets a held person delete the account and request a personal-data export', function (): void {
+    $organization = organizationWithTwoFactorRole(0);
+    $person = signUpPerson();
+    joinAs($person, $organization);
+
+    $export = actingAsFresh($this, $person)->post(route('gdpr-export.store'))->assertRedirect();
+    expect($export->headers->get('Location'))->not->toContain('two-factor');
+
+    actingAsFresh($this, $person)->delete(route('user.destroy'), ['password' => 'correct-horse-9!'])->assertRedirect('/');
+
+    expect(User::query()->whereKey($person->id)->exists())->toBeFalse();
 });

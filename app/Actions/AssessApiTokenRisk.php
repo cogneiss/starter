@@ -91,6 +91,7 @@ final readonly class AssessApiTokenRisk
             ->toBase()
             ->join('personal_access_tokens', 'personal_access_tokens.id', '=', 'api_request_logs.api_token_id')
             ->join('organizations', 'organizations.id', '=', 'api_request_logs.organization_id')
+            ->whereNull('organizations.deleted_at')
             ->where('api_request_logs.created_at', '>=', now()->subDay())
             ->when($organization instanceof Organization, fn (Builder $query): Builder => $query->where('api_request_logs.organization_id', $organization?->id))
             ->groupBy('api_request_logs.api_token_id', 'api_request_logs.organization_id', 'personal_access_tokens.name', 'organizations.name')

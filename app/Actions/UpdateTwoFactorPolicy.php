@@ -6,6 +6,7 @@ namespace App\Actions;
 
 use App\Models\Activity;
 use App\Models\Organization;
+use App\Models\OrganizationMembership;
 use App\Models\Role;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -27,6 +28,11 @@ final readonly class UpdateTwoFactorPolicy
             $roles->clone()->whereNotIn('id', $roleIds)->toBase()->update(['requires_two_factor' => false]);
 
             $organization->update(['two_factor_grace_days' => $graceDays]);
+
+            OrganizationMembership::query()
+                ->where('organization_id', $organization->id)
+                ->where('two_factor_grace_ends_at', '>', now()->addDays($graceDays))
+                ->update(['two_factor_grace_ends_at' => now()->addDays($graceDays)]);
 
             Activity::query()->create([
                 'organization_id' => $organization->id,
