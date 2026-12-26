@@ -207,6 +207,14 @@ it('never builds the target from the request host', function (): void {
             expect(parse_url((string) $response->headers->get('Location'), PHP_URL_HOST))->toBe('home-org.starter.test')
                 ->and((string) $response->headers)->not->toContain('evil.example');
         }
+
+        // Proof the forwarded host was in play: the request no longer counts
+        // as the main host, so its query is dropped. The target is still home.
+        expectRedirect(
+            $this->actingAs($this->user)->get('https://starter.test/dashboard?a=1', ['X-Forwarded-Host' => 'evil.example']),
+            302,
+            'https://home-org.starter.test/dashboard',
+        );
     } finally {
         TrustProxies::flushState();
     }
@@ -290,7 +298,7 @@ it('switcher stays put when the chosen organization has no servable host', funct
 });
 
 it('does not switch from a host that binds nothing', function (string $host): void {
-    $foreign = Organization::factory()->create(['slug' => 'foreign-org']);
+    Organization::factory()->create(['slug' => 'foreign-org']);
     enroll($this->user, $this->other);
     $url = "https://{$host}/organization-switch";
     $this->actingAs($this->user);
@@ -298,8 +306,7 @@ it('does not switch from a host that binds nothing', function (string $host): vo
     expectRedirect($this->put($url, ['organization' => $this->other->id]), 303, 'https://home-org.starter.test/dashboard');
     expectLocationAnswer($this->put($url, ['organization' => $this->other->id], inertiaHeaders()), 'https://home-org.starter.test/dashboard');
 
-    expect($this->user->fresh()->current_organization_id)->toBe($this->home->id)
-        ->and($foreign->exists)->toBeTrue();
+    expect($this->user->fresh()->current_organization_id)->toBe($this->home->id);
 })->with(['apex' => 'starter.test', 'foreign subdomain' => 'foreign-org.starter.test']);
 
 it('leaves the other resolver modes alone', function (string $mode, string $resolver): void {

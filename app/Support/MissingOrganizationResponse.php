@@ -65,9 +65,11 @@ final readonly class MissingOrganizationResponse
     }
 
     /**
-     * Whether the exception is a route model binding that ran with nothing
-     * bound, before RequireOrganization could answer. Anything else is a bug and
-     * stays a reported 500.
+     * Whether the exception was raised with nothing bound before
+     * RequireOrganization could answer, which is what a route model binding
+     * does. It does not check that a binding raised it: a scoped query in any
+     * middleware that runs earlier gets the same answer. Past that middleware,
+     * or on a route without it, the exception stays a reported 500.
      */
     public function handles(Throwable $throwable, Request $request): bool
     {

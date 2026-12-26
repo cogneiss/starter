@@ -76,7 +76,10 @@ move the browser after a switch.
 A route that binds an organization-scoped model fails before the middleware runs.
 `bootstrap/app.php` answers that `OrganizationContextMissing` the same way, only
 for a signed-in user on a route with the `organization` middleware that has not
-passed it. Every other case is still a reported 500. Moving the middleware ahead
+passed it. `app/Support/MissingOrganizationResponse.php` does not check that a
+binding raised the exception, so a scoped query in a middleware that runs before
+`RequireOrganization` gets the same answer. Past that middleware, or on a route
+without it, the exception is still a reported 500. Moving the middleware ahead
 of the bindings was rejected: it also jumps ahead of the deactivation,
 impersonation and email verification checks.
 
@@ -86,7 +89,10 @@ parent domain: without it a user has to sign in again on every subdomain.
 Known limits:
 
 - With nothing bound, `app/Http/Middleware/EndImpersonationWithoutGrant.php`
-  runs first and ends a grant-backed impersonation before the redirect.
+  runs first and ends a grant-backed impersonation before the redirect. A route
+  that binds a model is the exception: `bootstrap/app.php` substitutes bindings
+  before the deactivation, verification and impersonation checks, so its
+  redirect answers first and those checks run on the home host.
 - With `organizations.strict` off, a deep link that binds a model with nothing
   bound stays a 404.
 

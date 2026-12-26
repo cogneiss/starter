@@ -8,6 +8,7 @@ use App\Enums\MembershipStatus;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\OrganizationUrl;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 
 final readonly class FindHomeOrganization
 {
@@ -20,13 +21,32 @@ final readonly class FindHomeOrganization
      */
     public function handle(User $user): ?Organization
     {
-        $qualifying = $user->organizations()
-            ->wherePivot('status', MembershipStatus::Active->value)
+        $current = $user->current_organization_id === null
+            ? null
+            : $this->active($user)->whereKey($user->current_organization_id)->first();
+
+        if ($current instanceof Organization && $this->servable($current)) {
+            return $current;
+        }
+
+        // A cursor, so the search stops at the first slug that can be served.
+        return $this->active($user)
             ->orderBy('organizations.name')
             ->orderBy('organizations.id')
-            ->get()
-            ->filter(fn (Organization $organization): bool => $this->urls->to($organization, '/') !== null);
+            ->cursor()
+            ->first($this->servable(...));
+    }
 
-        return $qualifying->firstWhere('id', $user->current_organization_id) ?? $qualifying->first();
+    /**
+     * @return BelongsToMany<Organization, User>
+     */
+    private function active(User $user): BelongsToMany
+    {
+        return $user->organizations()->wherePivot('status', MembershipStatus::Active->value);
+    }
+
+    private function servable(Organization $organization): bool
+    {
+        return $this->urls->to($organization, '/') !== null;
     }
 }
