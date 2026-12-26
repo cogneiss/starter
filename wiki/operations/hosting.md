@@ -25,7 +25,7 @@ code_refs:
     - app/Actions/UpdateOrganizationLogo.php
     - app/Models/WebhookEndpoint.php
     - app/Models/AiConfirmToken.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Hosting

@@ -16,7 +16,7 @@ code_refs:
     - config/inertia.php
     - composer.json
     - bin/tamper-guard
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Packages

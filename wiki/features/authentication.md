@@ -28,7 +28,7 @@ code_refs:
     - app/Http/Requests/CreateUserMagicLinkRequest.php
     - app/Http/Requests/CreateUserPasswordRequest.php
     - app/Http/Requests/ShowUserTwoFactorAuthenticationRequest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Authentication

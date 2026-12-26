@@ -28,7 +28,7 @@ code_refs:
     - app/Ai/Agents/Assistant.php
     - resources/js/lib/motion.ts
     - tests/Feature/PrecognitionParityTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Not included

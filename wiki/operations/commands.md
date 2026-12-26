@@ -12,7 +12,7 @@ code_refs:
     - tests/PHPStan/CognitiveComplexity/bin/report.php
     - app/Console/Commands/RecheckDomainsCommand.php
     - app/Console/Commands/SyncSeatsCommand.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Commands
