@@ -163,6 +163,20 @@ it('may delete user account', function (): void {
     $this->assertGuest();
 });
 
+it('keeps the last active platform admin signed in and refuses the deletion', function (): void {
+    $admin = User::factory()->superAdmin()->create(['password' => Hash::make('password')]);
+
+    $this->actingAs($admin)
+        ->fromRoute('user-profile.edit')
+        ->delete(route('user.destroy'), ['password' => 'password'])
+        ->assertRedirectToRoute('user-profile.edit')
+        ->assertSessionHasErrors('password');
+
+    expect($admin->fresh())->not->toBeNull();
+
+    $this->assertAuthenticatedAs($admin);
+});
+
 it('requires password to delete account', function (): void {
     $user = User::factory()->create();
 

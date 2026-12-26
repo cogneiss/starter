@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminHealthController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminWaitlistController;
 use App\Http\Controllers\AiBlockController;
 use App\Http\Controllers\AiConfirmController;
@@ -554,6 +555,10 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
         ->name('admin.waitlist.update');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
+    Route::patch('admin/users/{user}', [AdminUserController::class, 'update'])
+        ->whereUuid('user')
+        ->middleware(['not-impersonating', HandlePrecognitiveRequests::class])
+        ->name('admin.users.update');
 
     // Announcements... the list is an admin page; these are its write screens.
     Route::get('admin/announcements/create', [AdminAnnouncementController::class, 'create'])

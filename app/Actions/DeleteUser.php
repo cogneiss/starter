@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Enums\MembershipStatus;
 use App\Jobs\RecountOrganizationSeats;
 use App\Models\AiMemory;
 use App\Models\OrganizationMembership;
@@ -11,19 +12,35 @@ use App\Models\User;
 use App\Support\RowSecurity;
 use Illuminate\Foundation\Bus\PendingDispatch;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 final readonly class DeleteUser
 {
+    public function __construct(private AssertNotLastActiveOwner $guard) {}
+
     /**
      * Deleting the person deletes what the assistant remembered about them,
      * in every organization. The memory table is not organization-scoped by a
      * global scope, so the purge says so itself rather than inheriting whatever
      * organization happens to be bound to the request doing the deleting.
+     *
+     * The last active platform admin and the last active owner of an
+     * organization cannot delete themselves: both guards run inside the
+     * transaction, under the same lock the admin actions take.
+     *
+     * @throws ValidationException
      */
     public function handle(User $user): void
     {
         RowSecurity::bypass(function () use ($user): void {
             DB::transaction(function () use ($user): void {
+                $this->assertNotLastPlatformAdmin($user);
+
+                $user->memberships()
+                    ->where('status', MembershipStatus::Active)
+                    ->get()
+                    ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
+
                 $organizationIds = $user->memberships()->get()
                     ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
                     ->unique();
@@ -38,5 +55,21 @@ final readonly class DeleteUser
                 $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
             });
         });
+    }
+
+    private function assertNotLastPlatformAdmin(User $user): void
+    {
+        $locked = User::query()
+            ->where('is_super_admin', true)
+            ->orWhereKey($user->id)
+            ->orderBy('id')
+            ->lockForUpdate()
+            ->get();
+
+        $others = $locked->filter(fn (User $admin): bool => $admin->is_super_admin && $admin->is_active && ! $admin->is($user));
+
+        if ($user->is_super_admin && $user->is_active && $others->isEmpty()) {
+            throw ValidationException::withMessages(['password' => __('ui.admin_users.error_last_admin')]);
+        }
     }
 }

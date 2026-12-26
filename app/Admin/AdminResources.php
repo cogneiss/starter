@@ -55,12 +55,14 @@ final class AdminResources
                 sortable: ['created_at', 'name', 'email'],
                 filters: fn (): array => [
                     new ResourceFilter(key: 'organization', label: __('Organization'), type: FilterType::MultiSelect, column: 'current_organization_id', options: self::organizationIds()),
+                    new ResourceFilter(key: 'active', label: __('Active'), type: FilterType::Boolean, column: 'is_active'),
                     new ResourceFilter(key: 'when', label: __('Created'), type: FilterType::DateRange, column: 'created_at'),
                 ],
                 columns: [
                     new ResourceColumn(key: 'name', label: __('Name')),
                     new ResourceColumn(key: 'email', label: __('Email')),
                     new ResourceColumn(key: 'current_organization_id', label: __('Organization')),
+                    new ResourceColumn(key: 'is_active', label: __('Active')),
                     new ResourceColumn(key: 'created_at', label: __('Created')),
                 ],
             ),
