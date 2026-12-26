@@ -1,9 +1,9 @@
-import { Head, Link } from '@inertiajs/react';
+import { Head, Link, usePage } from '@inertiajs/react';
 import Heading from '@/components/heading';
 import AppLayout from '@/layouts/app-layout';
 import { useTranslate } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
-import { index, pages as pageRoute } from '@/routes/admin';
+import { index, pages as pageRoute, revenue } from '@/routes/admin';
 import { edit as settingsEdit } from '@/routes/admin/settings';
 import type { BreadcrumbItem } from '@/types';
 
@@ -31,6 +31,7 @@ const statusTone: Record<string, string> = {
 
 export default function Health({ report, pages }: Props) {
     const t = useTranslate();
+    const { billing } = usePage().props;
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -61,6 +62,14 @@ export default function Health({ report, pages }: Props) {
                     >
                         {t('platform_settings.nav')}
                     </Link>
+                    {billing.enabled && (
+                        <Link
+                            href={revenue()}
+                            className="rounded-md border px-3 py-1 text-muted-foreground hover:text-foreground"
+                        >
+                            {t('billing.revenue.nav')}
+                        </Link>
+                    )}
                 </nav>
 
                 <p className="text-sm">

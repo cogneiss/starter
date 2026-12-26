@@ -26,7 +26,7 @@
             "depends_on": [
                 "P1"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Billing tests/Feature/Controllers/AdminAccessTest.php tests/Feature/ZeroKeyBootTest.php tests/Unit/Conventions tests/Feature/AuditLogTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/TypeScriptGenerationTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/FeaturesPageTest.php tests/Feature/AgentDocPathsTest.php --compact --no-coverage && bin/check-migrations && bun run test:types && php artisan wiki:lint && php artisan wiki:audit && jq -e '(.stale | length) == 0 and (.orphaned | length) == 0' wiki/_meta/audit.json"
         },
         {

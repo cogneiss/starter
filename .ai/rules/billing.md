@@ -49,6 +49,8 @@ Seat counts come from `PlanSeatGuard`; never count memberships by hand. It owns 
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
 
+The one exception is `App\Billing\RevenueCalculator`, which reads every organization's subscriptions for the platform revenue page and the daily snapshot. It still resolves the plan through `PlanCatalog::lineFor`, and filters status itself.
+
 ## Trial eligibility comes from `TrialEligibility`
 
 Trial eligibility comes from `TrialEligibility` (`app/Billing/TrialEligibility.php`): one trial per organization, only before its first `subscriptions` row. Never work it out elsewhere. A trial's AI credit comes from `GrantTrialCredits`, never from the zero-subtotal first invoice.

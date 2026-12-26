@@ -24,6 +24,7 @@ use App\Models\OrganizationAccessRequest;
 use App\Models\OrganizationDomain;
 use App\Models\OrganizationExport;
 use App\Models\PlatformSetting;
+use App\Models\RevenueSnapshot;
 use App\Models\Role;
 use App\Models\RoleTemplate;
 use App\Models\SavedSearch;
@@ -71,6 +72,7 @@ return [
         RoleTemplate::class => 'Seed data for new organizations, not a user-facing record.',
         SavedSearch::class => "One person's kept views of a list, offered by the list itself, never listed as records of their own.",
         SocialAccount::class => 'Provider link shown on the profile page, never listed on its own.',
+        RevenueSnapshot::class => 'One day of platform revenue with no organization, written by billing:snapshot-revenue and charted on one admin page, never listed or linked as a record.',
         Subscription::class => "An organization's Stripe subscription, managed on the billing settings page, never listed or linked as a record.",
         SubscriptionItem::class => 'One price line of a subscription, with no organization column, reached only through its subscription.',
         SupportAccessGrant::class => "An organization's time-limited permission for platform staff, managed on its own settings page, never listed or linked as data.",
