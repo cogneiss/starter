@@ -24,6 +24,7 @@
         "laravel/wayfinder": "^0.1.23",
         "nunomaduro/essentials": "^1.2.0",
         "sentry/sentry-laravel": "^4.32",
+        "socialiteproviders/microsoft": "^5.0",
         "spatie/laravel-activitylog": "^5.1.9",
         "spatie/laravel-data": "^4.24.1",
         "spatie/laravel-health": "^1.44.0",
