@@ -60,6 +60,7 @@ final class FakeStripeHttpClient implements ClientInterface
             $path === '/v1/checkout/sessions' => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/c/pay'],
             $path === '/v1/invoices' => ['id' => 'in_fake', 'object' => 'invoice', 'status' => 'draft'],
             str_starts_with($path, '/v1/invoices/') => ['id' => explode('/', $path)[3], 'object' => 'invoice', 'status' => 'open'],
+            $path === '/v1/invoiceitems' && $method === 'get' => ['object' => 'list', 'data' => [], 'has_more' => false],
             $path === '/v1/invoiceitems' => ['id' => 'ii_fake', 'object' => 'invoiceitem'],
             $path === '/v1/billing_portal/sessions' => ['id' => 'bps_fake', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/p/session'],
             str_starts_with($path, '/v1/subscriptions/') => $this->subscription($path, $params),

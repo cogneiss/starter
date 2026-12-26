@@ -205,7 +205,13 @@ final class CashierBillingGateway implements BillingGateway
             }
 
             if ($status === 'draft') {
-                // Stripe voids finalized invoices only; a draft is deleted.
+                // Stripe voids finalized invoices only; a draft is deleted. Its item
+                // goes first: Stripe does not say whether it would otherwise wait
+                // for the customer's next invoice and be billed there.
+                foreach ($stripe->invoiceItems->all(['invoice' => $invoiceId])->data as $item) {
+                    $stripe->invoiceItems->delete($item->id);
+                }
+
                 $stripe->invoices->delete($invoiceId);
             } elseif ($status !== 'void') {
                 $stripe->invoices->voidInvoice($invoiceId, [], ['idempotency_key' => $key.':void']);

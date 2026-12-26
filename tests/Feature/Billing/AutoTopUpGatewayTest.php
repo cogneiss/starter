@@ -169,14 +169,16 @@ it('voids an open invoice, leaves a paid one and accepts a void one', function (
     'void' => ['void', true, 0],
 ]);
 
-it('deletes a draft, which Stripe does not void, and accepts one that is gone meanwhile', function (int $status): void {
+it('deletes a draft and first its item, so no later invoice bills it, and accepts a draft that is gone meanwhile', function (int $status): void {
     $this->stripe->responses['get /v1/invoices/in_draft'] = [200, ['id' => 'in_draft', 'object' => 'invoice', 'status' => 'draft']];
+    $this->stripe->responses['get /v1/invoiceitems'] = [200, ['object' => 'list', 'has_more' => false, 'data' => [['id' => 'ii_1', 'object' => 'invoiceitem']]]];
     $this->stripe->responses['delete /v1/invoices/in_draft'] = $status === 200
         ? [200, ['id' => 'in_draft', 'object' => 'invoice', 'deleted' => true]]
         : [404, ['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such invoice.']]];
 
     expect($this->gateway->voidInvoice($this->organization, 'in_draft', 'row14'))->toBeTrue()
-        ->and($this->stripe->paths())->toBe(['get /v1/invoices/in_draft', 'delete /v1/invoices/in_draft']);
+        ->and($this->stripe->paths())->toBe(['get /v1/invoices/in_draft', 'get /v1/invoiceitems', 'delete /v1/invoiceitems/ii_1', 'delete /v1/invoices/in_draft'])
+        ->and(requestsTo('/v1/invoiceitems')[0][2])->toBe(['invoice' => 'in_draft']);
 })->with([200, 404]);
 
 it('treats an invoice Stripe no longer has as void, so the row can fail', function (): void {

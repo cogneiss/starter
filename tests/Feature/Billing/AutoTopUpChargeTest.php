@@ -698,7 +698,7 @@ it('keeps the invoice id a crash left behind, so an opt-out deletes the draft at
     $this->setting->forceFill(['enabled' => false])->save();
     topUpRun();
 
-    expect($http->paths())->toBe(['get /v1/invoices/in_fake', 'delete /v1/invoices/in_fake'])
+    expect($http->paths())->toBe(['get /v1/invoices/in_fake', 'get /v1/invoiceitems', 'delete /v1/invoices/in_fake'])
         ->and(topUpRows($this->organization)[0]->failure_reason)->toBe(AiAutoTopUpStop::NoLongerDue)
         ->and(topUpGrants($this->organization))->toBe(0);
     assertTopUpInvariants();
