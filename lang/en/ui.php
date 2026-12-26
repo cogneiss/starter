@@ -389,6 +389,22 @@ return [
         'save' => 'Save',
     ],
 
+    'import' => [
+        'title' => 'Import',
+        'summary' => ':imported imported, :failed failed',
+        'status_pending' => 'Importing',
+        'status_complete' => 'Finished',
+        'status_rejected' => 'The scanner refused this file',
+        'status_failed' => 'The import stopped before it finished. Upload the file again.',
+        'lines_of' => 'of',
+        'lines' => 'lines',
+        'waiting' => 'Waiting for the file to be scanned',
+        'failures_capped' => 'Showing the first 200 failed lines.',
+        'line' => 'Line',
+        'retry' => 'Retry failed lines',
+        'another' => 'Import another file',
+    ],
+
     'organization_export' => [
         'title' => 'Data export',
         'description' => 'Download a zip of everything this organization owns. Only owners can do this.',

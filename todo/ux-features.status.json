@@ -111,6 +111,12 @@
       "name": "React error boundary keeps one failing component from blanking the app",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/ErrorBoundaryTest.php --compact --no-coverage"
+    },
+    {
+      "id": "job-progress",
+      "name": "import and export pages that update themselves",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/Import/ImportProgressTest.php tests/Browser/ImportProgressTest.php --compact --no-coverage"
     }
   ]
 }

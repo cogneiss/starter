@@ -32,6 +32,9 @@ final readonly class ImportRetryController
 
         Gate::authorize('view', $record);
 
+        // Back to pending first, so the page starts polling and hides Retry.
+        $record->forceFill(['status' => 'pending'])->save();
+
         dispatch(new ParseImportBatch($record->id, (string) $context->id(), $user->id, onlyFailures: true));
 
         return to_route('import.show', $record->id);

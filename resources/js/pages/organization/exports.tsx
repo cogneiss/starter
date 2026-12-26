@@ -2,6 +2,8 @@ import { Form, Head } from '@inertiajs/react';
 import OrganizationExportController from '@/actions/App/Http/Controllers/OrganizationExportController';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
+import { Spinner } from '@/components/ui/spinner';
+import { usePollWhile } from '@/hooks/use-poll-while';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
 import { useTranslate } from '@/lib/i18n';
@@ -29,6 +31,13 @@ function formatSize(bytes: number | null): string {
 
 export default function Exports({ exports }: Props) {
     const t = useTranslate();
+
+    usePollWhile(
+        exports.some(
+            (item) => item.status === 'pending' || item.status === 'building',
+        ),
+        ['exports'],
+    );
 
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
@@ -75,7 +84,11 @@ export default function Exports({ exports }: Props) {
                                     className="space-y-1 rounded-md border p-3 text-sm"
                                 >
                                     <div className="flex items-center justify-between gap-3">
-                                        <span className="font-medium">
+                                        <span className="flex items-center gap-2 font-medium">
+                                            {(item.status === 'pending' ||
+                                                item.status === 'building') && (
+                                                <Spinner />
+                                            )}
                                             {t(
                                                 `organization_export.status_${item.status}`,
                                             )}
