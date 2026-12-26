@@ -48,6 +48,14 @@
                 --brand-{{ $token }}: {{ $value }};
 @endforeach
             }
+@if (! empty($brandAliases))
+
+            html:root {
+@foreach ($brandAliases as $token => $value)
+                --{{ $token }}: {{ $value }};
+@endforeach
+            }
+@endif
         </style>
 
         <title inertia>{{ config('app.name', 'Laravel') }}</title>

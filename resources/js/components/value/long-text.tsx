@@ -36,7 +36,7 @@ export function LongText({
                 type="button"
                 variant="link"
                 size="sm"
-                className="px-0"
+                className="px-0 text-foreground"
                 aria-expanded={expanded}
                 onClick={() => setExpanded(!expanded)}
                 data-test="long-text-toggle"
