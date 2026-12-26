@@ -487,7 +487,10 @@ credential resolves, never to a header or a route parameter.
    announcements: scheduled, per-organization or global banners that members
    dismiss for good (`app/Models/Announcement.php`,
    `app/Actions/DismissAnnouncement.php`,
-   `resources/js/components/announcement-banners.tsx`).
+   `resources/js/components/announcement-banners.tsx`). A platform admin can
+   also disable and re-enable a user from the users page: sessions end, API and
+   MCP tokens are refused but kept, and the seat is released
+   (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`).
 10. **Idempotency keys for API writes** — `app/Http/Middleware/EnforceIdempotencyKey.php`
     makes a POST, PATCH or DELETE safe to retry: the first request with an
     `Idempotency-Key` runs and its response is stored in
@@ -543,7 +546,8 @@ and `admin.pages`; announcements are written on `admin.announcements.create`,
 (`SaveAnnouncement`), shown to members through `VisibleAnnouncements` and
 dismissed on `announcement.dismiss`. An admin adds AI credit to an organization
 on `admin.ai-credits.create` and `admin.ai-credits.store`, which run
-`GrantAiCredits`. `SyncPermissions` creates any permission in the catalog that
+`GrantAiCredits`. An admin switches an account off and on at `admin.users.update`, which runs
+`DisableUser` or `EnableUser`. `SyncPermissions` creates any permission in the catalog that
 is missing from the database and reports the ones the catalog no longer knows.
 
 Platform settings are the switches an admin flips for the whole platform rather

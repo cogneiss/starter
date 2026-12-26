@@ -536,6 +536,7 @@ return [
                 'resources/js/components/billing-standing-banner.tsx',
                 'tests/Feature/Billing',
                 'tests/Feature/Console/SyncSeatsCommandTest.php',
+                'tests/Feature/Controllers/AdminUserSeatsTest.php',
                 'tests/Support/FakeBillingGateway.php',
                 'app/Actions/GrantPlanCredits.php',
                 'app/Actions/StartCreditPackCheckout.php',

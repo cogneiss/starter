@@ -18,7 +18,7 @@
         {
             "id": "F3",
             "name": "platform admin disables and re-enables a user",
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Controllers/AdminUserStatusTest.php tests/Feature/Controllers/AdminAccessTest.php tests/Feature/Controllers/AdminPagesTest.php tests/Feature/Middleware/EnsureUserIsActiveTest.php tests/Feature/SeatRecountDispatchTest.php tests/Feature/OrganizationLeaveTest.php tests/Feature/OrganizationOwnershipTransferTest.php tests/Unit/Actions/OrganizationMembershipLifecycleTest.php tests/Feature/Controllers/OrganizationMemberControllerTest.php tests/Feature/Controllers/BulkActionTest.php tests/Feature/GdprDeleteTest.php tests/Feature/ApiTokenScopeTest.php tests/Feature/AuditChainTest.php tests/Feature/PrecognitionParityTest.php tests/Unit/LocaleKeyParityTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage && php artisan wiki:lint"
         },
         {

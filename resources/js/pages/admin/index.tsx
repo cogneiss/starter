@@ -1,5 +1,6 @@
-import { Head, Link } from '@inertiajs/react';
-import { useMemo } from 'react';
+import { Head, Link, router, usePage } from '@inertiajs/react';
+import { useCallback, useMemo } from 'react';
+import { useConfirm } from '@/components/confirm-dialog';
 import { DataTable, dataTableColumns } from '@/components/data-table';
 import Heading from '@/components/heading';
 import { Button } from '@/components/ui/button';
@@ -10,6 +11,7 @@ import { index, pages as pageRoute } from '@/routes/admin';
 import { create as grantCredit } from '@/routes/admin/ai-credits';
 import { create, edit } from '@/routes/admin/announcements';
 import { edit as settingsEdit } from '@/routes/admin/settings';
+import { update as updateUser } from '@/routes/admin/users';
 import { index as waitlistIndex } from '@/routes/admin/waitlist';
 import type { AdminRow, BreadcrumbItem, TypedResourceList } from '@/types';
 
@@ -38,6 +40,29 @@ type Props = {
 
 const helper = dataTableColumns<AdminRow>();
 
+const statusAction = (
+    row: AdminRow,
+    ownId: string | undefined,
+    t: (key: string) => string,
+    setActive: (row: AdminRow, isActive: boolean) => void,
+) => {
+    if (row.id === ownId) {
+        return null;
+    }
+
+    const isActive = Boolean(row.cells.is_active);
+
+    return (
+        <Button
+            variant="outline"
+            size="sm"
+            onClick={() => setActive(row, !isActive)}
+        >
+            {isActive ? t('admin_users.disable') : t('admin_users.enable')}
+        </Button>
+    );
+};
+
 const editLink = (id: string, title: string | undefined) => (
     <Link href={edit(id)} className="underline">
         {title}
@@ -53,7 +78,32 @@ export default function Index({
     recentFailures,
 }: Props) {
     const t = useTranslate();
+    const confirm = useConfirm();
+    const { auth } = usePage().props;
     const announcements = page === 'announcements';
+    const users = page === 'users';
+
+    const setActive = useCallback(
+        (row: AdminRow, isActive: boolean) => {
+            const key = isActive ? 'enable' : 'disable';
+
+            void confirm({
+                title: t(`admin_users.${key}_title`),
+                description: t(`admin_users.${key}_description`),
+                confirmLabel: t(`admin_users.${key}`),
+                intent: isActive ? 'ordinary' : 'destructive',
+            }).then((confirmed) => {
+                if (confirmed) {
+                    router.patch(
+                        updateUser(row.id).url,
+                        { is_active: isActive },
+                        { only: ['list'], preserveScroll: true },
+                    );
+                }
+            });
+        },
+        [confirm, t],
+    );
 
     const breadcrumbs: BreadcrumbItem[] = [
         { title: 'Admin', href: index() },
@@ -62,8 +112,8 @@ export default function Index({
 
     const tableColumns = useMemo(
         () =>
-            helper.columns(
-                columns.map((column) =>
+            helper.columns([
+                ...columns.map((column) =>
                     helper.accessor((row) => row.cells[column.key] ?? '', {
                         id: column.key,
                         header: column.label,
@@ -81,8 +131,23 @@ export default function Index({
                             : {}),
                     }),
                 ),
-            ),
-        [columns, announcements],
+                ...(users
+                    ? [
+                          helper.display({
+                              id: 'status_action',
+                              header: t('admin_users.column'),
+                              cell: ({ row }) =>
+                                  statusAction(
+                                      row.original,
+                                      auth.user?.id,
+                                      t,
+                                      setActive,
+                                  ),
+                          }),
+                      ]
+                    : []),
+            ]),
+        [columns, announcements, users, auth.user?.id, t, setActive],
     );
 
     return (

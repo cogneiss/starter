@@ -176,6 +176,16 @@ final class AppServiceProvider extends ServiceProvider
 
         Sanctum::usePersonalAccessTokenModel(ApiToken::class);
 
+        // A disabled account's tokens stop working but stay, so enabling the
+        // account again restores the integrations. This one callback covers
+        // /api/v1 and /mcp.
+        Sanctum::authenticateAccessTokensUsing(
+            static fn (mixed $token, bool $isValid): bool => $isValid
+                && $token instanceof ApiToken
+                && $token->tokenable instanceof User
+                && $token->tokenable->is_active,
+        );
+
         // A worker keeps its database session between jobs, so the session's
         // settings are put back to what is bound (nothing, on a worker) when a
         // job ends, and a bypass the job left on is cleared. A sync job inside a

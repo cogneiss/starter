@@ -102,6 +102,19 @@ return [
         'nav' => 'Settings',
     ],
 
+    'admin_users' => [
+        'column' => 'Status',
+        'disable' => 'Disable',
+        'enable' => 'Enable',
+        'disable_title' => 'Disable this account?',
+        'disable_description' => 'The person is signed out and cannot sign in. Their API and MCP tokens stop working but are kept. Everything they own stays, and they stop counting as a billed seat.',
+        'enable_title' => 'Enable this account?',
+        'enable_description' => 'The person can sign in again and their API tokens work again.',
+        'disabled' => 'Account disabled.',
+        'enabled' => 'Account enabled.',
+        'error_self' => 'You cannot disable your own account.',
+    ],
+
     'credits' => [
         'starter' => 'Starter credit',
         'grant_title' => 'Grant AI credit',

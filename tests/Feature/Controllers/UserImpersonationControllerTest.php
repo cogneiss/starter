@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\ImpersonationLog;
 use App\Models\LoginHistory;
 use App\Models\Organization;
@@ -193,7 +194,10 @@ it('signs out and closes the log when the impersonator can no longer be loaded',
     ]);
     $impersonatorId = $break($admin);
 
-    $this->actingAs($target)
+    // EnsureUserIsActive ends such a session first; this keeps the
+    // controller's own fallback covered.
+    $this->withoutMiddleware(EnsureUserIsActive::class)
+        ->actingAs($target)
         ->withSession([Impersonation::USER_KEY => $impersonatorId, Impersonation::LOG_KEY => $log->id])
         ->delete(route('user-impersonation.destroy'))
         ->assertRedirectToRoute('login');

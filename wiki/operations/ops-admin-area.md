@@ -8,6 +8,12 @@ code_refs:
     - app/Http/Middleware/EnsurePlatformAdmin.php
     - app/Http/Controllers/Admin/AdminResourceController.php
     - app/Http/Controllers/Admin/AdminHealthController.php
+    - app/Http/Controllers/Admin/AdminUserController.php
+    - app/Actions/DisableUser.php
+    - app/Actions/EnableUser.php
+    - app/Concerns/ChangesUserStatus.php
+    - app/Http/Middleware/EnsureUserIsActive.php
+    - tests/Feature/Controllers/AdminUserStatusTest.php
     - app/Data/AdminRowData.php
     - resources/js/pages/admin/index.tsx
     - resources/js/pages/admin/announcement.tsx
@@ -30,7 +36,7 @@ code_refs:
     - tests/Feature/Controllers/AdminAiCreditTest.php
     - tests/Browser/AdminAiCreditPickerTest.php
     - app/Data/OrganizationData.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # The admin control plane
@@ -92,6 +98,28 @@ characters, and validates live through Precognition. Each grant also writes an
 `admin` / `granted` audit entry filed under the target organization, naming the
 admin as causer with the ledger row as its subject
 ([[operations/ops-audit-log]], [[domains/ai-metering-and-quotas]]).
+
+## Disabling a user
+
+The users page has a Disable or Enable button on every row but your own, behind
+a confirmation. `AdminUserController::update` runs `DisableUser` or
+`EnableUser` and writes one platform `admin` / `updated` audit entry with the
+admin as causer and only the user id in its properties. Both lock every
+platform admin and the target in one ordered query, so two admins acting at once
+cannot lock everybody out: the second finds itself inactive and is refused.
+Disabling yourself is refused, disabling twice writes nothing, and an
+anonymised account (soft deleted by `DeleteAccount`) is a 404 and never revives.
+
+Disabling deletes the user's session rows, rotates the remember token, ends
+their open impersonation logs and recounts seats for every organization they
+are an active member of; the seat guard stops counting them. API and MCP tokens
+are refused with a 401 while the account is off but are not revoked, so enabling
+restores them ([[operations/ops-api-tokens]]). Passkeys, social accounts, 2FA and
+the password stay. An admin who was impersonating when disabled loses that
+session on the next request (`EnsureUserIsActive`). Enabling does not ask the
+seat guard, so an organization can end up over its limit and is recounted.
+`AssertNotLastActiveOwner` does not count a disabled owner as an active owner.
+An open websocket stays connected until it reconnects.
 
 ## Health
 

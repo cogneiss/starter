@@ -100,6 +100,19 @@ return [
         'nav' => 'Instellingen',
     ],
 
+    'admin_users' => [
+        'column' => 'Status',
+        'disable' => 'Uitschakelen',
+        'enable' => 'Inschakelen',
+        'disable_title' => 'Dit account uitschakelen?',
+        'disable_description' => 'De persoon wordt uitgelogd en kan niet meer inloggen. API- en MCP-tokens werken niet meer maar blijven bewaard. Alles wat de persoon bezit blijft staan en telt niet meer mee als betaalde plek.',
+        'enable_title' => 'Dit account inschakelen?',
+        'enable_description' => 'De persoon kan weer inloggen en API-tokens werken weer.',
+        'disabled' => 'Account uitgeschakeld.',
+        'enabled' => 'Account ingeschakeld.',
+        'error_self' => 'Je kunt je eigen account niet uitschakelen.',
+    ],
+
     'credits' => [
         'starter' => 'Startkrediet',
         'grant_title' => 'AI-krediet toekennen',
