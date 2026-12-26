@@ -74,6 +74,7 @@ return [
         'token',
         'verification_token',
         'secret',
+        'allowed_ip_ranges',
         'two_factor_secret',
         'two_factor_recovery_codes',
     ],

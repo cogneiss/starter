@@ -115,6 +115,7 @@ abilities: string[],
 lastUsedAt: string | null,
 expiresAt: string | null,
 createdAt: string,
+allowedIpCount: number,
 };
 export type ApiTokenRisk = {
 tokenName: string,

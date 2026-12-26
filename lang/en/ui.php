@@ -571,6 +571,13 @@ return [
         'write_abilities' => 'Write abilities',
     ],
 
+    'api_token_hardening' => [
+        'allowed_ips_label' => 'Allowed IP addresses (optional)',
+        'allowed_ips_help' => 'One address or CIDR range per line. Leave empty to allow every address your organization allows.',
+        'allowed_one' => '1 allowed address',
+        'allowed_many' => 'allowed addresses',
+    ],
+
     'date_picker' => [
         'any' => 'Any date',
         'from' => 'From',

@@ -4,8 +4,10 @@ declare(strict_types=1);
 
 use App\Http\Middleware\ApplyRateTier;
 use App\Http\Middleware\EnforceOrganizationNetworkPolicy;
+use App\Http\Middleware\EnforceTokenNetworkPolicy;
 use App\Http\Middleware\EnsureTokenMatchesOrganization;
 use App\Http\Middleware\LogApiRequest;
+use App\Http\Middleware\ThrottleFailedApiAuthentication;
 use App\Http\Middleware\ValidateMcpOrigin;
 use App\Mcp\Servers\StarterAiServer;
 use App\Support\ApiAbilities;
@@ -32,11 +34,13 @@ Mcp::local('starter-ai', StarterAiServer::class);
 if (config('ai.mcp.remote_enabled') === true) {
     Mcp::web('/mcp', StarterAiServer::class)->middleware([
         ValidateMcpOrigin::class,
+        ThrottleFailedApiAuthentication::class,
         'auth:sanctum',
         EnsureTokenMatchesOrganization::class,
         CheckAbilities::class.':'.ApiAbilities::MCP_USE,
         LogApiRequest::class,
         EnforceOrganizationNetworkPolicy::class,
+        EnforceTokenNetworkPolicy::class,
         ApplyRateTier::class,
     ]);
 }

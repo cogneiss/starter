@@ -25,6 +25,7 @@ use App\Http\Middleware\RequireOrganization;
 use App\Http\Middleware\ResolveOrganization;
 use App\Http\Middleware\SetContentSecurityPolicy;
 use App\Http\Middleware\SetLocale;
+use App\Http\Middleware\ThrottleFailedApiAuthentication;
 use App\Support\UserFriendlyExceptionRegistrar;
 use Illuminate\Contracts\Auth\Middleware\AuthenticatesRequests;
 use Illuminate\Foundation\Application;
@@ -92,6 +93,12 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->prependToPriorityList(
             before: AuthenticatesRequests::class,
             prepend: EnsureApiDocsEnabled::class,
+        );
+
+        // The failed-attempt limiter must wrap authentication to see its 401.
+        $middleware->prependToPriorityList(
+            before: AuthenticatesRequests::class,
+            prepend: ThrottleFailedApiAuthentication::class,
         );
 
         // Stripe cannot send a CSRF token; the signature is the proof.

@@ -25,6 +25,7 @@ final class ApiTokenData extends Data
         public ?string $lastUsedAt,
         public ?string $expiresAt,
         public string $createdAt,
+        public int $allowedIpCount,
     ) {}
 
     public static function fromModel(ApiToken $token): self
@@ -36,6 +37,7 @@ final class ApiTokenData extends Data
             lastUsedAt: $token->last_used_at?->toIso8601String(),
             expiresAt: $token->expires_at?->toIso8601String(),
             createdAt: $token->created_at->toIso8601String(),
+            allowedIpCount: count($token->allowed_ip_ranges ?? []),
         );
     }
 }
