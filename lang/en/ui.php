@@ -605,6 +605,7 @@ return [
             'definition_mrr' => 'MRR is the list price per seat times the seats of each default subscription that is active or past due and has not ended. Yearly prices are divided by 12, rounded down. A subscription set to cancel counts until it ends.',
             'definition_excluded' => 'Left out: trials, unpaid and incomplete subscriptions, tax, discounts, credit packs and metered usage.',
             'definition_churn' => 'Churn over 30 days is the subscriptions (or MRR) lost in the window divided by those paying at its start.',
+            'definition_movement' => 'A movement is filed under the day its snapshot was captured, not the day it happened. A missed day rolls into the next snapshot.',
             'mrr_chart_title' => 'MRR over time',
             'mrr_chart_summary' => 'MRR over the last :days days, now :current.',
             'movement_chart_title' => 'Monthly movement',

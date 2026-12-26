@@ -603,6 +603,7 @@ return [
             'definition_mrr' => 'MRR is de lijstprijs per plek maal het aantal plekken van elk standaardabonnement dat actief of achterstallig is en niet is beëindigd. Jaarprijzen worden door 12 gedeeld, naar beneden afgerond. Een abonnement dat is opgezegd telt mee tot het eindigt.',
             'definition_excluded' => 'Niet meegeteld: proefperiodes, onbetaalde en onvolledige abonnementen, btw, kortingen, tegoedpakketten en gemeten gebruik.',
             'definition_churn' => 'Verloop over 30 dagen is het aantal verloren abonnementen (of MRR) in die periode, gedeeld door wat er bij de start betaalde.',
+            'definition_movement' => 'Een beweging staat op de dag waarop de momentopname is gemaakt, niet op de dag waarop ze gebeurde. Een gemiste dag valt door naar de volgende momentopname.',
             'mrr_chart_title' => 'MRR in de tijd',
             'mrr_chart_summary' => 'MRR over de laatste :days dagen, nu :current.',
             'movement_chart_title' => 'Maandelijkse beweging',

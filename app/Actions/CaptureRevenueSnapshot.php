@@ -10,6 +10,7 @@ use App\Models\RevenueSnapshot;
 use App\Models\Subscription;
 use App\Support\RowSecurity;
 use Carbon\CarbonInterface;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -18,7 +19,8 @@ use Illuminate\Support\Facades\DB;
  * Each subscription's current MRR is compared with `snapshot_mrr_micros`, the
  * value the last snapshot counted: from 0 is new, more is expansion, less but
  * above 0 is contraction. Churn is what remains, so the day still balances
- * when a purge deleted a row. The first snapshot is a baseline with no movement.
+ * when a purge deleted a row. The first snapshot is a baseline with no movement,
+ * and it waits while any paying subscription is unpriced.
  */
 final readonly class CaptureRevenueSnapshot
 {
@@ -32,11 +34,20 @@ final readonly class CaptureRevenueSnapshot
             return null;
         }
 
-        // Cross-organization by design: without the bypass, row-level security returns nothing and MRR reads 0.
-        return RowSecurity::bypass(fn (): RevenueSnapshot => DB::transaction(fn (): RevenueSnapshot => $this->capture($today)));
+        try {
+            // Cross-organization by design: without the bypass, row-level security returns nothing and MRR reads 0.
+            return RowSecurity::bypass(fn (): ?RevenueSnapshot => DB::transaction(fn (): ?RevenueSnapshot => $this->capture($today)));
+        } catch (UniqueConstraintViolationException) {
+            // A concurrent run wrote today's row between the check above and the insert.
+            return null;
+        }
     }
 
-    private function capture(CarbonInterface $today): RevenueSnapshot
+    /**
+     * Null when the first snapshot has to wait: a baseline taken while a paying
+     * subscription is unpriced would report it as new once its amount is set.
+     */
+    private function capture(CarbonInterface $today): ?RevenueSnapshot
     {
         $previous = RevenueSnapshot::query()->latest('captured_on')->first();
         $tally = ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'current' => 0, 'new_count' => 0, 'paying' => 0, 'trialing' => 0, 'unpriced' => 0];
@@ -44,19 +55,24 @@ final readonly class CaptureRevenueSnapshot
 
         $this->calculator->walk(function (Subscription $subscription) use (&$tally, &$changed): void {
             $before = $subscription->snapshot_mrr_micros;
-            $after = $this->calculator->countedMicros($subscription);
+            $value = $this->calculator->valueOf($subscription);
+            $after = $value['micros'];
 
             $this->classify($tally, $before, $after);
 
             $tally['current'] += $after;
             $tally['paying'] += $after > 0 ? 1 : 0;
             $tally['trialing'] += $this->calculator->isTrialing($subscription) ? 1 : 0;
-            $tally['unpriced'] += $this->calculator->mrrMicros($subscription) === null ? 1 : 0;
+            $tally['unpriced'] += $value['unpriced'] ? 1 : 0;
 
             if ($after !== $before) {
                 $changed[$after][] = $subscription->id;
             }
-        });
+        }, includeCounted: true);
+
+        if (! $previous instanceof RevenueSnapshot && $tally['unpriced'] > 0) {
+            return null;
+        }
 
         // A bulk write on the base builder leaves updated_at alone: ResolveBillingStanding starts its past-due grace clock there.
         foreach ($changed as $value => $ids) {

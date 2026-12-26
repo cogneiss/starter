@@ -37,7 +37,7 @@ it('is 0 for a subscription that is not paying and null for an unknown amount', 
 it('counts an unpriced subscription at its last counted value', function (): void {
     config()->set('billing.plans.pro.amounts', ['monthly' => null, 'yearly' => null]);
 
-    expect($this->calculator->countedMicros(revenueSubscription(['snapshot_mrr_micros' => 7_000_000])))->toBe(7_000_000);
+    expect($this->calculator->valueOf(revenueSubscription(['snapshot_mrr_micros' => 7_000_000])))->toBe(['micros' => 7_000_000, 'unpriced' => true]);
 });
 
 it('totals paying, trialing and unpriced subscriptions', function (): void {

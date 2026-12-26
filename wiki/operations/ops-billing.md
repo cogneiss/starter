@@ -383,8 +383,14 @@ tax, discounts, credit packs and metered usage are not counted
   contraction. Churn is what remains, `previous MRR + new + expansion -
   contraction - current MRR`, so the identity holds to the micro even when a
   purge deleted a row. A second run on one day writes nothing, and the first
-  snapshot is a baseline with no movement. A missed day rolls into the next
-  snapshot.
+  snapshot is a baseline with no movement, and it is not written while a paying
+  subscription is unpriced: the first capture with every payer priced is the
+  baseline, so setting an amount later reports no phantom growth. A missed day
+  rolls into the next snapshot, and a movement is filed under the day its
+  snapshot was captured, never regrouped to the day it happened. A concurrent run
+  that loses the unique `captured_on` race returns null. The walk loads only
+  active, past due and trialing subscriptions, plus rows the last snapshot
+  counted, so canceled history is never read.
 - **No timestamp change.** The new value is written with `toBase()->update()`.
   `ResolveBillingStanding` starts the past-due grace clock at
   `subscriptions.updated_at`, so an Eloquent save would extend the grace period
@@ -395,6 +401,9 @@ tax, discounts, credit packs and metered usage are not counted
   for a trial, so it is not churn.
 - **Churn, 30 days.** Churned subscriptions (or MRR) since the newest snapshot
   at least 30 days old, divided by that snapshot's paying subscriptions (or
-  MRR). Without such a snapshot the page says "Not enough history".
+  MRR). Without such a snapshot, or when it is more than 45 days old, the page
+  says "Not enough history".
 - **Changing `amounts`.** A change in `config/billing.php` shows up as
-  expansion or contraction on the next snapshot. No backfill is possible.
+  expansion or contraction on the next snapshot. A subscription that was
+  unpriced at its last snapshot (counted 0 after a baseline) and becomes priced
+  is reported as new. No backfill is possible.

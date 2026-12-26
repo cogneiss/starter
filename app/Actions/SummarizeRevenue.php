@@ -21,6 +21,9 @@ final readonly class SummarizeRevenue
 {
     private const int CHURN_DAYS = 30;
 
+    /** A start older than this is no longer "30 days ago", so the churn reads as unknown. */
+    private const int CHURN_START_MAX_AGE_DAYS = 45;
+
     private const int HISTORY_DAYS = 365;
 
     public function __construct(private RevenueCalculator $calculator, private PlanCatalog $catalog) {}
@@ -30,6 +33,7 @@ final readonly class SummarizeRevenue
         $totals = RowSecurity::bypass($this->calculator->totals(...));
         $start = RevenueSnapshot::query()
             ->whereDate('captured_on', '<=', today()->subDays(self::CHURN_DAYS))
+            ->whereDate('captured_on', '>=', today()->subDays(self::CHURN_START_MAX_AGE_DAYS))
             ->latest('captured_on')
             ->first();
 
@@ -64,23 +68,26 @@ final readonly class SummarizeRevenue
     }
 
     /**
+     * @param  Collection<int, RevenueSnapshot>  $snapshots  from snapshots()
      * @return list<BillingRevenuePointData>
      */
-    public function daily(): array
+    public function daily(Collection $snapshots): array
     {
-        return array_values($this->snapshots()
+        return array_values($snapshots
             ->map(fn (RevenueSnapshot $snapshot): BillingRevenuePointData => $this->point($snapshot->captured_on->format('Y-m-d'), [$snapshot]))
             ->all());
     }
 
     /**
      * Movement summed per calendar month, with the MRR of the month's last snapshot.
+     * A movement belongs to the day it was captured, not the day it happened.
      *
+     * @param  Collection<int, RevenueSnapshot>  $snapshots  from snapshots()
      * @return list<BillingRevenuePointData>
      */
-    public function monthly(): array
+    public function monthly(Collection $snapshots): array
     {
-        return array_values($this->snapshots()
+        return array_values($snapshots
             ->groupBy(fn (RevenueSnapshot $snapshot): string => $snapshot->captured_on->format('Y-m'))
             ->map(fn (Collection $days, string $month): BillingRevenuePointData => $this->point($month, $days->values()->all()))
             ->all());

@@ -62,8 +62,11 @@ it('shows the current figures, with an unknown amount counted as unpriced', func
             ->where('revenue.revenueChurnRate', null));
 });
 
-it('writes a viewed admin activity row', function (): void {
-    $this->actingAs($this->admin)->get(route('admin.revenue'))->assertOk();
+it('writes one viewed admin activity row for a page view and its deferred request', function (): void {
+    $this->actingAs($this->admin)->get(route('admin.revenue'))
+        ->assertOk()
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->loadDeferredProps(fn (AssertableInertia $deferred): AssertableInertia => $deferred->has('daily')));
 
     expect(Activity::withoutOrganizationScope()->where('description', 'viewed admin revenue for platform')->where('causer_id', $this->admin->id)->count())->toBe(1);
 });
@@ -77,6 +80,16 @@ it('computes churn over 30 days from the snapshots', function (): void {
         ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
             ->where('revenue.customerChurnRate', 0.2)
             ->where('revenue.revenueChurnRate', 0.2));
+});
+
+it('reads churn as unknown when its starting snapshot is more than 45 days old', function (): void {
+    RevenueSnapshot::factory()->create(['captured_on' => today()->subDays(46), 'mrr_micros' => 100_000_000, 'paying_subscriptions' => 10, 'churned_subscriptions' => 5]);
+    RevenueSnapshot::factory()->create(['captured_on' => today(), 'mrr_micros' => 50_000_000, 'paying_subscriptions' => 5, 'churned_subscriptions' => 5, 'churned_mrr_micros' => 50_000_000]);
+
+    $this->actingAs($this->admin)->get(route('admin.revenue'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('revenue.customerChurnRate', null)
+            ->where('revenue.revenueChurnRate', null));
 });
 
 it('leaves churn unknown when the window start has no subscribers or revenue', function (): void {
@@ -136,4 +149,21 @@ it('does not grow its query count from 5 to 50 subscriptions', function (): void
     revenueSubscriptions(45);
 
     expect($count())->toBe($few);
+});
+
+it('reads past a chunk boundary and never loads canceled subscriptions', function (): void {
+    $organization = Organization::factory()->create(['personal' => false]);
+    Subscription::factory()->count(205)->create(['organization_id' => $organization->id, 'stripe_price' => 'price_pro_m', 'quantity' => 1]);
+    Subscription::factory()->count(300)->canceled()->create(['organization_id' => $organization->id, 'stripe_price' => 'price_pro_m', 'quantity' => 1]);
+
+    DB::enableQueryLog();
+    $this->actingAs($this->admin)->get(route('admin.revenue'))
+        ->assertInertia(fn (AssertableInertia $page): AssertableInertia => $page
+            ->where('revenue.mrrMicros', 205 * 10_000_000)
+            ->where('revenue.payingSubscriptions', 205));
+
+    $subscriptionQueries = collect(DB::getQueryLog())->filter(fn (array $query): bool => str_contains($query['query'], 'from "subscriptions"'))->count();
+
+    // Two chunks of 200 and the empty probe; 500 rows would need three more.
+    expect($subscriptionQueries)->toBeLessThanOrEqual(3);
 });

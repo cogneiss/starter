@@ -6,6 +6,7 @@ namespace App\Billing;
 
 use App\Models\Subscription;
 use Closure;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
 
 /**
@@ -68,24 +69,38 @@ final readonly class RevenueCalculator
     }
 
     /**
-     * The value a subscription counts for now: its MRR, or the last counted
-     * value when the amount is unknown. Never a silent 0 for an unpriced plan.
+     * The value a subscription counts for now, and whether its amount is
+     * unknown. An unpriced subscription counts its last counted value, never a
+     * silent 0.
+     *
+     * @return array{micros: int, unpriced: bool}
      */
-    public function countedMicros(Subscription $subscription): int
+    public function valueOf(Subscription $subscription): array
     {
-        return $this->mrrMicros($subscription) ?? $subscription->snapshot_mrr_micros;
+        $mrr = $this->mrrMicros($subscription);
+
+        return ['micros' => $mrr ?? $subscription->snapshot_mrr_micros, 'unpriced' => $mrr === null];
     }
 
     /**
-     * Every subscription of every organization, in chunks with their items.
+     * The subscriptions that can count: active, past due or trialing, in chunks
+     * with their items. A capture also walks the rows the last snapshot counted,
+     * so a canceled one can move to 0; the rest of the table is never loaded.
      * The caller wraps this in `RowSecurity::bypass`.
      *
      * @param  Closure(Subscription): void  $each
      */
-    public function walk(Closure $each): void
+    public function walk(Closure $each, bool $includeCounted = false): void
     {
         Subscription::withoutOrganizationScope()
             ->with('items')
+            ->where(function (Builder $query) use ($includeCounted): void {
+                $query->where(fn (Builder $live): Builder => $live->where('type', 'default')->whereIn('stripe_status', [...self::PAYING_STATUSES, 'trialing']));
+
+                if ($includeCounted) {
+                    $query->orWhere('snapshot_mrr_micros', '<>', 0);
+                }
+            })
             ->chunkById(self::CHUNK, function (Collection $subscriptions) use ($each): void {
                 foreach ($subscriptions as $subscription) {
                     $each($subscription);
@@ -103,12 +118,12 @@ final readonly class RevenueCalculator
         $totals = ['mrr_micros' => 0, 'paying' => 0, 'trialing' => 0, 'unpriced' => 0];
 
         $this->walk(function (Subscription $subscription) use (&$totals): void {
-            $counted = $this->countedMicros($subscription);
+            $value = $this->valueOf($subscription);
 
-            $totals['mrr_micros'] += $counted;
-            $totals['paying'] += $counted > 0 ? 1 : 0;
+            $totals['mrr_micros'] += $value['micros'];
+            $totals['paying'] += $value['micros'] > 0 ? 1 : 0;
             $totals['trialing'] += $this->isTrialing($subscription) ? 1 : 0;
-            $totals['unpriced'] += $this->mrrMicros($subscription) === null ? 1 : 0;
+            $totals['unpriced'] += $value['unpriced'] ? 1 : 0;
         });
 
         return $totals;

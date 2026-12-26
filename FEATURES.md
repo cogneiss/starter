@@ -679,9 +679,13 @@ counted as unpriced and keeps its last counted value, never 0.
 `revenue_snapshots` row a day at 00:10 and splits the change into new,
 expansion, contraction and churn so that each day's MRR equals the previous
 day's plus the movement; churn is what remains, so a purged organization still
-balances. The first snapshot is a baseline, and a change to `amounts` shows as
-expansion or contraction. Churn reads "Not enough history" until a snapshot is
-30 days old.
+balances. The first snapshot is a baseline with no movement, and none is
+written while a paying subscription is unpriced. After that, a change to
+`amounts` shows as expansion or contraction, but a subscription that was
+unpriced at its last snapshot and gets a price later is reported as new. A
+movement is filed under the day it was captured. Churn reads "Not enough
+history" until a snapshot is 30 days old, and again when the newest one that old
+is more than 45 days back.
 
 ## Developer experience
 

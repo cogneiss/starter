@@ -169,8 +169,8 @@ export function MovementChart({ points }: { points?: BillingRevenuePoint[] }) {
         label: point.label,
         new: units(point.newMicros),
         expansion: units(point.expansionMicros),
-        contraction: units(point.contractionMicros),
-        churned: units(point.churnedMicros),
+        contraction: -units(point.contractionMicros),
+        churned: -units(point.churnedMicros),
     }));
 
     return (

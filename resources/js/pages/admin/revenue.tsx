@@ -137,6 +137,7 @@ export default function Revenue({ revenue, daily, monthly }: Props) {
                     <p>{t('billing.revenue.definition_mrr')}</p>
                     <p>{t('billing.revenue.definition_excluded')}</p>
                     <p>{t('billing.revenue.definition_churn')}</p>
+                    <p>{t('billing.revenue.definition_movement')}</p>
                 </section>
             </div>
         </AppLayout>

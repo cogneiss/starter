@@ -9,8 +9,11 @@ use App\Models\RevenueSnapshot;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Support\RowSecurity;
+use Closure;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Str;
 
 beforeEach(function (): void {
     config()->set('billing.enabled', true);
@@ -227,7 +230,7 @@ it('runs from the command and does nothing while billing is off', function (): v
     revenuePayer('price_pro_m', 1);
 
     $this->artisan(SnapshotRevenueCommand::class)->expectsOutputToContain('Captured MRR of 10000000 micros')->assertSuccessful();
-    $this->artisan(SnapshotRevenueCommand::class)->expectsOutputToContain('already exists')->assertSuccessful();
+    $this->artisan(SnapshotRevenueCommand::class)->expectsOutputToContain('No snapshot written')->assertSuccessful();
 
     config()->set('billing.enabled', false);
     nextRevenueDay();
@@ -242,3 +245,130 @@ it('is scheduled daily at 00:10', function (): void {
 
     expect($event->expression)->toBe('10 0 * * *');
 });
+
+it('writes no baseline while a paying subscription is unpriced, then baselines without movement once it is priced', function (): void {
+    config()->set('billing.plans.pro.amounts', ['monthly' => null, 'yearly' => null]);
+    $payer = revenuePayer('price_pro_m', 3);
+
+    expect(captureRevenue())->toBeNull()
+        ->and(RevenueSnapshot::query()->count())->toBe(0)
+        ->and(storedMrr($payer))->toBe(0);
+
+    config()->set('billing.plans.pro.amounts', ['monthly' => 10_000_000, 'yearly' => 100_000_000]);
+    nextRevenueDay();
+    $baseline = captureRevenue();
+
+    expect($baseline->mrr_micros)->toBe(30_000_000)
+        ->and($baseline->new_mrr_micros)->toBe(0)
+        ->and($baseline->new_subscriptions)->toBe(0)
+        ->and($baseline->churned_mrr_micros)->toBe(0)
+        ->and(storedMrr($payer))->toBe(30_000_000);
+});
+
+it('writes a baseline of 0 when nobody pays, so a first payer is new', function (): void {
+    expect(captureRevenue()->mrr_micros)->toBe(0);
+    nextRevenueDay();
+    revenuePayer('price_pro_m', 2);
+
+    $snapshot = captureRevenue();
+
+    expect($snapshot->new_mrr_micros)->toBe(20_000_000)
+        ->and($snapshot->new_subscriptions)->toBe(1);
+});
+
+it('returns null and rolls back when another run wrote the row first', function (): void {
+    $payer = revenuePayer('price_pro_m', 1);
+    Event::listen('eloquent.creating: '.RevenueSnapshot::class, function (): void {
+        DB::table('revenue_snapshots')->insert([
+            'id' => (string) Str::uuid(),
+            'captured_on' => today()->toDateString(),
+            'currency' => 'USD',
+            'mrr_micros' => 0,
+            'paying_subscriptions' => 0,
+        ]);
+    });
+
+    expect(captureRevenue())->toBeNull()
+        ->and(RevenueSnapshot::query()->count())->toBe(0)
+        ->and(storedMrr($payer))->toBe(0);
+});
+
+it('files each movement under the right column', function (Closure $setup, array $steps, array $expected, int $days): void {
+    $subscription = $setup();
+    captureRevenue();
+
+    foreach ($steps as $index => $step) {
+        $this->travel($index === 0 ? $days : 1)->days();
+        $step($subscription);
+
+        if ($index < count($steps) - 1) {
+            captureRevenue();
+        }
+    }
+
+    $final = captureRevenue();
+
+    expect([
+        'new' => $final->new_mrr_micros,
+        'expansion' => $final->expansion_mrr_micros,
+        'contraction' => $final->contraction_mrr_micros,
+        'churned' => $final->churned_mrr_micros,
+        'new_count' => $final->new_subscriptions,
+        'churned_count' => $final->churned_subscriptions,
+    ])->toBe($expected);
+})->with([
+    'monthly to yearly' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 1),
+        [fn (Subscription $s) => $s->update(['stripe_price' => 'price_pro_y'])],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 1_666_667, 'churned' => 0, 'new_count' => 0, 'churned_count' => 0],
+        1,
+    ],
+    'a converted trial is new at its paid amount' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 3, ['stripe_status' => 'trialing']),
+        [fn (Subscription $s) => $s->update(['stripe_status' => 'active'])],
+        ['new' => 30_000_000, 'expansion' => 0, 'contraction' => 0, 'churned' => 0, 'new_count' => 1, 'churned_count' => 0],
+        1,
+    ],
+    'a lapsed trial is not churn' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 3, ['stripe_status' => 'trialing']),
+        [fn (Subscription $s) => $s->update(['stripe_status' => 'canceled', 'trial_ends_at' => null, 'ends_at' => now()])],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'churned' => 0, 'new_count' => 0, 'churned_count' => 0],
+        1,
+    ],
+    'a scheduled cancel counts until it ends, then is churn' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 1, ['ends_at' => now()->addHours(12)]),
+        [fn (Subscription $s) => $s->touch()],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'churned' => 10_000_000, 'new_count' => 0, 'churned_count' => 1],
+        1,
+    ],
+    'past due to unpaid' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 1, ['stripe_status' => 'past_due']),
+        [fn (Subscription $s) => $s->update(['stripe_status' => 'unpaid'])],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'churned' => 10_000_000, 'new_count' => 0, 'churned_count' => 1],
+        1,
+    ],
+    'paused' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 2),
+        [fn (Subscription $s) => $s->update(['stripe_status' => 'paused'])],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'churned' => 20_000_000, 'new_count' => 0, 'churned_count' => 1],
+        1,
+    ],
+    'unpriced, then canceled' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 2),
+        [
+            fn () => config()->set('billing.plans.pro.amounts', ['monthly' => null, 'yearly' => null]),
+            fn (Subscription $s) => $s->update(['stripe_status' => 'canceled', 'ends_at' => now()]),
+        ],
+        ['new' => 0, 'expansion' => 0, 'contraction' => 0, 'churned' => 20_000_000, 'new_count' => 0, 'churned_count' => 1],
+        1,
+    ],
+    'a skipped day rolls into the next snapshot' => [
+        fn (): Subscription => revenuePayer('price_pro_m', 1),
+        [function (Subscription $s): void {
+            $s->update(['quantity' => 3]);
+            revenuePayer('price_pro_m', 1);
+        }],
+        ['new' => 10_000_000, 'expansion' => 20_000_000, 'contraction' => 0, 'churned' => 0, 'new_count' => 1, 'churned_count' => 0],
+        2,
+    ],
+]);

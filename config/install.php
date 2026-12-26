@@ -716,6 +716,7 @@ return [
                     ["                    {billing.enabled && (\n", "                    )}\n"],
                 ],
                 'resources/js/pages/admin/health.tsx' => [
+                    [', usePage'],
                     [', revenue'],
                     ["    const { billing } = usePage().props;\n"],
                     ["                    {billing.enabled && (\n", "                    )}\n"],

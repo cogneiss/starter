@@ -30,7 +30,7 @@ final class SnapshotRevenueCommand extends Command
 
         $this->components->info($snapshot instanceof RevenueSnapshot
             ? sprintf('Captured MRR of %d micros over %d paying subscription(s).', $snapshot->mrr_micros, $snapshot->paying_subscriptions)
-            : "Today's snapshot already exists.");
+            : "No snapshot written: today's exists, or the first one waits until every paying subscription has a price.");
 
         return self::SUCCESS;
     }
