@@ -42,6 +42,18 @@ total and throttled request counts, the tier name, its limit and what remains,
 and three breakdowns (`daily`, `endpoints`, `tokens`) of `ApiUsageRowData`
 rows, each a name and a request count.
 
+## Risk rating
+
+`AssessApiTokenRisk` rates each token from its last 24 hours of the request
+log: `ok`, `watch` or `suspicious`. Three rules, thresholds in `api.risk`
+(`config/api.php`): 10% of requests answered 429, 25% answered 403 or 404, and
+total requests of at least half of what the tier's `per_token` limit allows in
+a day. Fewer than 100 requests is always ok; one rule met is watch, two or more
+is suspicious. Nothing is stored and nothing is blocked. The usage page lists
+the organization's tokens that are not ok under "Worth a look", and
+`php artisan api:report-risk` (daily at 07:00, switch `API_RISK_DIGEST`) mails
+the same list across organizations, at most 50 rows, to active platform admins.
+
 ## Retention
 
 `php artisan api:prune-logs` deletes rows older than the retention window in

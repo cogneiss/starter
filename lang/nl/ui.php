@@ -676,4 +676,24 @@ return [
             ],
         ],
     ],
+
+    'api_risk' => [
+        'title' => 'Het bekijken waard',
+        'description' => 'Tokens waarvan het verkeer van de afgelopen 24 uur opviel. Er wordt niets geblokkeerd; het is een aanleiding om ze te controleren.',
+        'rating' => [
+            'ok' => 'Goed',
+            'watch' => 'Let op',
+            'suspicious' => 'Verdacht',
+        ],
+        'reason' => [
+            'throttled' => 'Veel verzoeken zijn afgeremd',
+            'refused' => 'Veel verzoeken vroegen om records die geweigerd of onvindbaar waren',
+            'sustained' => 'Het verkeer zat de hele dag dicht bij de limiet van het abonnement',
+        ],
+        'digest' => [
+            'subject' => 'API-tokens die een blik waard zijn',
+            'intro' => 'Deze API-tokens hadden de afgelopen 24 uur opvallend verkeer. Er is niets geblokkeerd.',
+            'row' => ':organization, :token (:rating): :reasons',
+        ],
+    ],
 ];

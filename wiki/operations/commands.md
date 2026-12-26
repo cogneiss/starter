@@ -93,6 +93,7 @@ fails that run and opens an issue, for the reasons in [[domains/ai-evals]].
 | `php artisan brand:preview <hex> <hex>`    | Print the palette a pair of brand colours generates       |
 | `php artisan uploads:prune`                | Delete expired temporary uploads and their files          |
 | `php artisan api:prune-idempotency-keys`   | Delete API idempotency keys past their expiry             |
+| `php artisan api:report-risk`              | Mail platform admins the API tokens worth a look (daily 07:00) |
 | `php artisan agents:context`               | Write nested `AGENTS.md` files from the rules index       |
 
 `package.json` gained `recharts`, the runtime dependency of the dashboard

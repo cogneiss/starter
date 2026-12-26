@@ -554,7 +554,7 @@ resources), `api.resources.index` and `api.resources.show`, and writes on
 `api.resources.store`, `api.resources.update` and `api.resources.destroy`. Tokens are created
 and revoked on the `api-token.*` routes above (`CreateApiToken` and
 `RevokeApiToken`). `organization.api-usage` shows what the API served, built by
-`SummarizeApiUsage`, and `organization.ai-usage` shows AI runs and cost, built by
+`SummarizeApiUsage`, with a "Worth a look" list of tokens rated by `AssessApiTokenRisk` (`api.risk` in `config/api.php`, digest switch `API_RISK_DIGEST`), and `organization.ai-usage` shows AI runs and cost, built by
 `SummarizeAiUsage`; `audit-log.index` is the audit log. Webhook endpoints are
 managed on `webhook.edit`, `webhook.store`, `webhook.update` and
 `webhook.destroy` (`CreateWebhookEndpoint`), and a failed delivery is re-sent
@@ -1297,6 +1297,7 @@ Local loops:
 | `php artisan uploads:prune`                    | Delete expired temp uploads, bytes and rows, across every organization.       |
 | `php artisan tokens:prune`                     | Delete API tokens revoked or expired past the retention window, everywhere.   |
 | `php artisan api:prune-logs`                   | Delete API usage log rows older than the retention window, everywhere.        |
+| `php artisan api:report-risk`                  | Mail active platform admins the API tokens worth a look; scheduled daily at 07:00. |
 | `php artisan api:prune-idempotency-keys`       | Delete API idempotency keys past their expiry, everywhere.                    |
 | `php artisan audit:prune`                      | Delete audit log entries older than the retention window, everywhere.         |
 | `php artisan audit:verify`                     | Check the audit log hash chains; `--organization=<id or platform>` narrows it. |
@@ -1355,6 +1356,7 @@ Tenancy, access and the admin area:
 | -------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Cross-organization invitations                     | Marketplace-shaped rather than universal. Email-domain join and access requests shipped; an invitation from outside the organization did not. |
 | Device fingerprinting                              | Privacy-hostile, and in practice it serves marketing attribution rather than authentication.                                            |
+| Per-person activity tracking                       | It needs a log of every page a person opens.                                                                                            |
 | Filament                                           | The admin area already covers platform operations on the same Inertia stack. A second UI framework would double the component layer to maintain. |
 
 The CI work left these out:

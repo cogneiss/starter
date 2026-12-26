@@ -75,6 +75,12 @@
             "name": "full gate green",
             "status": "passing",
             "command": "composer test"
+        },
+        {
+            "id": 17,
+            "name": "API tokens get a risk rating and admins a daily digest",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/ApiTokenRiskTest.php tests/Feature/ApiUsagePageTest.php tests/Feature/ApiUsageTest.php tests/Unit/Conventions tests/Unit/LocaleKeyParityTest.php tests/Feature/Docs/CommandsAreDocumentedTest.php --compact --no-coverage"
         }
     ]
 }

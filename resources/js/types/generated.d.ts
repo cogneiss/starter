@@ -16,6 +16,7 @@ subject_id: string | null,
 causer: string | null,
 created_at: string,
 };
+export type ActivityRisk = 'ok' | 'watch' | 'suspicious';
 export type AdminRow = {
 id: string,
 cells: Record<string, string>,
@@ -114,6 +115,12 @@ abilities: string[],
 lastUsedAt: string | null,
 expiresAt: string | null,
 createdAt: string,
+};
+export type ApiTokenRisk = {
+tokenName: string,
+organizationName: string,
+rating: ActivityRisk,
+reasons: string[],
 };
 export type ApiUsage = {
 since: string,

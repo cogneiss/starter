@@ -54,4 +54,19 @@ return [
             ],
         ],
     ],
+
+    /**
+     * When a token is worth a look, judged from its last 24 hours of request
+     * log. Fewer than `min_requests` is always ok; one rule met is watch, two or
+     * more is suspicious. `throttled` and `refused` are shares of the requests
+     * answered 429 and 403 or 404; `sustained` is the share of what the tier's
+     * `per_token` limit allows in 24 hours. `digest` switches the daily mail.
+     */
+    'risk' => [
+        'min_requests' => 100,
+        'throttled' => 0.10,
+        'refused' => 0.25,
+        'sustained' => 0.50,
+        'digest' => (bool) env('API_RISK_DIGEST', true),
+    ],
 ];

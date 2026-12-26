@@ -91,6 +91,7 @@ Decided against, with the reason.
 | ------------------------------------------- | -------------------------------------------------------------------------------------------- |
 | Cross-organization invitations              | Marketplace-shaped rather than universal; email-domain join and access requests shipped ([[domains/organization-domain-join]]) |
 | Device fingerprinting                       | Privacy-hostile, and in practice serves marketing attribution rather than authentication     |
+| Per-person activity tracking                | It needs a log of every page a person opens. Token risk ratings read the API request log, which holds no person ([[operations/ops-usage-and-limits]]) |
 | Filament                                    | The admin area already serves platform operations on the same Inertia stack ([[operations/ops-admin-area]]); a second UI framework would double the component layer to maintain |
 | SCIM                                        | Provisioning stays out. Brokered sign-in is a recipe below |
 
