@@ -14,7 +14,11 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-12-21
+    - app/Support/Analytics/CookieConsent.php
+    - resources/js/lib/analytics.ts
+    - resources/js/components/cookie-consent.tsx
+    - tests/Feature/CookieConsentTest.php
+updated: 2026-12-26
 ---
 
 # The analytics seam
@@ -57,6 +61,21 @@ Global Privacy Control is not read by either file. `HonorDoNotTrack`
 only shares the same `DNT: 1` signal with the front end as the Inertia prop
 `doNotTrack`; its docblock says the application ships the signal, not front-end
 analytics.
+
+## Consent
+
+With `POSTHOG_KEY` set and no `DNT: 1`, the shared prop `cookieConsent.required`
+is true and a banner asks for an answer, stored in the first-party
+`cookie_consent` cookie (`granted` or `denied`, 180 days, left unencrypted so the
+browser can write it). `DispatchesAnalytics::suppressed()` then sends nothing for
+a request that has a session unless the cookie is `granted`; a missing or unknown
+value counts as denied (`app/Support/Analytics/CookieConsent.php`). A call with no
+session (an API token, the console, a queue worker) is still sent: those events
+carry a model name and ids only. The browser gate in `resources/js/lib/analytics.ts`
+is closed until `setAnalyticsConsent(true)` and resets the provider on withdrawal.
+The Stripe webhook runs in the `web` group, so its events are suppressed; that is
+recorded as a known limit in `DispatchesAnalytics`. The Do Not Track section above
+is unchanged: DNT still wins over a granted cookie.
 
 Deleting an account ([[operations/ops-gdpr]]) leaves nothing to scrub here
 precisely because identifiers were anonymised on the way out.

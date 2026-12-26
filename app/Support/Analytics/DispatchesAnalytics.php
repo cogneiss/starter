@@ -4,10 +4,20 @@ declare(strict_types=1);
 
 namespace App\Support\Analytics;
 
+use App\Enums\CookieConsentChoice;
+
 /**
- * The one place Do Not Track is consulted server-side. Every reporter
- * dispatches through these methods, so DNT: 1 means nothing is sent no
- * matter which driver is bound.
+ * The one place Do Not Track and cookie consent are consulted server-side.
+ * Every reporter dispatches through these methods, so DNT: 1 means nothing is
+ * sent no matter which driver is bound, and a browser request sends nothing
+ * until the visitor has granted consent.
+ *
+ * A call with no session (an API token, the console, a queue worker) is sent:
+ * those events carry a model name and ids only and touch no browser.
+ *
+ * Known limit: the Stripe webhook runs in the `web` group and so has a session,
+ * which means its events are suppressed. Upgrade path: give that route its own
+ * group without a session.
  */
 trait DispatchesAnalytics
 {
@@ -64,6 +74,16 @@ trait DispatchesAnalytics
 
     private function suppressed(): bool
     {
-        return request()->header('DNT') === '1';
+        $request = request();
+
+        if ($request->header('DNT') === '1') {
+            return true;
+        }
+
+        if (! $request->hasSession()) {
+            return false;
+        }
+
+        return CookieConsent::choice($request) !== CookieConsentChoice::Granted;
     }
 }

@@ -262,6 +262,16 @@ return [
         'social_notice_before' => 'By continuing you agree to the',
     ],
 
+    'cookies' => [
+        'region' => 'Cookie consent',
+        'title' => 'Cookies and analytics',
+        'body' => 'We use cookies to measure how the service is used. Nothing is sent until you say yes, and you can change your answer at any time.',
+        'accept' => 'Accept',
+        'decline' => 'Decline',
+        'settings' => 'Cookie settings',
+        'privacy_link' => 'Read the privacy notice',
+    ],
+
     'member_remove' => [
         'button' => 'Remove',
         'title' => 'Remove this member?',

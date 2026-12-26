@@ -342,6 +342,10 @@ pages are in the sitemap and the footer.
 - Tailwind v4, responsive down to mobile, collapsible sidebar with persisted
   state.
 - Password fields have a show/hide toggle with a proper `aria-label`.
+- A cookie banner that appears only when analytics is configured and Do Not Track
+  is off. Accept and decline look the same, the answer lives in the first-party
+  `cookie_consent` cookie, and a "Cookie settings" link in the footer and the
+  user menu reopens it (`resources/js/components/cookie-consent.tsx`).
 - Semantic value components in `resources/js/components/value` for the values
   every app renders the same way and formats differently on every page: `Money`,
   `Percent`, `DateValue`, `RelativeTime`, `BooleanPill`, `StatusBadge`,
@@ -487,7 +491,9 @@ credential resolves, never to a header or a route parameter.
    (`app/Http/Controllers/HealthController.php`).
 7. **Error reporting and analytics seams** — Sentry and PostHog wired but
    silent until their keys exist (`config/services.php`,
-   `app/Support/Analytics/`).
+   `app/Support/Analytics/`). With a PostHog key set, a request that has a
+   session sends nothing until the visitor accepts the cookie banner
+   (`app/Support/Analytics/CookieConsent.php`).
 8. **Signed outgoing webhooks** — per-endpoint secrets, Standard Webhooks
    headers (`webhook-id`, `webhook-timestamp`, `webhook-signature`, secrets
    shaped `whsec_<base64>`), a retry ladder, deactivation after repeated

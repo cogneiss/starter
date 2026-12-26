@@ -186,6 +186,11 @@ last_active_diff: string,
 current: boolean,
 };
 export type BulkMembershipAction = 'suspend' | 'reactivate' | 'remove';
+export type CookieConsent = {
+required: boolean,
+choice: CookieConsentChoice | null,
+};
+export type CookieConsentChoice = 'granted' | 'denied';
 export type DomainJoinMode = 'auto' | 'request';
 export type DomainPurpose = 'email' | 'host';
 export type FilterType = 'select' | 'multi-select' | 'boolean' | 'range' | 'date-range';

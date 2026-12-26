@@ -17,3 +17,15 @@ We use it to run your account, to keep the service secure and to contact you abo
 ## Your rights
 
 You can export your personal data and delete your account from your account settings.
+
+## Cookies
+
+The service sets these cookies.
+
+- `session`: keeps you signed in. Needed for the service to work.
+- `XSRF-TOKEN`: protects forms against forged requests. Needed for the service to work.
+- `appearance`: remembers light or dark mode.
+- `sidebar_state`: remembers whether the sidebar is open.
+- `cookie_consent`: remembers your answer to the analytics question, for 180 days.
+
+Analytics measures how the service is used. It only runs when you accept, and you can change your answer with "Cookie settings" at any time.

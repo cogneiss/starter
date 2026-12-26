@@ -1,5 +1,9 @@
 import { Link, usePage } from '@inertiajs/react';
 import type { ReactNode } from 'react';
+import {
+    CookieConsent,
+    CookieSettingsButton,
+} from '@/components/cookie-consent';
 import { useTranslate } from '@/lib/i18n';
 import { cn } from '@/lib/utils';
 import { changelog, dashboard, home, login } from '@/routes';
@@ -138,9 +142,11 @@ export function PublicShell({
                     >
                         {t('legal.privacy')}
                     </Link>
+                    <CookieSettingsButton className="hover:underline" />
                     <span className="ml-auto">{t('site.footer_license')}</span>
                 </div>
             </footer>
+            <CookieConsent />
         </div>
     );
 }
