@@ -713,6 +713,10 @@ configured price explains.
 `app/Billing/UsageMeter.php` is the seam for another meter. The customer
 portal cannot change the plan of a subscription with a usage line.
 
+**Revenue PDF** — `/admin/revenue/pdf` (`admin.revenue-pdf`) downloads the revenue figures and the
+monthly movement as a PDF, rendered by the dompdf driver of `spatie/laravel-pdf`
+(`config/laravel-pdf.php`); it is a 404 while billing is off.
+
 **Revenue metrics** — `/admin/revenue` (`admin.revenue`,
 `app/Http/Controllers/Admin/AdminRevenueController.php`) shows a platform admin
 the MRR now, the paying, trialing and unpriced subscriptions, 30-day customer

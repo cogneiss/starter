@@ -5,7 +5,7 @@
         {
             "id": "guard-and-cooldown",
             "name": "supply-chain guard, OSV workflow and 7-day bun cooldown",
-            "status": "failing",
+            "status": "passing",
             "command": "bin/supply-chain-guard && vendor/bin/pest tests/Feature/Docs/SupplyChainGuardTest.php tests/Feature/Docs/DependencyCooldownTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
         }
     ]
