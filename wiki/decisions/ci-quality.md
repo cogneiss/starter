@@ -13,7 +13,7 @@ code_refs:
     - .github/workflows/auditor.yml
     - .github/pull_request_template.md
     - bin/prove-contract-hook.sh
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Decision log, CI and quality gates
@@ -54,7 +54,9 @@ checking were considered and left out, reasons in [[decisions/not-included]].
 Splitting `composer verify` was left out earlier and has since been done, in a
 narrower form. The commit gate and the push gate now have different jobs.
 
-- **Commit: fast, scoped.** `.githooks/pre-commit` fixes staged files, runs
+- **Commit: fast, scoped.** `.githooks/pre-commit` first runs
+  `bin/supply-chain-guard --staged` on every commit, including one with no PHP or
+  TypeScript, then fixes staged files, runs
   phpstan and `tsc` over the whole project when PHP or TypeScript is staged, and
   runs Pest only on the staged test files and the mirrored test of each staged
   source file. Measured: clean commit 8s, docs-only commit 1s.

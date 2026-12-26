@@ -16,7 +16,7 @@ code_refs:
     - .githooks/pre-push
     - .githooks/post-commit
     - bin/prune-check
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # CI topology
@@ -33,7 +33,7 @@ Every action is pinned to a commit SHA, with the tag in a trailing comment.
 | ---------- | ------------------------------------------------------------------------------------ |
 | `setup`    | installs Composer and Bun dependencies, builds the frontend, uploads the build       |
 | `verify`   | `composer verify`, the full local gate ([[operations/commands]])                     |
-| `secrets`  | gitleaks over the directory and over git history                                     |
+| `secrets`  | gitleaks over the directory and over git history, then `bin/supply-chain-guard`      |
 | `semgrep`  | `semgrep scan` with the `p/php` and `p/security-audit` rule packs, failing on a hit  |
 | `autofix`  | Pint, Rector and `vp fmt`, committed back; skipped on pull requests from forks       |
 | `a11y`     | `composer test:a11y` against the `setup` build, uploading screenshots on failure     |
@@ -80,7 +80,7 @@ red, `.githooks/pre-push` and `.githooks/post-commit` print one line:
 (`bin/prune-check`). With several refs in one push, only the last one is looked
 at ([[operations/testing]]).
 
-## The other nine
+## The other ten
 
 | Workflow             | Trigger                                         | Does                                               |
 | -------------------- | ----------------------------------------------- | -------------------------------------------------- |
@@ -91,6 +91,7 @@ at ([[operations/testing]]).
 | `codeql.yml`         | push to `main`, pull request, cron `17 4 * * 1` | CodeQL analysis                                    |
 | `tia-baseline.yml`   | push to `main`                                  | `composer test:tia-seed`, recording the impact map |
 | `release-please.yml` | push to `main`                                  | keeps the release pull request open                |
+| `supply-chain.yml`   | cron `23 5 * * *`, manual                       | `osv-scanner` over `composer.lock` and `bun.lock`, opening one issue on findings; reporting only |
 | `claude.yml`         | issue and review comments, new issues           | runs `anthropics/claude-code-action`               |
 | `auditor.yml`        | pull request, only when `AUDITOR_ENABLED` is `true` | grades the diff against the criteria in the PR body ([[decisions/ci-quality]]) |
 

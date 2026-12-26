@@ -226,7 +226,8 @@ when the grant does: see [[operations/ops-support-access]].
   `two-factor.*` and `passkey.*` routes, `browser-session.show`,
   `import.download`, `gdpr-export.download` and `organization-export.download`,
   plus any request that accepts
-  `text/csv` (`ResourceQuery::wantsCsv()` in `app/Support/ResourceQuery.php`),
+  `text/csv` or the xlsx type (`ExportFormat::acceptedBy()` in
+  `app/Enums/ExportFormat.php`),
   so a list export is refused too. The nine `not-impersonating`
   route guards remain and also guard GET pages.
 - Both ends clear `auth.password_confirmed_at`, so neither identity inherits the

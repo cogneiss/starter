@@ -14,7 +14,7 @@ code_refs:
     - tests/Feature/MediaLibraryTest.php
     - tests/Feature/MemberAvatarTest.php
     - tests/Feature/Console/PurgeOrganizationMediaTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Media library
@@ -55,7 +55,8 @@ subclass the package job with `OrganizationAware`, then turn queueing on.
 ## First consumer: member avatars
 
 `OrganizationMembership` implements `HasMedia` with a single-file `avatar`
-collection (`app/Models/OrganizationMembership.php`). Because the membership is
+collection (`app/Models/OrganizationMembership.php`; the model also gained a
+`two_factor_grace_ends_at` cast, unrelated to media, see [[domains/two-factor-by-role]]). Because the membership is
 per organization, the picture is too. `MemberAvatarController` stores and
 removes it for the signed-in member's own membership; the members list loads the
 `media` relation once per page (`OrganizationMemberResource::scopedQuery`).

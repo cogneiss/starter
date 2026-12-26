@@ -61,9 +61,10 @@ boots the app with the keys empty and fails a change that makes one required.
 | `laravel/cashier` | Stripe subscriptions with the organization as the billable. Its routes are off (`Cashier::ignoreRoutes()`); the app owns the webhook route. Blank keys leave billing inert. | `config/cashier.php` | [[operations/packages]] |
 | `laravel/fortify` | Login, two-factor and passkeys. The kit owns registration, password reset and profile routes. | `config/fortify.php` | [[features/authentication]] |
 | `laravel/mcp` | The MCP server in `app/Mcp` builds on it. Required directly, since otherwise only the dev-only `laravel/boost` would pull it in. | package defaults | [[domains/ai-layer-overview]] |
-| `spatie/laravel-pdf` | Renders the admin revenue PDF through its dompdf driver. | `config/laravel-pdf.php` | [[operations/packages]] |
-| `dompdf/dompdf` | Pure-PHP PDF engine behind `spatie/laravel-pdf`. | `config/laravel-pdf.php` | [[operations/packages]] |
-| `openspout/openspout` | Reads and writes XLSX files for imports and exports. | package defaults | [[operations/packages]] |
+| `spatie/laravel-pdf` | Renders the admin revenue PDF through its dompdf driver. | `config/laravel-pdf.php` | [[operations/ops-billing]] |
+| `dompdf/dompdf` | Pure-PHP PDF engine behind `spatie/laravel-pdf`. | `config/laravel-pdf.php` | [[operations/ops-billing]] |
+| `openspout/openspout` | Reads and writes XLSX files for imports and exports. | `config/uploads.php` | [[domains/ux-import-and-uploads]] |
+| `propaganistas/laravel-phone` | Parses, validates and formats phone numbers for the profile phone field. | `config/phone.php` | [[domains/phone-verification]] |
 | `laravel/pennant` | Feature flags, resolved from the `feature_overrides` table. | `config/pennant.php` | [[domains/feature-flags]] |
 | `laravel/reverb` | WebSocket server for organization channels. | package defaults | [[domains/ux-realtime-notifications]] |
 | `laravel/sanctum` | API tokens scoped to one organization. | package defaults | [[operations/ops-api-tokens]] |
