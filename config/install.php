@@ -180,6 +180,7 @@ return [
                 'tests/Feature/Resources/CsvExportColumnsTest.php',
                 'tests/Feature/Resources/CsvExportFiltersTest.php',
                 'tests/Feature/Resources/CsvExportScopeTest.php',
+                'tests/Feature/Resources/ExportUnsortedTest.php',
                 'tests/Feature/Resources/FacetCountTest.php',
                 'tests/Feature/Resources/FacetScopeTest.php',
                 'tests/Feature/Resources/FacetTest.php',
