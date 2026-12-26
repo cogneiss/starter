@@ -15,6 +15,10 @@ return [
         'nl' => 'Nederlands',
     ],
 
+    'social_auth' => [
+        'failed' => 'Inloggen met :provider is niet gelukt. Probeer het opnieuw of log op een andere manier in.',
+    ],
+
     'impersonation' => [
         'banner' => 'Je bekijkt dit account als :name.',
         'banner_unknown' => 'Je bekijkt dit account.',
@@ -210,7 +214,7 @@ return [
         'value_tenancy_title' => 'Organisaties vanaf dag één',
         'value_tenancy_body' => 'Elk record hoort bij een organisatie, en een query zonder gekoppelde organisatie geeft een fout in plaats van data te lekken. Uitnodigingen, rollen, opschorting en een organisatiewisselaar zitten erbij.',
         'value_auth_title' => 'Inloggen zoals mensen het willen',
-        'value_auth_body' => 'Passkeys, magische links, Google en GitHub, tweestapsverificatie met herstelcodes, browsersessies en inloggeschiedenis. Elke route respecteert tweestapsverificatie.',
+        'value_auth_body' => 'Passkeys, magische links, Google, GitHub en Microsoft, tweestapsverificatie met herstelcodes, browsersessies en inloggeschiedenis. Elke route respecteert tweestapsverificatie.',
         'value_types_title' => 'Getypeerd van begin tot eind',
         'value_types_body' => 'PHPStan op maximaal niveau, 100% typedekking en getypeerde Inertia-payloads, zodat een hernoemd veld de build breekt in plaats van undefined te tonen.',
         'value_agents_title' => 'Gebouwd voor samenwerking met AI-agents',

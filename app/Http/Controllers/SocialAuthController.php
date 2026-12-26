@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Laravel\Socialite\Facades\Socialite;
+use Laravel\Socialite\Two\InvalidStateException;
 use Symfony\Component\HttpFoundation\RedirectResponse as SocialRedirectResponse;
 
 /**
@@ -24,6 +25,8 @@ use Symfony\Component\HttpFoundation\RedirectResponse as SocialRedirectResponse;
  */
 final readonly class SocialAuthController
 {
+    private const array LABELS = ['google' => 'Google', 'github' => 'GitHub', 'microsoft' => 'Microsoft'];
+
     public function __construct(
         private EnabledSocialProviders $providers,
         private LinkSocialAccount $accounts,
@@ -40,7 +43,17 @@ final readonly class SocialAuthController
     {
         $this->ensureProviderIsAvailable($provider);
 
-        $user = $this->accounts->handle($provider, Socialite::driver($provider)->user());
+        if ($request->query('error') !== null) {
+            return $this->failed($provider);
+        }
+
+        try {
+            $identity = Socialite::driver($provider)->user();
+        } catch (InvalidStateException) {
+            return $this->failed($provider);
+        }
+
+        $user = $this->accounts->handle($provider, $identity);
 
         if ($user->hasEnabledTwoFactorAuthentication()) {
             $request->session()->put([
@@ -56,6 +69,19 @@ final readonly class SocialAuthController
         $request->session()->regenerate();
 
         return redirect()->intended(route('dashboard', absolute: false));
+    }
+
+    /**
+     * A provider that sends the person back with `error=` (they cancelled, or
+     * their tenant blocks consent), a callback whose state is not the one this
+     * browser started, or an ID token the driver refuses all end at the login
+     * page with a message. None is a server fault, so none is reported.
+     */
+    private function failed(string $provider): RedirectResponse
+    {
+        return to_route('login')->with('status', __('ui.social_auth.failed', [
+            'provider' => self::LABELS[$provider] ?? $provider,
+        ]));
     }
 
     private function ensureProviderIsAvailable(string $provider): void

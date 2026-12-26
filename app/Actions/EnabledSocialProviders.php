@@ -14,7 +14,7 @@ final readonly class EnabledSocialProviders
      *
      * @var list<string>
      */
-    public const array PROVIDERS = ['google', 'github'];
+    public const array PROVIDERS = ['google', 'github', 'microsoft'];
 
     /**
      * The providers a visitor may actually use right now. A provider without

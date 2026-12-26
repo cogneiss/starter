@@ -50,6 +50,15 @@ return [
         'redirect' => '/auth/github/callback',
     ],
 
+    'microsoft' => [
+        'client_id' => env('MICROSOFT_CLIENT_ID', ''),
+        'client_secret' => env('MICROSOFT_CLIENT_SECRET', ''),
+        'redirect' => mb_rtrim((string) env('APP_URL', 'http://localhost'), '/').'/auth/microsoft/callback',
+        'tenant' => filled(env('MICROSOFT_TENANT')) ? env('MICROSOFT_TENANT') : 'organizations',
+        'validate_id_token' => true,
+        'guzzle' => ['connect_timeout' => 5, 'timeout' => 10],
+    ],
+
     'posthog' => [
         'key' => filled(env('POSTHOG_KEY')) ? env('POSTHOG_KEY') : null,
         'host' => filled(env('POSTHOG_HOST')) ? env('POSTHOG_HOST') : 'https://app.posthog.com',

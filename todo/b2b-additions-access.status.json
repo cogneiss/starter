@@ -24,7 +24,7 @@
         {
             "id": "F4",
             "name": "Microsoft sign-in that trusts only a domain-verified email claim",
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Support/MicrosoftProviderTest.php tests/Unit/Actions/LinkSocialAccountTest.php tests/Unit/Actions/EnabledSocialProvidersTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Feature/Console/DoctorTest.php tests/Feature/ZeroKeyBootTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/Docs/NotIncludedParityTest.php --compact --no-coverage && composer test:deps && php artisan wiki:lint"
         }
     ]

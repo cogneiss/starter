@@ -11,7 +11,7 @@ touch. Setup instructions live in [README.md](README.md).
 | --------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | Registration          | Name, email, password. Sends a verification email and logs the user in.                                                                                                                                    |
 | Password login        | Email and password, with "remember me" and rate limiting.                                                                                                                                                  |
-| Social login          | Google and GitHub through Socialite. Off by default; an OAuth email that matches an existing verified account links to it instead of creating a second one, and an unverified match is refused. |
+| Social login          | Google, GitHub and Microsoft (Entra ID) through Socialite. Off by default; an OAuth email that matches an existing verified account links to it instead of creating a second one, and an unverified match is refused. A Microsoft identity is keyed on tenant and object id, and its email counts only when the ID token's `xms_edov` claim is true. |
 | Magic link            | Request a one-time login link by email. Tokens last 15 minutes, work once, and never reveal whether an address is registered.                                                                              |
 | Passkeys              | Register and sign in with WebAuthn (Touch ID, Face ID, Windows Hello, hardware keys) via Fortify. Passwordless, and throttled to 10 attempts a minute.                                                     |
 | Two-factor auth       | TOTP with a QR code, confirmation step, and single-use recovery codes. Enabling it requires a password confirmation.                                                                                       |
@@ -1323,7 +1323,7 @@ Not in the kit, but the wiki has a written path to add each one.
 | Recipe | Wiki section | What ships today, and what the recipe adds |
 | ------ | ------------ | ------------------------------------------ |
 | On-demand TLS for custom domains | wiki/operations/custom-domains.md#certificates | The host resolver and the ask endpoint ship (`GET /.well-known/starter-domain-check` in `routes/web.php`). Issuing certificates is the deploy target's job; the recipe adds a Caddy setup and notes for Forge and Laravel Cloud. |
-| Brokered SSO driver | wiki/domains/auth-drivers.md#brokered-sso-driver | Password, passkey, magic link and Google or GitHub sign-in ship. No SAML or OIDC flow and no driver interface ship; the recipe adds a sign-in flow through a broker such as WorkOS. |
+| Brokered SSO driver | wiki/domains/auth-drivers.md#brokered-sso-driver | Password, passkey, magic link and Google, GitHub or Microsoft sign-in ship. No SAML or OIDC flow and no driver interface ship; the recipe adds a sign-in flow through a broker such as WorkOS. |
 | Tax beyond Stripe Tax | wiki/operations/ops-billing.md#tax-beyond-stripe-tax | Stripe Tax at Checkout ships behind a switch. The recipe covers tax-exempt customers, reverse-charge wording, manual tax rates and showing tax IDs in the app. |
 | Backups | wiki/operations/hosting.md#backups | The kit ships no backup job. The recipe lists what to back up and how to drill a restore. |
 

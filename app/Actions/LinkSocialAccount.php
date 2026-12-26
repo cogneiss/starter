@@ -11,6 +11,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Laravel\Socialite\AbstractUser;
 use Laravel\Socialite\Contracts\User as SocialiteUser;
+use SocialiteProviders\Microsoft\Provider;
 
 final readonly class LinkSocialAccount
 {
@@ -46,6 +47,8 @@ final readonly class LinkSocialAccount
 
         throw_if($user instanceof User && ! $user->hasVerifiedEmail(), AuthorizationException::class);
 
+        throw_if($user instanceof User && $this->isConsumerMicrosoftAccount($provider, $identity), AuthorizationException::class);
+
         return DB::transaction(function () use ($provider, $providerUserId, $identity, $email, $user): User {
             $user ??= $this->users->handle([
                 'name' => $identity->getName() ?? $email,
@@ -65,10 +68,30 @@ final readonly class LinkSocialAccount
     }
 
     /**
+     * A personal Microsoft account (the consumer tenant) is never linked to an
+     * existing account by email. Its xms_edov does not mean a domain owner
+     * vouches for the address: personal accounts and one-time-passcode emails
+     * carry any address their holder chose. A returning identity still signs in
+     * on its tid:oid key, and a new account may still be created.
+     */
+    private function isConsumerMicrosoftAccount(string $provider, SocialiteUser $identity): bool
+    {
+        $raw = $identity instanceof AbstractUser ? $identity->getRaw() : [];
+
+        $tid = $raw['tid'] ?? null;
+
+        return $provider === 'microsoft'
+            && is_string($tid)
+            && strcasecmp($tid, Provider::MS_ENTRA_CONSUMER_TENANT_ID) === 0;
+    }
+
+    /**
      * Whether the provider itself verified the address, since linking and
      * creating both treat it as verified. GitHub's driver returns only a
      * verified primary address under its default user:email scope, Google says
-     * so in email_verified, and any other provider is refused.
+     * so in email_verified, Microsoft says so in the ID token's xms_edov claim
+     * (MicrosoftProvider puts it in the raw payload; an absent claim is
+     * refused), and any other provider is refused.
      */
     private function vouchesFor(string $provider, SocialiteUser $identity): bool
     {
@@ -77,6 +100,7 @@ final readonly class LinkSocialAccount
         return match ($provider) {
             'github' => true,
             'google' => ($raw['email_verified'] ?? false) === true,
+            'microsoft' => in_array($raw['xms_edov'] ?? null, [true, 1, '1', 'true'], true),
             default => false,
         };
     }
