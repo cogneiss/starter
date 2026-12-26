@@ -1,10 +1,10 @@
 --- a/app/Http/Requests/UpdateUserRequest.php
 +++ b/app/Http/Requests/UpdateUserRequest.php
-@@ -30,7 +30,6 @@ public function rules(): array
+@@ -31,7 +31,6 @@ public function rules(): array
              'email' => [
                  'required',
                  'string',
 -                'lowercase',
                  'email',
-                 Rule::when($this->input('email') !== $user->email, [new ValidEmail]),
+                 Rule::when($this->input('email') !== $user->email, [new ValidEmail, new NotDisposableEmail]),
                  'max:255',

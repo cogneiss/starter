@@ -1,10 +1,8 @@
-diff --git a/app/Http/Requests/UpdateUserRequest.php b/app/Http/Requests/UpdateUserRequest.php
-index 23dc5b6..fa46acb 100644
 --- a/app/Http/Requests/UpdateUserRequest.php
 +++ b/app/Http/Requests/UpdateUserRequest.php
-@@ -34,7 +34,7 @@ final class UpdateUserRequest extends FormRequest
+@@ -35,7 +35,7 @@ public function rules(): array
                  'email',
-                 Rule::when($this->input('email') !== $user->email, [new ValidEmail]),
+                 Rule::when($this->input('email') !== $user->email, [new ValidEmail, new NotDisposableEmail]),
                  'max:255',
 -                Rule::unique(User::class)->ignore($user->id),
 +                Rule::unique(User::class)->ignore($user->id)->withoutTrashed(),
