@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CreateUser;
 use App\Contracts\SmsSender;
 use App\Models\ImpersonationLog;
 use App\Models\Organization;
@@ -12,6 +13,7 @@ use App\Support\Sms\LogSmsSender;
 use Illuminate\Cache\ArrayStore;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Testing\TestResponse;
 
@@ -123,6 +125,25 @@ it('sends, verifies and cannot reuse the code', function (): void {
     $this->user->forceFill(['phone_verified_at' => null])->save();
 
     verifyCode($this, $code)->assertSessionHasErrors(['code' => __('ui.phone.wrong_code')]);
+});
+
+it('lets a person made by CreateUser save a number and ask for a code through the log driver', function (): void {
+    config()->set('phone.driver', 'log');
+    $this->app->instance(SmsSender::class, new LogSmsSender);
+    Log::spy();
+
+    $person = resolve(CreateUser::class)->handle(['name' => 'Ada', 'email' => 'ada@example.com'], 'correct-horse-9!', emailVerified: true)->refresh();
+    $person->markEmailAsVerified();
+
+    $this->actingAs($person)->fromRoute('user-profile.edit')
+        ->patch(route('user-profile.update'), ['name' => $person->name, 'email' => $person->email, 'phone' => '+31 6 1234 5678'])
+        ->assertSessionDoesntHaveErrors();
+
+    expect($person->refresh()->phone)->toBe('+31612345678');
+
+    sendCode($this, $person)->assertSessionDoesntHaveErrors();
+
+    Log::shouldHaveReceived('info')->once();
 });
 
 it('refuses a wrong code', function (): void {
