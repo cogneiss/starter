@@ -24,7 +24,7 @@ code_refs:
     - tests/Feature/Console/PruneAuditLogCommandTest.php
     - tests/Unit/Support/AuditChainHasherTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # The audit log
@@ -74,6 +74,10 @@ write entries forever), `ApiIdempotencyKey` (a replay cache swept on a schedule;
 the request log records the requests), and `Media` and `Subscription`, whose keys
 are bigint while `activity_log.subject_id` is a uuid morph, so neither can be an
 entry's subject. Widening that column to a string would let both join the list.
+
+`RevenueSnapshot` is in neither list: it has no organization and is written once
+a day by `billing:snapshot-revenue` (`routes/console.php`), so there is no act to
+audit.
 
 ## Retention
 
