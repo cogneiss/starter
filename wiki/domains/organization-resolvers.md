@@ -15,7 +15,7 @@ code_refs:
     - app/Providers/AppServiceProvider.php
     - app/Support/HostClassifier.php
     - config/organizations.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Organization resolvers

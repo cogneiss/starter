@@ -14,7 +14,7 @@ code_refs:
     - app/Contracts/AnalyticsReporter.php
     - app/Jobs/SendAnalyticsEvent.php
     - app/Listeners/RecordAnalyticsEvent.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # The analytics seam

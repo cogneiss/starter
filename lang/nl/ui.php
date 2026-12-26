@@ -15,6 +15,10 @@ return [
         'nl' => 'Nederlands',
     ],
 
+    'social_auth' => [
+        'failed' => 'Inloggen met :provider is niet gelukt. Probeer het opnieuw of log op een andere manier in.',
+    ],
+
     'impersonation' => [
         'banner' => 'Je bekijkt dit account als :name.',
         'banner_unknown' => 'Je bekijkt dit account.',

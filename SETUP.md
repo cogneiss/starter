@@ -231,13 +231,36 @@ sign-in is refused.
 1. In Entra, register an app. Choose single tenant or multitenant to match
    `MICROSOFT_TENANT` (`organizations` by default: any work or school account;
    a tenant id limits sign-in to one company; `common` adds personal accounts).
-   A tenant domain name is not supported.
+   Any other value, a tenant domain name included, refuses every sign-in.
+
+    Avoid `common`. For a personal Microsoft account, and for an address
+    that signed in with a one-time passcode, `xms_edov` does not mean a domain
+    owner vouches for the address. The code therefore never links a personal
+    account (tenant `9188040d-6c67-4c5b-b112-36a304b66dad`) to an existing
+    account by email: it can create a new account or sign in a returning
+    identity, nothing more. Use `organizations` or a tenant id unless you
+    need personal accounts.
+
 2. Add the redirect URI `${APP_URL}/auth/microsoft/callback`, for example
    `https://starter.test/auth/microsoft/callback`. It is built from `APP_URL`,
-   so it is the same on every organization subdomain.
+   so it does not change with the host the visitor came from.
+
+    Start sign-in on the `APP_URL` host. The session cookie belongs to the host
+    that set it unless `SESSION_DOMAIN` is set, so a flow started on an
+    organization subdomain or custom domain stores its state where the
+    `APP_URL` callback cannot read it. That callback is then refused and the
+    person lands on the login page with a message. Nothing is signed in. A
+    `SESSION_DOMAIN` that covers the subdomains is the other fix; custom
+    domains cannot share a cookie. Not run in a browser: the cookie behaviour
+    is asserted in `SocialAuthControllerTest`, the cross-host callback is
+    reasoned from it. Whether Google and GitHub share the limit was not checked.
+
 3. Create a client secret.
 4. In the app manifest, add the optional claims `email` and `xms_edov` to the
-   **ID token** (`optionalClaims.idToken`).
+   **ID token** (`optionalClaims.idToken`). Never set `acceptMappedClaims`:
+   Microsoft documents that on a multitenant app it lets other tenants create
+   claims-mapping policies, which could put `xms_edov` under a hostile
+   tenant's control.
 5. Put the values in `.env`:
 
     ```dotenv

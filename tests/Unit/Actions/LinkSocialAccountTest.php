@@ -171,3 +171,37 @@ it('keeps the same object id in another tenant apart', function (): void {
 
     expect($user->id)->not->toBe($existing->id);
 });
+
+it('never links a personal microsoft account to an existing user by email', function (): void {
+    $victim = User::factory()->create(['email' => 'ada@example.com']);
+    $personal = identity('9188040d-6c67-4c5b-b112-36a304b66dad:object-1', 'ada@example.com')
+        ->setRaw(['xms_edov' => true, 'tid' => '9188040D-6C67-4C5B-B112-36A304B66DAD']);
+
+    expect(fn () => resolve(LinkSocialAccount::class)->handle('microsoft', $personal))
+        ->toThrow(AuthorizationException::class);
+
+    expect(SocialAccount::query()->exists())->toBeFalse()
+        ->and(User::query()->sole()->is($victim))->toBeTrue();
+});
+
+it('still creates an account for a personal microsoft identity with a new address', function (): void {
+    $personal = identity('9188040d-6c67-4c5b-b112-36a304b66dad:object-1', 'new@example.com')
+        ->setRaw(['xms_edov' => true, 'tid' => '9188040d-6c67-4c5b-b112-36a304b66dad']);
+
+    $user = resolve(LinkSocialAccount::class)->handle('microsoft', $personal);
+
+    expect($user->email)->toBe('new@example.com');
+});
+
+it('signs a returning personal microsoft identity in on its tenant and object id', function (): void {
+    $existing = User::factory()->create();
+    SocialAccount::factory()->create([
+        'user_id' => $existing->id,
+        'provider' => 'microsoft',
+        'provider_user_id' => '9188040d-6c67-4c5b-b112-36a304b66dad:object-1',
+    ]);
+    $personal = identity('9188040d-6c67-4c5b-b112-36a304b66dad:object-1', $existing->email)
+        ->setRaw(['xms_edov' => true, 'tid' => '9188040d-6c67-4c5b-b112-36a304b66dad']);
+
+    expect(resolve(LinkSocialAccount::class)->handle('microsoft', $personal)->is($existing))->toBeTrue();
+});

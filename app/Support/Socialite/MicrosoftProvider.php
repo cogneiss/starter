@@ -46,7 +46,9 @@ final class MicrosoftProvider extends Provider
 
         $tenant = $this->getConfig('tenant', 'organizations');
 
-        throw_if(is_string($tenant) && Str::isUuid($tenant) && strcasecmp($tenant, $tid) !== 0, InvalidStateException::class, 'The ID token is from another tenant.');
+        throw_unless(is_string($tenant) && (Str::isUuid($tenant) || in_array($tenant, ['organizations', 'common'], true)), InvalidStateException::class, 'MICROSOFT_TENANT must be a tenant id, organizations or common.');
+
+        throw_if(Str::isUuid($tenant) && strcasecmp($tenant, $tid) !== 0, InvalidStateException::class, 'The ID token is from another tenant.');
 
         $name = $this->claim($claims, 'name');
 

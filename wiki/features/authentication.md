@@ -86,7 +86,13 @@ the kit's own screens on top of it.
   id, and reads the address from the token's `email` claim, not from the user
   principal name or Graph `mail`, which a tenant administrator chooses. The
   address counts only when `xms_edov` is `true`, `1`, `"1"` or `"true"`. A
-  configured `MICROSOFT_TENANT` id must equal the token's `tid`. The
+  configured `MICROSOFT_TENANT` id must equal the token's `tid`, and any value
+  that is not an id, `organizations` or `common` refuses every sign-in. A
+  personal account (the consumer tenant) is never linked to an existing account
+  by email in `app/Actions/LinkSocialAccount.php`, since `xms_edov` does not
+  mean a domain owner vouches there. A refusal by the driver, a state this
+  browser did not start, or an `error=` from the provider ends at the login page
+  with a message instead of an error page (`SocialAuthController`). The
   redirect URI is built from `APP_URL` in `config/services.php`, because the
   manager resolves a relative one against the request host. Not run against a
   real Entra tenant.

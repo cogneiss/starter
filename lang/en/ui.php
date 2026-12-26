@@ -17,6 +17,10 @@ return [
         'nl' => 'Nederlands',
     ],
 
+    'social_auth' => [
+        'failed' => 'Sign-in with :provider did not complete. Try again, or use another way to sign in.',
+    ],
+
     'impersonation' => [
         'banner' => 'You are impersonating this account as :name.',
         'banner_unknown' => 'You are impersonating this account.',
