@@ -117,6 +117,12 @@
       "name": "import and export pages that update themselves",
       "status": "passing",
       "command": "vendor/bin/pest tests/Feature/Import/ImportProgressTest.php tests/Browser/ImportProgressTest.php --compact --no-coverage"
+    },
+    {
+      "id": "ui-primitives-c",
+      "name": "file drop zone on the import screen",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Browser/ImportUploadTest.php --compact --no-coverage"
     }
   ]
 }

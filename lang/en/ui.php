@@ -577,6 +577,15 @@ return [
         'removed' => 'Picture removed.',
     ],
 
+    'file_drop' => [
+        'prompt' => 'Drop a file here or choose one',
+        'replace' => 'Drop or choose another file to replace it',
+        'clear' => 'Remove file',
+        'one_only' => 'Drop one file at a time.',
+        'wrong_type' => 'That file type is not accepted here.',
+        'uploading' => 'Uploading',
+    ],
+
     'media' => [
         'refused' => 'The file could not be accepted. Try another file.',
     ],
