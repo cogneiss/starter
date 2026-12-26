@@ -27,6 +27,9 @@ that organization on the read API — see [[operations/ops-read-api]] — and th
 organization is resolved from the token itself, never from a header, a route
 parameter or a request body.
 
+Hardening added later (address pinning, failed-auth throttle, quiet last-used writes,
+risk flags and a daily digest) is in [[operations/ops-api-token-hardening]].
+
 ## Creation and the one showing
 
 `App\Actions\CreateApiToken` creates the token through Sanctum with the

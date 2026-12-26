@@ -7,7 +7,7 @@ code_refs:
     - .github/workflows/nightly.yml
     - .github/workflows/mutation.yml
     - .ai/rules/ci.md
-updated: 2026-12-20
+updated: 2026-12-26
 ---
 
 # Why blocking gates stay fast and deterministic
@@ -26,12 +26,16 @@ That is the whole reason for the split in `.github/workflows/`:
 
 - Blocking, on every pull request: `.github/workflows/ci.yml`. It runs
   `composer verify` (the suite, dead code, unused Composer packages, knip, wiki
-  rot and the dependency audits), gitleaks, Semgrep and the axe-core
-  accessibility suite.
+  rot and the dependency audits), gitleaks, `bin/supply-chain-guard`, Semgrep
+  and the axe-core accessibility suite. The guard reads only the tracked files, so
+  it is about the diff and may block.
 - Reporting on every pull request without blocking: the `advisory` job in the
   same file, which posts the documentation worklist counts to the job summary.
 - Scheduled, reporting: `.github/workflows/nightly.yml` (the suite on SQLite,
-  minus vector search) and `.github/workflows/mutation.yml` (the mutation score).
+  minus vector search), `.github/workflows/mutation.yml` (the mutation score) and
+  `.github/workflows/supply-chain.yml` (an OSV scan of both lockfiles). The OSV
+  answer changes when the advisory database does, not when the diff does, so it
+  is scheduled and never a required check.
 
 Postgres is the blocking database, on a `pgvector/pgvector:pg17` service, because
 that is what the kit defaults to and where retrieval lives

@@ -19,6 +19,7 @@ use App\Contracts\FileScanner;
 use App\Contracts\NullSeatSync;
 use App\Contracts\SeatGuard;
 use App\Contracts\SeatSync;
+use App\Contracts\SmsSender;
 use App\Contracts\UnlimitedSeatGuard;
 use App\Domains\LooksUpTxtRecords;
 use App\Domains\NativeTxtLookup;
@@ -117,6 +118,13 @@ final class AppServiceProvider extends ServiceProvider
         $scanner = config()->array('uploads.scanners')[config()->string('uploads.scanner')] ?? NullScanner::class;
 
         $this->app->bind(FileScanner::class, is_string($scanner) ? $scanner : NullScanner::class);
+
+        $this->app->bind(function (Application $app): SmsSender {
+            $sender = $app->make(config()->string('phone.verification.drivers.'.config()->string('phone.verification.driver')));
+            assert($sender instanceof SmsSender);
+
+            return $sender;
+        });
 
         $this->app->singleton(ResourceRegistry::class);
 

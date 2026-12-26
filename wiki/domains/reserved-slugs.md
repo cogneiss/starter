@@ -12,7 +12,7 @@ code_refs:
     - tests/Unit/Rules/NotReservedSlugTest.php
     - tests/Feature/ReservedSlugTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Reserved organization slugs
@@ -38,7 +38,9 @@ both sides, so `Admin` is as reserved as `admin`.
 ## Where it applies
 
 - Rename: `UpdateOrganizationRequest` adds the `NotReservedSlug` rule, so a
-  reserved slug is a 422 with the `ui.reserved_slug.message` text.
+  reserved slug is a 422 with the `ui.reserved_slug.message` text. The same
+  request now also validates the two brand colours ([[domains/ux-branding]]); that
+  does not touch the slug rule.
 - Create: `CreateOrganization` generates the slug and keeps counting upward while
   the candidate is reserved or already taken (taken includes soft-deleted
   organizations, so an archived organization keeps its slug).

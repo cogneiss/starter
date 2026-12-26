@@ -1,0 +1,13 @@
+{
+    "plan": "Docs and discovery pass, part B: agent docs (rules, skills, guidelines, generated AGENTS.md files)",
+    "created": "2026-12-26",
+    "phases": [
+        {
+            "id": "docs-b",
+            "name": "Agent docs cover the new building blocks and regenerate cleanly",
+            "depends_on": [],
+            "status": "passing",
+            "command": "bin/feature-inventory --check && php artisan agents:context --check && vendor/bin/pest tests/Feature/Docs/GuidelinesAreCurrentTest.php tests/Feature/AgentDocPathsTest.php tests/Unit/Conventions/InstructionIntegrityTest.php --no-coverage"
+        }
+    ]
+}

@@ -108,6 +108,7 @@ final readonly class DeleteAccount
                     'two_factor_confirmed_at' => null,
                     'notification_preferences' => null,
                     'phone' => null,
+                    'phone_verified_at' => null,
                     'is_active' => false,
                 ])->save();
 

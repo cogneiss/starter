@@ -22,4 +22,9 @@ final class UnreadableSpreadsheet extends LogicException
     {
         return new self('The spreadsheet expands past the allowed size.');
     }
+
+    public static function tooManyRows(): self
+    {
+        return new self('The spreadsheet has more rows than allowed.');
+    }
 }

@@ -1,0 +1,12 @@
+{
+  "plan": "Developer docs for the merged fusion round: wiki pages, FEATURES.md, not-included rows, packages",
+  "created": "2026-12-26",
+  "phases": [
+    {
+      "id": "docs",
+      "name": "wiki lint, features coverage and docs gates pass",
+      "status": "passing",
+      "command": "php artisan wiki:lint && vendor/bin/pest tests/Feature/Docs tests/Feature/FeaturesCoverageTest.php tests/Unit/Conventions/InstructionIntegrityTest.php --compact --no-coverage && php artisan agents:context --check && git diff --check"
+    }
+  ]
+}

@@ -90,7 +90,7 @@ are also denied, because they would hand over credentials or data:
 - by path: `user/two-factor-*`, `user/passkeys*`, `user/confirm-password*`
 - by route name: `two-factor.*`, `passkey.*`, `browser-session.show`,
   `import.download`, `gdpr-export.download`, `organization-export.download`
-- any CSV export (`ResourceQuery::wantsCsv`)
+- any CSV or xlsx export (`ResourceQuery::exportFormat`)
 
 `organization-export.download` was added in `3eb0a59`; before it, staff could
 fetch an export zip through a signed link.

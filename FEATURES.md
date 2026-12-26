@@ -87,6 +87,10 @@ asked again.
 - **Login history** — the last ten sign-in attempts, successful and failed, kept
   for 90 days and then pruned.
 - **Delete account** — password-confirmed, permanent.
+- **Phone number** — store a validated number (kept as E.164) on the profile and,
+  where the platform turns it on, confirm it with a texted code. Only a log driver
+  ships, so no real text is sent (`config/phone.php`, `NormalizePhone`,
+  `SendPhoneCode`, `VerifyPhone`, `phone-code.store`, `phone-verification.store`).
 - **Language** — pick one of the supported locales (`en` and `nl` ship); the
   choice is stored on the user.
 - **Personal data export** — request a download of everything held about you,
@@ -404,8 +408,8 @@ never decides what a person is allowed to see.
 7. **Bulk actions** — explicit ids or an `allMatching` predicate the server
    re-runs against the scoped query, walked with `lazyById()`, gated per record
    (`app/Actions/ApplyBulkAction.php`).
-8. **CSV export** — the same scoped, filtered query as the list, streamed. Never
-   rebuilt, because a filtered export that drops the scope is a bulk leak.
+8. **CSV and Excel export** — the same scoped, filtered query as the list, streamed,
+   as CSV or `.xlsx` depending on the `Accept` header. Never rebuilt, because a filtered export that drops the scope is a bulk leak.
 9. **Saved searches** — a filter set saved per organization and user, restored
    from the list header (`app/Http/Controllers/SavedSearchController.php`,
    `resources/js/components/data-table-views.tsx`).
@@ -424,8 +428,9 @@ never decides what a person is allowed to see.
 14. **Onboarding checklist and gate** — a step registry, a checklist, a skip, and
     middleware that routes a new owner into it
     (`app/Onboarding/StepRegistry.php`, `app/Onboarding/Checklist.php`).
-15. **Bulk import** — registry-driven, one class per import, with a template
-    download, a batch view and a retry (`app/Imports/ImportRegistry.php`,
+15. **Bulk import** — registry-driven, one class per import, reading CSV or `.xlsx`,
+    with a template download, a batch view that polls until the job is done, a retry
+    and a spreadsheet of the failed rows (`import.errors`) (`app/Imports/ImportRegistry.php`,
     `app/Imports/ImportRunner.php`).
 16. **Scanned temporary uploads** — a file is stored as a temporary record and
     scanned before it is promoted; `NullScanner` promotes on trust and says so
@@ -515,7 +520,9 @@ credential resolves, never to a header or a route parameter.
    `resources/js/components/announcement-banners.tsx`). A platform admin can
    also disable and re-enable a user from the users page: sessions end, tokens
    for `/api/v1` and the remote `/mcp` endpoint are refused but kept, and the seat is released
-   (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`).
+   (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`). Banner text is
+   inline Markdown, rendered to a small safe fragment
+   (`app/Actions/RenderInlineMarkdown.php`).
    The organization pickers on the credit and announcement forms search on the
    server, twenty matches at a time (`app/Actions/FindOrganizationOptions.php`,
    `resources/js/components/searchable-select.tsx`).
@@ -1388,6 +1395,25 @@ The agent and documentation work left these out:
 | A `setup` script in `bin`, Sail, a devcontainer | A third way to start the app that has to be kept in step with the other two. `composer setup` handles a fresh clone and `php artisan dev` runs the daily loop; both are already tested by `app:doctor`. |
 | A Scout-indexed, searchable wiki          | Forces the search-driver decision the resource spine deliberately does not make, for a corpus of a few dozen files that `rg` reads in milliseconds.                                                     |
 | A language model anywhere in the pipeline | `/document` runs on a developer's machine. Putting it in CI means an API key in the build, a cost on every push, and a non-deterministic gate.                                                          |
+
+The interface, mail and reports work left these out:
+
+| Skipped | Why |
+| ------- | --- |
+| Tabs | No screen has alternative views of one thing. Settings navigates by route, and tabs on a settings form would hide unsaved fields and errors. Add them with `bunx shadcn add tabs` when a screen needs them. |
+| Kanban board | No model has stages people move records between. Invitation, membership and export statuses change through actions with rules, not by dragging. |
+| Virtual list | Lists are paginated on the server. The one unbounded list, import failures, is capped. |
+| Resizable panels | No screen has two panes that trade width. The detail drawer is an overlay and table columns have their own resizer. |
+| Rich text editor | No text a person writes is stored and rendered as HTML. Announcements take inline Markdown instead, rendered by `RenderInlineMarkdown`. |
+| Model state machine package | No model has four or more states with branches or a way back, and a state-class cast would be a second pattern next to string columns cast to backed enums. |
+| Tags | No model has tags and no screen would edit them. |
+| Pixel-diff gate | A blocking screenshot test would flake across macOS and Linux text rendering. `screenshots.yml` retakes the stable pages weekly and opens a pull request instead. |
+| Horizon | It works only with Redis queues. The kit runs on the database queue, and `/health` and `app:doctor` already check that a worker runs. |
+| Per-organization mail | Declined by the owner. Mail is sent from one platform configuration. |
+| Support tickets | Declined by the owner. A help desk is a product surface of its own; use a hosted one. |
+| `react-colorful` | The brand colour field uses the native colour input, which brings a picker, keyboard support and an eyedropper without a package. |
+| `maatwebsite/excel` | It builds the whole workbook in memory. `openspout/openspout` streams rows, which the import and export promise. |
+| Chromium PDF | It needs Node and Chromium on every server. The revenue PDF uses the pure-PHP dompdf driver, so it has tables and no charts. |
 
 The AI layer left these out:
 

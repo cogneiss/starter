@@ -31,7 +31,13 @@ code_refs:
     - app/Http/Controllers/ImportDownloadController.php
     - app/Http/Controllers/ImportRetryController.php
     - app/Http/Controllers/ImportTemplateController.php
-updated: 2026-12-21
+    - app/Http/Controllers/ImportErrorReportController.php
+    - app/Support/Spreadsheets/SpreadsheetRows.php
+    - app/Support/Spreadsheets/SpreadsheetWriter.php
+    - app/Exceptions/UnreadableSpreadsheet.php
+    - resources/js/hooks/use-poll-while.ts
+    - resources/js/components/file-drop-zone.tsx
+updated: 2026-12-26
 ---
 
 # Bulk import and temporary uploads
@@ -68,7 +74,7 @@ The runner never rethrows. One bad row is a message on that row, not a dead
 batch and not a rollback of the rows that already worked. Failed rows are
 retryable once the file is fixed.
 
-## The four controllers
+## The five controllers
 
 `App\Http\Controllers\ImportController` has three actions. `create` and `store`
 both call `Gate::authorize('imports.run')`. `store` validates a `csv` or `txt`
@@ -86,7 +92,12 @@ against the rows already stored. A corrected file is a new upload instead.
 `ImportTemplateController` streams a one-line CSV header from the import's
 `columns()`, the same list the parser reads. `ImportDownloadController` returns
 the uploaded bytes, but its query adds `whereNotNull('promoted_at')`, so an
-upload still in quarantine is not found.
+upload still in quarantine is not found. `ImportErrorReportController` (route
+`import.errors`) returns the failed rows as an `.xlsx` file: the import's own
+columns first and in order, then the line number and the reasons. It is built
+from the stored rows alone, because the upload may already be pruned, and it
+answers 404 when the batch has no failed row. Fix the cells and upload the file
+as it is: the parser maps by position and ignores the extra columns.
 
 `App\Contracts\FileScanner` is the scanner interface: `scan()` returns
 `FileScanner::CLEAN` or `FileScanner::INFECTED`, and `describe()` is what
@@ -95,6 +106,27 @@ scan never happens inside a request. `AppServiceProvider` binds it from
 `config/uploads.php`.
 
 ## Parsing happens on the queue
+
+`App\Support\Spreadsheets\SpreadsheetRows` reads the file one row at a time.
+It decides CSV or xlsx from the first four bytes (the zip signature), never from
+the name, and reads xlsx with `openspout/openspout`. An xlsx file is first
+checked for its inflated size against `uploads.max_expanded_mb` (200), so a
+small zip cannot expand into a large one. A file that cannot be read, or that
+holds more than `uploads.max_rows` (100000) rows, ends the batch with status
+`unreadable` and leaves no rows (`app/Exceptions/UnreadableSpreadsheet.php`,
+`app/Jobs/ParseImportBatch.php`).
+
+`ParseImportBatch` does not read an upload the scanner has not reached: it
+releases itself for 10 seconds and tries again for up to 30 minutes. An upload
+the scanner refuses ends the batch as `rejected`. If the worker gives up,
+`failed()` moves a still-pending batch to `failed`, so the page stops polling.
+A retry (`onlyFailures: true`) runs the failed and the still-pending rows.
+
+`import/show` and the organization exports page reload their props every 2.5
+seconds while a job is pending (`resources/js/hooks/use-poll-while.ts`). It is
+polling, not broadcasting, so it needs no realtime key. The upload form uses
+`resources/js/components/file-drop-zone.tsx`: drop or pick a file, with the same
+size and type checks the server repeats.
 
 `ParseImportBatch` is dispatched with the organization bound to it
 (`WithOrganizationContext`), so a job that runs minutes later on another machine

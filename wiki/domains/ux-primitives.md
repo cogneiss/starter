@@ -14,7 +14,17 @@ code_refs:
     - app/Data/RecordPeekData.php
     - tests/Feature/FriendlyErrorTest.php
     - tests/Mutations/phase7-peek-scope.patch
-updated: 2026-12-21
+    - resources/js/components/date-picker.tsx
+    - resources/js/components/date-range-picker.tsx
+    - resources/js/components/searchable-select.tsx
+    - resources/js/components/error-boundary.tsx
+    - resources/js/components/file-drop-zone.tsx
+    - resources/js/hooks/use-unsaved-changes.ts
+    - resources/js/lib/unsaved-changes.ts
+    - app/Actions/FindOrganizationOptions.php
+    - app/Actions/RenderInlineMarkdown.php
+    - app/Data/AnnouncementData.php
+updated: 2026-12-26
 ---
 
 # Interface primitives
@@ -81,6 +91,58 @@ optimistic value. A refused patch drops the optimistic value, so the row returns
 to whatever the server last said it was, and the reason arrives as the flash
 toast the server sent — the same way every other outcome in this application is
 announced.
+
+## Date pickers
+
+`DatePicker` shows one date in a popover calendar (`react-day-picker`); choosing a
+day closes it and blurs the field. `DateRangePicker` shows two typeable inputs, a
+calendar and presets in one popover. The typed inputs stay on purpose: range mode
+always starts with a start date, so they are the only way to say "until X" with no
+start. The list filters use it ([[domains/ux-filters-and-saved-searches]]) and the
+API token form uses `DatePicker` for the expiry.
+
+## Searchable select
+
+`SearchableSelect` is a picker whose options the server filters; React never
+narrows the list. Typing waits 300 ms, then asks for the matches, and the chosen
+option is remembered so its label stays visible when a later search does not
+return it. The admin credit and announcement forms use it with
+`App\Actions\FindOrganizationOptions`, which returns at most 20 organizations
+matching a name search plus the one already selected.
+
+## Error boundary
+
+`ErrorBoundary` catches a component that throws while rendering. `app.tsx` wraps
+the whole app with a root fallback, and `app-sidebar-layout.tsx` wraps only the
+page content, so a failing page leaves the sidebar and header usable. The caught
+error is never shown, because its message is not a sentence for a person; the
+panel has a reset button.
+
+## Unsaved changes
+
+`useUnsavedChanges(form.isDirty)` raises the browser's own warning on reload or
+tab close and puts an in-app link to the confirm dialog, replaying the visit if
+the person agrees. `leavesPage()` decides what counts as leaving: a get visit that
+is not a prefetch, an async visit or a partial reload, to a different path. Known
+limits, from the hook's comment: the browser Back button and posts such as
+switching organization or signing out are not caught.
+
+## File drop zone
+
+`FileDropZone` takes one file, dropped or chosen, with the native input still the
+control for keyboard users. It checks the extension against `accept` and says so
+when more than one file is dropped; the server repeats every check
+([[domains/ux-import-and-uploads]]).
+
+## Inline Markdown in banners
+
+An announcement body is inline Markdown: strong, emphasis, code and links, nothing
+else. `App\Actions\RenderInlineMarkdown` squishes the text onto one line so no
+block syntax forms, strips raw HTML and unsafe links, allows only
+`a`, `code`, `em` and `strong`, keeps only `http`, `https`, `mailto` and
+site-relative link targets, and adds `target="_blank"` and
+`rel="noopener noreferrer"` to external links. `AnnouncementData` sends the result
+as `body_html`.
 
 ## Related
 

@@ -375,6 +375,10 @@ label: string,
 description: string,
 grantable: boolean,
 };
+export type PhoneVerification = {
+verified: boolean,
+code_pending: boolean,
+};
 export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch' | 'allowed_email_senders';
 export type PlatformSettings = {
 signup_mode: SignupMode,

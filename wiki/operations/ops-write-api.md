@@ -21,7 +21,7 @@ code_refs:
     - app/Support/ApiDocs/ResourceOperations.php
     - app/Support/ApiDocs/OperationResponses.php
     - app/Support/ApiDocs/OperationParameters.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # The write API
@@ -33,7 +33,9 @@ routes, the abilities, the error codes and the idempotency layer.
 
 `routes/api.php` registers `POST {resource}`, `PATCH {resource}/{id}` and
 `DELETE {resource}/{id}` (names `api.resources.store`, `.update`, `.destroy`)
-behind the read pipeline plus `EnforceIdempotencyKey`. They are served by
+behind the read pipeline plus `EnforceIdempotencyKey`. The pipeline now starts with
+`ThrottleFailedApiAuthentication` and includes `EnforceTokenNetworkPolicy`
+([[operations/ops-api-token-hardening]]). They are served by
 `app/Http/Controllers/Api/ResourceWriteController.php` for every resource that
 implements `app/Resources/WritableResource.php`; organization invitations are the
 first. `PUT` and a `POST` to a record are not routed and answer 405.
@@ -123,3 +125,7 @@ instead of getting a 409 until expiry. `api:prune-idempotency-keys`
 (`app/Console/Commands/PruneIdempotencyKeysCommand.php`) deletes expired rows
 hourly. The model is excluded from organization exports because it is
 transport bookkeeping, not the organization's data.
+
+`config/api.php` also holds the token hardening settings: `failed_auth_per_minute`,
+`last_used_interval_seconds` and the `risk` thresholds. They are explained in
+[[operations/ops-api-token-hardening]].

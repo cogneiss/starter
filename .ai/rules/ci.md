@@ -27,6 +27,13 @@ The autofix job checks that the head repository is this repository before it run
 
 `.githooks/commit-msg` enforces them and release-please reads them to pick the next version and write the changelog. `feat:` bumps the minor, `fix:` the patch, `!` or a `BREAKING CHANGE:` footer the major (the minor while below 1.0.0).
 
+## OSV reports, the guard blocks
+
+`.github/workflows/supply-chain.yml` runs the OSV scan on a schedule and never
+as a required check. `bin/supply-chain-guard`, run by the pre-commit hook and the
+`secrets` job in `ci.yml`, is the blocking half. Do not promote the OSV job to a
+required check.
+
 ## Both copyright lines in `LICENSE` stay
 
 This kit is a fork. Removing `Copyright (c) Nuno Maduro` is an MIT violation, not a tidy-up.

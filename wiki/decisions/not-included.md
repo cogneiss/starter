@@ -123,6 +123,34 @@ See [[decisions/ci-quality]].
 
 See [[operations/documentation]].
 
+### Interface, mail and reports
+
+Each of these was weighed during the interface, import and export round and left
+out. The specs behind them name the screen or file that would be the first
+consumer, and none exists.
+
+| Skipped | Why |
+| ------- | --- |
+| Tabs | No screen has alternative views of one thing. Settings navigates by route, and tabs on a settings form would hide unsaved fields and errors. Add them with `bunx shadcn add tabs` when a screen needs them. |
+| Kanban board | No model has stages people move records between. Invitation, membership and export statuses change through actions with rules, not by dragging. |
+| Virtual list | Lists are paginated on the server. The one unbounded list, import failures, is capped. |
+| Resizable panels | No screen has two panes that trade width. The detail drawer is an overlay and table columns have their own resizer. |
+| Rich text editor | No text a person writes is stored and rendered as HTML. Announcements take inline Markdown instead, rendered by `RenderInlineMarkdown`. |
+| Model state machine package | No model has four or more states with branches or a way back, and a state-class cast would be a second pattern next to string columns cast to backed enums. |
+| Tags | No model has tags and no screen would edit them. |
+| Pixel-diff gate | A blocking screenshot test would flake across macOS and Linux text rendering. `screenshots.yml` retakes the stable pages weekly and opens a pull request instead. |
+| Horizon | It works only with Redis queues. The kit runs on the database queue, and `/health` and `app:doctor` already check that a worker runs. |
+| Per-organization mail | Declined by the owner. Mail is sent from one platform configuration. |
+| Support tickets | Declined by the owner. A help desk is a product surface of its own; use a hosted one. |
+| `react-colorful` | The brand colour field uses the native colour input, which brings a picker, keyboard support and an eyedropper without a package. |
+| `maatwebsite/excel` | It builds the whole workbook in memory. `openspout/openspout` streams rows, which the import and export promise. |
+| Chromium PDF | It needs Node and Chromium on every server. The revenue PDF uses the pure-PHP dompdf driver, so it has tables and no charts. |
+
+The two rows marked as declined were put to the owner, who said no. Revisit tabs,
+kanban, virtual lists and resizable panels when a screen has a real use for one,
+and revisit the state machine package when a model reaches four states with branches
+(`wiki/operations/packages.md` lists what is installed instead).
+
 ### The resource spine
 
 Cut back because the pattern pays off with several consumers reading one adapter.

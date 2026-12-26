@@ -17,10 +17,13 @@ use App\Models\User;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
 use App\Support\Spreadsheets\SpreadsheetRows;
+use DateTimeInterface;
+use ErrorException;
 use Generator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
+use Illuminate\Queue\Attributes\MaxExceptions;
 use Illuminate\Support\LazyCollection;
 use OpenSpout\Common\Exception\OpenSpoutException;
 use Throwable;
@@ -38,12 +41,16 @@ use Throwable;
  * explicit rebind — without it, a second tenant's rows land in the first
  * tenant's organization, which no test of a single batch would ever notice.
  */
+#[MaxExceptions(1)]
 final class ParseImportBatch implements ShouldQueue
 {
     use Queueable;
 
     /** Rows written and executed per round trip. */
     private const int CHUNK = 200;
+
+    /** Minutes the scanner gets before the batch gives up. */
+    private const int SCAN_WAIT_MINUTES = 30;
 
     /** Seconds to wait for the scanner before asking again. */
     private const int SCAN_RETRY_AFTER = 10;
@@ -55,6 +62,11 @@ final class ParseImportBatch implements ShouldQueue
         private readonly bool $onlyFailures = false,
     ) {}
 
+    public function retryUntil(): DateTimeInterface
+    {
+        return now()->addMinutes(self::SCAN_WAIT_MINUTES);
+    }
+
     public function handle(ImportRegistry $imports, ImportRunner $runner): void
     {
         $organization = Organization::query()->findOrFail($this->organizationId);
@@ -65,7 +77,7 @@ final class ParseImportBatch implements ShouldQueue
             $user = User::query()->findOrFail($this->userId);
 
             if ($this->onlyFailures) {
-                $this->execute($batch, $import, $user, $runner, ImportRow::FAILED);
+                $this->execute($batch, $import, $user, $runner, [ImportRow::FAILED, ImportRow::PENDING]);
                 $batch->forceFill(['status' => 'complete'])->save();
 
                 return;
@@ -79,7 +91,7 @@ final class ParseImportBatch implements ShouldQueue
                 return;
             }
 
-            $this->execute($batch, $import, $user, $runner, ImportRow::PENDING);
+            $this->execute($batch, $import, $user, $runner, [ImportRow::PENDING]);
 
             $batch->forceFill(['status' => 'complete'])->save();
         });
@@ -139,15 +151,29 @@ final class ParseImportBatch implements ShouldQueue
         $upload = $batch->tempUpload;
         assert($upload instanceof TempUpload);
 
+        // A second attempt of this job must not store the file twice.
+        $batch->rows()->where('status', ImportRow::PENDING)->delete();
+
         try {
             $rows = resolve(SpreadsheetRows::class)->read($upload->disk, $upload->path);
 
+            $stored = 0;
+
             LazyCollection::make(fn (): Generator => yield from $this->lines($rows, $import))
                 ->chunk(self::CHUNK)
-                ->each(fn (LazyCollection $chunk): mixed => $batch->rows()->createMany($chunk->all()));
-        } catch (UnreadableSpreadsheet|OpenSpoutException) {
+                ->each(function (LazyCollection $chunk) use ($batch, &$stored): void {
+                    $stored += $chunk->count();
+
+                    if ($stored > config()->integer('uploads.max_rows')) {
+                        throw UnreadableSpreadsheet::tooManyRows();
+                    }
+
+                    $batch->rows()->createMany($chunk->all());
+                });
+        } catch (UnreadableSpreadsheet|OpenSpoutException|ErrorException) {
+            // ErrorException: the XML reader warns, rather than throws, on a sheet cut short.
             $batch->rows()->delete();
-            $batch->forceFill(['status' => 'rejected'])->save();
+            $batch->forceFill(['status' => 'unreadable'])->save();
 
             return false;
         }
@@ -178,17 +204,19 @@ final class ParseImportBatch implements ShouldQueue
     }
 
     /**
-     * Run every row in the batch that currently holds this status.
+     * Run every row in the batch that currently holds one of these statuses.
+     *
+     * @param  list<string>  $statuses
      */
     private function execute(
         ImportBatch $batch,
         ImportContract $import,
         User $user,
         ImportRunner $runner,
-        string $status,
+        array $statuses,
     ): void {
         $batch->rows()
-            ->where('status', $status)
+            ->whereIn('status', $statuses)
             ->chunkById(self::CHUNK, function (Collection $rows) use ($import, $user, $runner): void {
                 foreach ($rows as $row) {
                     $runner->runRow($import, $user, $row);

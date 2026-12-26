@@ -27,6 +27,9 @@ return [
     /** The most an xlsx may expand to once unzipped, in megabytes; a zip bomb is refused. */
     'max_expanded_mb' => 200,
 
+    /** The most rows (heading included) an import file may hold. */
+    'max_rows' => 100000,
+
     /** How long an unpromoted upload survives before `uploads:prune` removes it. */
     'ttl_hours' => ($ttlHours = (int) env('UPLOAD_TTL_HOURS')) > 0 ? $ttlHours : 24,
 ];

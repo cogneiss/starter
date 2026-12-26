@@ -6,6 +6,7 @@ import ExportUserData from '@/components/export-user-data';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import MemberAvatarForm from '@/components/member-avatar-form';
+import PhoneVerification from '@/components/phone-verification';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -17,6 +18,7 @@ import { useTranslate } from '@/lib/i18n';
 import { edit } from '@/routes/user-profile';
 import { send } from '@/routes/verification';
 import type { BreadcrumbItem } from '@/types';
+import type { PhoneVerification as PhoneVerificationState } from '@/types/generated';
 
 const breadcrumbs: BreadcrumbItem[] = [
     {
@@ -30,11 +32,13 @@ export default function Edit({
     status,
     avatarPlanGated,
     phone,
+    phoneVerification,
 }: {
     mustVerifyEmail: boolean;
     status?: string;
     avatarPlanGated: boolean;
     phone: string | null;
+    phoneVerification: PhoneVerificationState | null;
 }) {
     const t = useTranslate();
     const user = useAuthUser();
@@ -117,7 +121,7 @@ export default function Edit({
                         </div>
 
                         <div className="grid gap-2">
-                            <Label htmlFor="phone">{t('ui.phone.label')}</Label>
+                            <Label htmlFor="phone">{t('phone.label')}</Label>
 
                             <Input
                                 id="phone"
@@ -134,7 +138,7 @@ export default function Edit({
                             />
 
                             <p className="text-sm text-muted-foreground">
-                                {t('ui.phone.help')}
+                                {t('phone.help')}
                             </p>
 
                             <InputError
@@ -144,7 +148,7 @@ export default function Edit({
 
                             {phone !== null && (
                                 <p className="text-sm">
-                                    {t('ui.phone.on_file')}{' '}
+                                    {t('phone.on_file')}{' '}
                                     <PhoneValue phone={phone} />
                                 </p>
                             )}
@@ -183,6 +187,9 @@ export default function Edit({
                             </Button>
                         </div>
                     </form>
+                    {phoneVerification !== null && (
+                        <PhoneVerification verification={phoneVerification} />
+                    )}
                 </div>
 
                 <MemberAvatarForm planGated={avatarPlanGated} />
