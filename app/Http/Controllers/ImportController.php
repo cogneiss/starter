@@ -58,7 +58,13 @@ final readonly class ImportController
         $key = $imports->get($import)->key();
 
         $request->validate([
-            'file' => ['required', 'file', 'mimes:csv,txt', 'max:'.config()->integer('uploads.max_kb')],
+            'file' => [
+                'required',
+                'file',
+                'extensions:csv,txt,xlsx',
+                'mimetypes:text/plain,text/csv,application/csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/zip',
+                'max:'.config()->integer('uploads.max_kb'),
+            ],
         ]);
 
         $file = $request->file('file');

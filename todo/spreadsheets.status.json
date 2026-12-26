@@ -1,0 +1,13 @@
+{
+    "plan": "Spreadsheet import and export with OpenSpout (todo/specs/xlsx-a.md)",
+    "created": "2026-12-26",
+    "phases": [
+        {
+            "id": "xlsx-a",
+            "name": "Import .xlsx files",
+            "depends_on": [],
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Unit/Support/SpreadsheetsTest.php tests/Feature/Import tests/Unit/LocaleKeyParityTest.php tests/Unit/ArchTest.php --compact --no-coverage"
+        }
+    ]
+}

@@ -397,6 +397,10 @@ return [
         'save' => 'Save',
     ],
 
+    'imports' => [
+        'upload_hint' => 'Upload a CSV or Excel file. Nothing is created until the file has been scanned and read.',
+    ],
+
     'import' => [
         'title' => 'Import',
         'summary' => ':imported imported, :failed failed',

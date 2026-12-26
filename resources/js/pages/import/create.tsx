@@ -45,7 +45,7 @@ export default function Create({ import: key, columns }: Props) {
                     <Heading
                         variant="small"
                         title="Import a file"
-                        description="Upload a CSV. Nothing is created until the file has been scanned and read."
+                        description={t('imports.upload_hint')}
                     />
 
                     <p className="text-sm text-muted-foreground">
@@ -65,7 +65,7 @@ export default function Create({ import: key, columns }: Props) {
                             <FileDropZone
                                 id="file"
                                 name="file"
-                                accept=".csv,text/csv"
+                                accept=".csv,.xlsx"
                                 file={form.data.file}
                                 invalid={Boolean(form.errors.file)}
                                 onSelect={(file) => form.setData('file', file)}
