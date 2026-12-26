@@ -8,6 +8,8 @@ code_refs:
     - app/Actions/DeleteAccount.php
     - app/Console/Commands/GdprExportCommand.php
     - app/Console/Commands/GdprPurgeCommand.php
+    - app/Actions/DeleteUser.php
+    - database/seeders/DemoSeeder.php
     - tests/Feature/GdprExportTest.php
     - tests/Feature/GdprDeleteTest.php
     - tests/Feature/GdprPurgeTest.php
@@ -45,6 +47,13 @@ trail ([[operations/ops-audit-log]]) and the organization's history coherent
 — rows still say _someone_ did the thing, just no longer who. `php artisan
 gdpr:purge` then hard-deletes anonymised accounts once the retention window
 passes, so "we keep nothing" eventually becomes literally true.
+
+The purge calls `DeleteUser::purge()` (`app/Actions/DeleteUser.php`), which
+skips the two guards that `DeleteUser::handle()` runs for a person deleting
+their own account. An anonymised account can no longer sign in, so the purge is
+not held back when it was the last platform admin or the last owner of an
+organization. The demo reset (`database/seeders/DemoSeeder.php`) uses the same
+entry, because it deletes the demo organizations in the same transaction.
 
 A failed sign-in has no user id, so `DeleteAccount` finds those login-history
 rows by address. `LoginHistory` stores the address in lower case

@@ -54,3 +54,12 @@ it('lets an owner go while another active owner stays', function (): void {
 
     expect($owner->fresh())->toBeNull();
 });
+
+it('purges an account without asking either guard', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->superAdmin()->forOrganization($organization)->create();
+
+    resolve(DeleteUser::class)->purge($owner);
+
+    expect($owner->fresh())->toBeNull();
+});

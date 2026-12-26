@@ -176,7 +176,7 @@ final class DemoSeeder extends Seeder
 
             $delete = resolve(DeleteUser::class);
 
-            User::query()->where('email', 'like', self::EMAIL_PATTERN)->each(fn (User $user) => $delete->handle($user));
+            User::query()->where('email', 'like', self::EMAIL_PATTERN)->each(fn (User $user) => $delete->purge($user));
 
             DB::table('activity_log')->whereIn('organization_id', $demoOrganizations)->delete();
             DB::table('audit_chains')->whereIn('organization_id', $demoOrganizations)->delete();

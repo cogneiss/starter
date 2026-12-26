@@ -41,20 +41,40 @@ final readonly class DeleteUser
                     ->get()
                     ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
 
-                $organizationIds = $user->memberships()->get()
-                    ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
-                    ->unique();
-
-                AiMemory::query()->where('user_id', $user->id)->delete();
-
-                // The cascade removes the memberships without model events, so their avatars go here.
-                $user->memberships()->get()->each(fn (OrganizationMembership $membership) => $membership->purgeMedia());
-
-                $user->forceDelete();
-
-                $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
+                $this->remove($user);
             });
         });
+    }
+
+    /**
+     * Remove an account the system has already decided to remove: the
+     * retention purge of an anonymised account and the demo reset. Neither
+     * guard runs, because nobody is choosing to leave. The purged account can
+     * no longer sign in, and the reset deletes its organizations as well.
+     */
+    public function purge(User $user): void
+    {
+        RowSecurity::bypass(function () use ($user): void {
+            DB::transaction(function () use ($user): void {
+                $this->remove($user);
+            });
+        });
+    }
+
+    private function remove(User $user): void
+    {
+        $organizationIds = $user->memberships()->get()
+            ->map(fn (OrganizationMembership $membership): string => $membership->organization_id)
+            ->unique();
+
+        AiMemory::query()->where('user_id', $user->id)->delete();
+
+        // The cascade removes the memberships without model events, so their avatars go here.
+        $user->memberships()->get()->each(fn (OrganizationMembership $membership) => $membership->purgeMedia());
+
+        $user->forceDelete();
+
+        $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
     }
 
     private function assertNotLastPlatformAdmin(User $user): void

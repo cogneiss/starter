@@ -121,7 +121,8 @@ restores them ([[operations/ops-api-tokens]]). Passkeys, social accounts, 2FA an
 the password stay. An admin who was impersonating when disabled loses that
 session on the next request (`EnsureUserIsActive`). `DeleteUser` refuses the
 last active platform admin and the last active owner of an organization, so
-deleting an account cannot undo these guards. Enabling does not ask the
+deleting an account cannot undo these guards; the retention purge and the
+demo reset skip them ([[operations/ops-gdpr]]). Enabling does not ask the
 seat guard, so an organization can end up over its limit and is recounted.
 `AssertNotLastActiveOwner` does not count a disabled owner as an active owner.
 An open websocket stays connected until it reconnects.
