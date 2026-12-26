@@ -41,6 +41,20 @@ final class PlatformSettings
     }
 
     /**
+     * The disposable domains and addresses an admin let through.
+     *
+     * @return list<string>
+     */
+    public function allowedEmailSenders(): array
+    {
+        $value = $this->get(PlatformSettingKey::AllowedEmailSenders);
+
+        return is_string($value)
+            ? array_values(array_filter(explode("\n", $value), static fn (string $line): bool => $line !== ''))
+            : [];
+    }
+
+    /**
      * @throws InvalidArgumentException when the value is the wrong type for the key
      */
     public function set(PlatformSettingKey $key, bool|string $value, ?User $actor = null): void
@@ -93,6 +107,9 @@ final class PlatformSettings
             PlatformSettingKey::AiKillSwitch => is_bool($value)
                 ? $value
                 : throw new InvalidArgumentException('ai_kill_switch takes true or false.'),
+            PlatformSettingKey::AllowedEmailSenders => is_string($value)
+                ? $value
+                : throw new InvalidArgumentException('allowed_email_senders takes a string.'),
         };
     }
 }

@@ -95,6 +95,13 @@ return [
         'credits_exhausted' => 'This organization has no AI credit left. Add credit to keep using AI.',
     ],
 
+    'email_blocking' => [
+        'refused' => 'Use a permanent email address. Disposable inboxes are not accepted.',
+        'invalid_entry' => ':entry is not a domain or an email address.',
+        'allowed_senders' => 'Allowed disposable senders',
+        'allowed_senders_help' => 'One domain or address per line. These are accepted even though they are on the blocked list.',
+    ],
+
     'platform_settings' => [
         'title' => 'Platform settings',
         'saved' => 'Platform settings saved.',

@@ -16,6 +16,7 @@ return [
     'defaults' => [
         'signup_mode' => 'open',
         'ai_kill_switch' => false,
+        'allowed_email_senders' => '',
     ],
 
     'cache_seconds' => 60,

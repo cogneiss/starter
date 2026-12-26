@@ -23,6 +23,7 @@ use App\Contracts\UnlimitedSeatGuard;
 use App\Domains\LooksUpTxtRecords;
 use App\Domains\NativeTxtLookup;
 use App\Enums\KnownFeatures;
+use App\Exceptions\DisposableEmailException;
 use App\Exceptions\RegistrationClosedException;
 use App\Listeners\DispatchWebhookEvents;
 use App\Listeners\RecordAnalyticsEvent;
@@ -165,6 +166,12 @@ final class AppServiceProvider extends ServiceProvider
             RegistrationClosedException::class,
             403,
             'Registration is closed. Ask the team for an invitation.',
+        );
+
+        UserFriendlyExceptionRegistrar::register(
+            DisposableEmailException::class,
+            403,
+            'Use a permanent email address. Disposable inboxes are not accepted.',
         );
 
         Health::checks([

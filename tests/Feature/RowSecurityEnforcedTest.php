@@ -140,7 +140,7 @@ it('writes a platform audit entry with nothing bound', function (): void {
 it('audits a platform setting change and a waitlist decision with nothing bound', function (): void {
     enforceRowSecurity();
 
-    resolve(UpdatePlatformSettings::class)->handle($this->admin, SignupMode::InviteOnly, true);
+    resolve(UpdatePlatformSettings::class)->handle($this->admin, SignupMode::InviteOnly, true, '');
 
     $entry = WaitlistEntry::factory()->create();
     resolve(DecideWaitlistEntry::class)->handle($this->admin, $entry, WaitlistStatus::Rejected);

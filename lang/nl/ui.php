@@ -93,6 +93,13 @@ return [
         'credits_exhausted' => 'Deze organisatie heeft geen AI-tegoed meer. Voeg tegoed toe om AI te blijven gebruiken.',
     ],
 
+    'email_blocking' => [
+        'refused' => 'Gebruik een permanent e-mailadres. Wegwerpadressen worden niet geaccepteerd.',
+        'invalid_entry' => ':entry is geen domein of e-mailadres.',
+        'allowed_senders' => 'Toegestane wegwerpafzenders',
+        'allowed_senders_help' => 'Eén domein of adres per regel. Deze worden geaccepteerd, ook al staan ze op de blokkeerlijst.',
+    ],
+
     'platform_settings' => [
         'title' => 'Platforminstellingen',
         'saved' => 'Platforminstellingen opgeslagen.',

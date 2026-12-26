@@ -14,5 +14,6 @@ final class PlatformSettingsData extends Data
     public function __construct(
         public SignupMode $signup_mode,
         public bool $ai_kill_switch,
+        public string $allowed_email_senders,
     ) {}
 }

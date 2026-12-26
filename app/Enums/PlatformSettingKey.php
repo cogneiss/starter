@@ -12,4 +12,5 @@ enum PlatformSettingKey: string
 {
     case SignupMode = 'signup_mode';
     case AiKillSwitch = 'ai_kill_switch';
+    case AllowedEmailSenders = 'allowed_email_senders';
 }

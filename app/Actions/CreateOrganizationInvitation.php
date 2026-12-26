@@ -9,6 +9,7 @@ use App\Models\Organization;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Notifications\OrganizationInvitationNotification;
+use App\Support\DisposableEmail;
 use App\Support\OrganizationRoleRules;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Notification;
@@ -21,6 +22,7 @@ final readonly class CreateOrganizationInvitation
         private ResendOrganizationInvitation $resend,
         private SeatGuard $seats,
         private OrganizationRoleRules $roles,
+        private DisposableEmail $disposable,
     ) {}
 
     /**
@@ -34,6 +36,12 @@ final readonly class CreateOrganizationInvitation
         $email = Str::lower($email);
 
         $this->roles->assertAssignable($organization, $invitedBy, $role);
+
+        if ($this->disposable->isBlocked($email)) {
+            throw ValidationException::withMessages([
+                'email' => __('ui.email_blocking.refused'),
+            ]);
+        }
 
         if ($this->isMember($organization, $email)) {
             throw ValidationException::withMessages([

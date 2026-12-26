@@ -350,10 +350,11 @@ label: string,
 description: string,
 grantable: boolean,
 };
-export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch';
+export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch' | 'allowed_email_senders';
 export type PlatformSettings = {
 signup_mode: SignupMode,
 ai_kill_switch: boolean,
+allowed_email_senders: string,
 };
 export type RecordPeek = {
 id: string,

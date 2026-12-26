@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Exceptions\DisposableEmailException;
 use App\Models\OrganizationInvitation;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Support\DisposableEmail;
 use Illuminate\Auth\Events\Registered;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -19,6 +21,7 @@ final readonly class CreateUser
         private AssertRegistrationAllowed $registration,
         private AcceptOrganizationInvitation $invitations,
         private RecordLegalAcceptance $legal,
+        private DisposableEmail $disposable,
     ) {}
 
     /**
@@ -31,6 +34,8 @@ final readonly class CreateUser
     {
         return DB::transaction(function () use ($attributes, $password, $signedLink, $emailVerified, $invitationToken): User {
             $email = Str::lower(is_string($attributes['email'] ?? null) ? $attributes['email'] : '');
+
+            throw_if($this->disposable->isBlocked($email), DisposableEmailException::class);
 
             $this->registration->handle($email, $signedLink, $emailVerified, $invitationToken);
 
