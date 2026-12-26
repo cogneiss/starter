@@ -1,3 +1,6 @@
 [install]
-# Only install package versions published at least 1 day ago (in seconds).
-minimumReleaseAge = 86400
+# Only install package versions published at least 7 days ago (in seconds).
+# A security fix inside the window goes in minimumReleaseAgeExcludes, with the
+# advisory and the owner's approval date in a comment. Keep .ncurc.json cooldown
+# in step: ncu would otherwise propose versions bun then refuses.
+minimumReleaseAge = 604800
