@@ -25,6 +25,7 @@ test('to array', function (): void {
             'notification_preferences',
             'locale',
             'phone',
+            'phone_verified_at',
         ]);
 });
 

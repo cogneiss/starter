@@ -84,6 +84,18 @@ it('clears the phone number when null is given', function (): void {
     expect($user->refresh()->phone)->toBeNull();
 });
 
+it('clears the verified flag when the number changes and keeps it otherwise', function (): void {
+    $user = User::factory()->create(['phone' => '+31612345678', 'phone_verified_at' => now()]);
+
+    resolve(UpdateUser::class)->handle($user, ['phone' => '+31 6 1234 5678']);
+
+    expect($user->refresh()->phone_verified_at)->not->toBeNull();
+
+    resolve(UpdateUser::class)->handle($user, ['phone' => '+31687654321']);
+
+    expect($user->refresh()->phone_verified_at)->toBeNull();
+});
+
 it('leaves the phone number alone when the key is absent', function (): void {
     $user = User::factory()->create(['phone' => '+31612345678']);
 

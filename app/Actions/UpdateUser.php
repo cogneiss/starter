@@ -17,6 +17,10 @@ final readonly class UpdateUser
     {
         if (array_key_exists('phone', $attributes)) {
             $attributes['phone'] = is_string($attributes['phone']) ? $this->normalizePhone->handle($attributes['phone']) : null;
+
+            if ($attributes['phone'] !== $user->phone) {
+                $attributes['phone_verified_at'] = null;
+            }
         }
 
         $emailChanged = isset($attributes['email']) && $user->email !== $attributes['email'];

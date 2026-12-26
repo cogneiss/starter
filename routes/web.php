@@ -64,6 +64,8 @@ use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
+use App\Http\Controllers\PhoneCodeController;
+use App\Http\Controllers\PhoneVerificationController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
@@ -415,6 +417,12 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
     Route::patch('settings/profile', [UserProfileController::class, 'update'])
         ->middleware('not-impersonating')
         ->name('user-profile.update');
+    Route::post('settings/phone/code', [PhoneCodeController::class, 'store'])
+        ->middleware(['verified', 'not-impersonating'])
+        ->name('phone-code.store');
+    Route::post('settings/phone/verification', [PhoneVerificationController::class, 'store'])
+        ->middleware(['verified', 'not-impersonating'])
+        ->name('phone-verification.store');
 
     // Personal-data export... the download link arrives signed and expiring
     // through a notification; the file lives under the requester's own id, so

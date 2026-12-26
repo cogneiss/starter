@@ -63,6 +63,7 @@ it('erases every trace of the person from every table in the schema', function (
         'name' => 'Erasure Target Person',
         'email' => 'erasure.target@example.com',
         'phone' => '+31612345678',
+        'phone_verified_at' => now(),
     ]);
 
     LoginHistory::factory()->create([
@@ -144,7 +145,9 @@ it('erases every trace of the person from every table in the schema', function (
         ->and($user->name)->toBe('Anonymised user')
         ->and($user->remember_token)->toBeNull()
         ->and($user->two_factor_secret)->toBeNull()
-        ->and($user->two_factor_recovery_codes)->toBeNull();
+        ->and($user->two_factor_recovery_codes)->toBeNull()
+        ->and($user->phone)->toBeNull()
+        ->and($user->phone_verified_at)->toBeNull();
 
     // Tokens revoked, notifications removed, audit rows kept but authorless.
     expect($token->refresh()->revoked_at)->not->toBeNull()

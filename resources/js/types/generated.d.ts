@@ -232,6 +232,7 @@ choice: CookieConsentChoice | null,
 export type CookieConsentChoice = 'granted' | 'denied';
 export type DomainJoinMode = 'auto' | 'request';
 export type DomainPurpose = 'email' | 'host';
+export type ExportFormat = 'csv' | 'xlsx';
 export type FilterType = 'select' | 'multi-select' | 'boolean' | 'range' | 'date-range';
 export type HealthStatus = 'ok' | 'degraded' | 'failed';
 export type HelpTopic = {
@@ -357,6 +358,10 @@ name: string,
 label: string,
 description: string,
 grantable: boolean,
+};
+export type PhoneVerification = {
+verified: boolean,
+code_pending: boolean,
 };
 export type PlatformSettingKey = 'signup_mode' | 'ai_kill_switch' | 'allowed_email_senders';
 export type PlatformSettings = {
