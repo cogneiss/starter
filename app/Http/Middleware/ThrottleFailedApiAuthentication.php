@@ -25,7 +25,7 @@ final readonly class ThrottleFailedApiAuthentication
      */
     public function handle(Request $request, Closure $next): Response
     {
-        $key = 'api:failed-auth:'.($request->ip() ?? 'unknown');
+        $key = 'api:failed-auth:'.$this->caller($request);
         $limit = config()->integer('api.failed_auth_per_minute');
 
         if (RateLimiter::tooManyAttempts($key, $limit)) {
@@ -41,5 +41,19 @@ final readonly class ThrottleFailedApiAuthentication
         }
 
         return $response;
+    }
+
+    /**
+     * The caller's address; an IPv6 one is reduced to its /64, the smallest
+     * block a single subscriber controls, so rotating inside it does not help.
+     */
+    private function caller(Request $request): string
+    {
+        $ip = $request->ip() ?? 'unknown';
+        if (filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6) === false) {
+            return $ip;
+        }
+
+        return mb_substr(bin2hex((string) inet_pton($ip)), 0, 16).'::/64';
     }
 }

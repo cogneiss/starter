@@ -4,10 +4,12 @@ declare(strict_types=1);
 
 namespace App\Support;
 
+use App\Models\Activity;
 use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use Carbon\CarbonInterface;
+use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -17,7 +19,11 @@ use Illuminate\Support\Facades\DB;
  *
  * Known limit: a requirement switched off and on again does not restart a clock
  * that already ran out; the clock is never cleared. Upgrade path: clear
- * `two_factor_grace_ends_at` when the requirement stops applying.
+ * `two_factor_grace_ends_at` when the requirement stops applying. The first
+ * deadline is also logged as `two_factor_grace_started` so leaving and
+ * rejoining cannot renew it; `audit:prune` erases that entry after the audit
+ * retention, and a rejoin after that gets a fresh clock. Upgrade path: keep
+ * the first deadline on a row that outlives the membership.
  */
 final readonly class TwoFactorPolicy
 {
@@ -64,10 +70,47 @@ final readonly class TwoFactorPolicy
             return;
         }
 
-        OrganizationMembership::query()
+        $deadline = now()->addDays($organization->two_factor_grace_days);
+        $earlier = $this->earliestLoggedDeadline($user, $organization);
+
+        $started = OrganizationMembership::query()
             ->where('organization_id', $organization->id)
             ->where('user_id', $user->id)
             ->whereNull('two_factor_grace_ends_at')
-            ->update(['two_factor_grace_ends_at' => now()->addDays($organization->two_factor_grace_days)]);
+            ->update(['two_factor_grace_ends_at' => $earlier instanceof CarbonInterface && $earlier->lessThan($deadline) ? $earlier : $deadline]);
+
+        if ($started === 1 && ! $earlier instanceof CarbonInterface) {
+            Activity::query()->create([
+                'organization_id' => $organization->id,
+                'log_name' => 'audit',
+                'description' => 'two_factor_grace_started Organization',
+                'subject_type' => $organization->getMorphClass(),
+                'subject_id' => $organization->getKey(),
+                'event' => 'two_factor_grace_started',
+                'causer_type' => $user->getMorphClass(),
+                'causer_id' => $user->getKey(),
+                'properties' => ['after' => ['deadline' => $deadline->toIso8601String()]],
+            ]);
+        }
+    }
+
+    /**
+     * The deadline of the first grace period this person was given in this
+     * organization, read from the audit log because leaving deletes the
+     * membership row that held the clock.
+     */
+    private function earliestLoggedDeadline(User $user, Organization $organization): ?CarbonInterface
+    {
+        $entry = Activity::withoutOrganizationScope()
+            ->where('organization_id', $organization->id)
+            ->where('event', 'two_factor_grace_started')
+            ->where('causer_type', $user->getMorphClass())
+            ->where('causer_id', $user->getKey())
+            ->oldest()
+            ->first();
+
+        $deadline = data_get($entry?->properties, 'after.deadline');
+
+        return is_string($deadline) ? Date::parse($deadline) : null;
     }
 }

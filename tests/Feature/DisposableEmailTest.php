@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Actions\CreateUser;
+use App\Exceptions\DisposableEmailException;
 use App\Imports\OrganizationInvitationImport;
 use App\Models\Activity;
 use App\Models\Organization;
@@ -9,10 +11,12 @@ use App\Models\OrganizationInvitation;
 use App\Models\SocialAccount;
 use App\Models\User;
 use App\Models\WaitlistEntry;
+use App\Support\DisposableEmail;
 use App\Support\OrganizationContext;
 use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Laravel\Socialite\Facades\Socialite;
@@ -158,3 +162,18 @@ it('hides the unblock list from a non-admin with a 404', function (): void {
         ->patch(route('admin.settings.update'), ['signup_mode' => 'open', 'ai_kill_switch' => false, 'allowed_email_senders' => 'mailinator.com'])
         ->assertNotFound();
 });
+
+it('blocks a blocklisted domain written with fullwidth or ideographic characters', function (string $email): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+
+    expect(resolve(DisposableEmail::class)->isBlocked($email))->toBeTrue()
+        ->and(fn () => resolve(CreateUser::class)->handle(['name' => 'Ada', 'email' => $email], 'correct-horse-9!'))
+        ->toThrow(DisposableEmailException::class);
+
+    resolve(OrganizationContext::class)->runAs($organization, function () use ($email): void {
+        $import = resolve(OrganizationInvitationImport::class);
+
+        expect(Validator::make(['email' => $email, 'role' => 'Member'], $import->rules())->fails())->toBeTrue();
+    });
+})->with(['fullwidth m' => ['q@ｍailinator.com'], 'ideographic dot' => ['b@mailinator。com']]);
