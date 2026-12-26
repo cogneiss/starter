@@ -6,6 +6,7 @@ use App\Enums\AiAutoTopUpStop;
 use App\Models\Activity;
 use App\Models\AiAutoTopUpSetting;
 use App\Models\Organization;
+use App\Models\Subscription;
 use App\Models\User;
 
 beforeEach(function (): void {
@@ -17,6 +18,7 @@ beforeEach(function (): void {
     ]);
 
     $this->organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_topup']);
+    Subscription::factory()->for($this->organization)->create();
     $this->owner = User::factory()->forOrganization($this->organization)->create();
 });
 
@@ -114,6 +116,7 @@ it('refuses a body that is not valid and stores nothing', function (array $overr
     'unpriced pack' => [['pack' => 'large'], 'pack'],
     'threshold outside the presets' => [['threshold_micros' => 7_000_000], 'threshold_micros'],
     'threshold above the pack credit' => [['threshold_micros' => 25_000_000], 'threshold_micros'],
+    'threshold above the pack credit, as the form posts it' => [['enabled' => '1', 'threshold_micros' => '25000000', 'monthly_limit' => '3', 'consent' => '1'], 'threshold_micros'],
     'limit of zero' => [['monthly_limit' => 0], 'monthly_limit'],
     'limit above the maximum' => [['monthly_limit' => 11], 'monthly_limit'],
 ]);
@@ -127,6 +130,23 @@ it('refuses to turn on without a Stripe customer', function (): void {
 
     expect(settingsFor($this->organization))->toBeNull();
 });
+
+it('refuses to turn on without an active subscription, and still turns off', function (?string $status): void {
+    Subscription::withoutOrganizationScope()->delete();
+
+    if ($status !== null) {
+        Subscription::factory()->for($this->organization)->create(['stripe_status' => $status]);
+    }
+
+    $this->actingAs($this->owner)
+        ->putJson(route('organization-billing.auto-top-up'), topUpBody())
+        ->assertUnprocessable()
+        ->assertJsonValidationErrors(['enabled' => __('ui.billing.credits.auto.subscription_required')]);
+
+    expect(settingsFor($this->organization))->toBeNull();
+
+    $this->actingAs($this->owner)->put(route('organization-billing.auto-top-up'), ['enabled' => false])->assertRedirect();
+})->with([null, 'trialing', 'past_due', 'canceled']);
 
 it('is a 404 while the platform switch is off', function (): void {
     config(['billing.auto_top_up.enabled' => false]);

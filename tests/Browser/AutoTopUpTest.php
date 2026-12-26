@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use App\Models\AiAutoTopUpSetting;
 use App\Models\Organization;
+use App\Models\Subscription;
 use App\Models\User;
 
 beforeEach(function (): void {
@@ -14,6 +15,7 @@ beforeEach(function (): void {
     ]);
 
     $this->organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_browser']);
+    Subscription::factory()->for($this->organization)->create();
 
     $this->actingAs(User::factory()->forOrganization($this->organization)->create());
 });

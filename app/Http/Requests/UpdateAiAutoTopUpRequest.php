@@ -59,7 +59,7 @@ final class UpdateAiAutoTopUpRequest extends FormRequest
         return function (string $attribute, mixed $value, Closure $fail): void {
             $credit = resolve(CreditPackCatalog::class)->find($this->string('pack')->toString())?->creditMicros;
 
-            if ($credit !== null && is_int($value) && $value > $credit) {
+            if ($credit !== null && $this->integer($attribute) > $credit) {
                 $fail(Lang::string('ui.billing.credits.auto.threshold_above_credit'));
             }
         };

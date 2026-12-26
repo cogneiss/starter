@@ -15,13 +15,13 @@ final readonly class UpdateAiAutoTopUp
 {
     /**
      * Save the organization's automatic top-up choice under its row lock and
-     * write one audit entry. Turning it on needs a Stripe customer, records who
-     * agreed, when and to which terms, and clears any earlier stop reason;
-     * turning it off keeps the values it had.
+     * write one audit entry. Turning it on needs a Stripe customer and an
+     * active subscription, records who agreed, when and to which terms, and
+     * clears any earlier stop reason; turning it off keeps the values it had.
      *
      * @param  array{enabled: bool, pack?: string, threshold_micros?: int, monthly_limit?: int}  $input
      *
-     * @throws ValidationException when turning on without a Stripe customer
+     * @throws ValidationException when turning on without a Stripe customer or an active subscription
      */
     public function handle(Organization $organization, User $actor, array $input): AiAutoTopUpSetting
     {
@@ -30,6 +30,10 @@ final readonly class UpdateAiAutoTopUp
 
             if ($input['enabled'] && ! $locked->hasStripeId()) {
                 throw ValidationException::withMessages(['enabled' => __('ui.billing.no_customer')]);
+            }
+
+            if ($input['enabled'] && ! $locked->hasActiveSubscription()) {
+                throw ValidationException::withMessages(['enabled' => __('ui.billing.credits.auto.subscription_required')]);
             }
 
             $setting = AiAutoTopUpSetting::query()->firstOrNew([], [

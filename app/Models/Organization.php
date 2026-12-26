@@ -103,6 +103,18 @@ final class Organization extends Model
             ->exists();
     }
 
+    /**
+     * Whether a subscription of the billing type is active, and nothing less: a
+     * trial has never been paid for, so it does not count.
+     */
+    public function hasActiveSubscription(): bool
+    {
+        return $this->subscriptions()
+            ->where('type', CashierBillingGateway::SUBSCRIPTION)
+            ->where('stripe_status', StripeSubscription::STATUS_ACTIVE)
+            ->exists();
+    }
+
     public function stripeName(): string
     {
         return $this->name;
