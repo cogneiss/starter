@@ -57,7 +57,7 @@ it('offers at most twenty organizations, narrowed on the server by a name search
             ->count('organizations', 1)
             ->where('organizations.0.id', $wanted->id)
             ->where('organizations.0.name', 'Zebra Logistics')
-            ->where('organizations.0.slug', $wanted->slug));
+            ->missing('organizations.0.slug'));
 });
 
 it('is a 404 for anyone who is not a platform admin', function (): void {

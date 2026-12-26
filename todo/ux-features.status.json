@@ -123,6 +123,12 @@
       "name": "file drop zone on the import screen",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/ImportUploadTest.php --compact --no-coverage"
+    },
+    {
+      "id": "ui-primitives-b",
+      "name": "Searchable select (combobox) for the organization pickers",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Unit/Actions/FindOrganizationOptionsTest.php tests/Browser/AdminAiCreditPickerTest.php tests/Browser/AnnouncementAudiencePickerTest.php --compact --no-coverage"
     }
   ]
 }

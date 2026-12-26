@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace App\Http\Controllers\Admin;
 
+use App\Actions\FindOrganizationOptions;
 use App\Actions\SaveAnnouncement;
 use App\Enums\AnnouncementLevel;
 use App\Http\Requests\SaveAnnouncementRequest;
 use App\Models\Announcement;
-use App\Models\Organization;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Http\Request;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -20,14 +21,14 @@ use Inertia\Response;
  */
 final readonly class AdminAnnouncementController
 {
-    public function create(): Response
+    public function create(Request $request, FindOrganizationOptions $organizations): Response
     {
-        return $this->form(null);
+        return $this->form($request, $organizations, null);
     }
 
-    public function edit(Announcement $announcement): Response
+    public function edit(Request $request, FindOrganizationOptions $organizations, Announcement $announcement): Response
     {
-        return $this->form($announcement);
+        return $this->form($request, $organizations, $announcement);
     }
 
     public function store(SaveAnnouncementRequest $request, SaveAnnouncement $action): RedirectResponse
@@ -51,8 +52,10 @@ final readonly class AdminAnnouncementController
         return $this->saved(__('Announcement deleted.'));
     }
 
-    private function form(?Announcement $announcement): Response
+    private function form(Request $request, FindOrganizationOptions $organizations, ?Announcement $announcement): Response
     {
+        $search = $request->string('search')->trim()->value();
+
         return Inertia::render('admin/announcement', [
             'announcement' => $announcement instanceof Announcement ? [
                 'id' => $announcement->id,
@@ -64,7 +67,8 @@ final readonly class AdminAnnouncementController
                 'organization_id' => $announcement->organization_id,
             ] : null,
             'levels' => array_column(AnnouncementLevel::cases(), 'value'),
-            'organizations' => Organization::query()->orderBy('name')->get(['id', 'name']),
+            'search' => $search,
+            'organizations' => $organizations->handle($search, $announcement?->organization_id),
         ]);
     }
 
