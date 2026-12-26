@@ -66,3 +66,13 @@ parameters:
             message: '#^Unused App\\Http\\Controllers\\StripeWebhookController::handleCustomerSubscriptionTrialWillEnd$#'
             identifier: shipmonk.deadMethod
             reportUnmatched: false
+
+        # Only the billing layer writes these cases. A project installed without
+        # billing keeps the two models that cast them (the ai layer's edits to
+        # config/audit.php and config/conventions.php name those models, so the
+        # billing layer cannot cut the same lines), and with the writers gone no
+        # case is named anywhere.
+        -
+            message: '#^Unused App\\Enums\\AiAutoTopUp(Status|Stop)::#'
+            identifier: shipmonk.deadEnumCase
+            reportUnmatched: false

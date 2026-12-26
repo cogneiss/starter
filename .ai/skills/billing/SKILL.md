@@ -64,3 +64,14 @@ trial.
    `FakeBillingGateway`, assert quantity, identifier and a retry with the same
    identifier. Usage is never read from Stripe and never sent twice for one window.
 
+## Change the automatic top-up
+
+1. Read `wiki/operations/ops-billing.md` ("Automatic top-up") and the docblock of
+   `app/Actions/RunAiAutoTopUp.php`, which names the known limits.
+2. A new stop reason is a case of `AiAutoTopUpStop`, a line in `lang/<locale>/ui.php`
+   under `billing.credits.auto.stopped`, and a branch in `qualify` or the send path.
+   `tests/Feature/Billing/AutoTopUpPageTest.php` fails until every locale has its copy.
+3. Test a new Stripe call as `tests/Feature/Billing/AutoTopUpChargeTest.php` does,
+   with `FakeBillingGateway`, and assert that a replay with the same keys
+   changes nothing. Add a line to "Before switching on" for what only Stripe can prove.
+

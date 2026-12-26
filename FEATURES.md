@@ -648,6 +648,16 @@ queues a mail to the active owners (`app/Notifications/TrialEndingNotification.p
 unless the subscription ends at or before the trial end. The billing
 page shows the trial's end date, and the trial length on an eligible plan.
 
+**Automatic top-up** — an owner can let the app buy a credit pack when the AI
+balance falls below a chosen threshold (`app/Actions/RunAiAutoTopUp.php`, settled by
+`SettleAiAutoTopUp`). The choice is saved on `organization-billing.auto-top-up` by
+`UpdateAiAutoTopUp`. It is off for the platform until `BILLING_AI_AUTO_TOP_UP=true`,
+needs recorded consent and an `active` subscription, and stops itself, with a mail to the active owners,
+on a refused card, a missing card or a subscription that is no longer `active`;
+the owner then agrees again. The owners are found by `ResolveBillingRecipients`. The monthly limit is the owner's, up to
+`billing.auto_top_up.max_per_month`. Run the Stripe test-mode checks in
+`wiki/operations/ops-billing.md` ("Before switching on") first.
+
 **Payment-failed notice** — `invoice.payment_failed` tells the active owners once per
 invoice, by mail and in the app, with a link to the billing page
 (`app/Notifications/PaymentFailedNotification.php`). Stripe's retries share the invoice
@@ -1325,6 +1335,7 @@ Local loops:
 | `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
 | `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
 | `php artisan billing:sync-seats`               | Reconcile the billed seat quantity of every subscribed organization, daily.    |
+| `php artisan billing:auto-top-up`              | Buy the credit pack of every organization whose AI balance is low and that agreed to it, every five minutes. |
 | `php artisan billing:report-usage`             | Report the metered usage of every subscribed organization to Stripe, hourly.   |
 | `php artisan billing:snapshot-revenue`         | Write today's platform revenue snapshot (MRR and its movement), daily at 00:10. |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
