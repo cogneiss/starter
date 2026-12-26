@@ -17,7 +17,7 @@ code_refs:
     - resources/views/vendor/scramble/docs.blade.php
     - tests/Browser/ApiDocsTest.php
     - tests/Feature/Api/ApiDocsAccessTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Content Security Policy and form friction

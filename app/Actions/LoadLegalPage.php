@@ -38,7 +38,6 @@ final readonly class LoadLegalPage
         throw_unless(is_string($version) && $version !== '', LogicException::class, "The legal document {$file} needs a quoted string version.");
 
         return new LegalPage(
-            document: $document,
             title: $title,
             description: is_string($meta['description'] ?? null) ? $meta['description'] : '',
             version: $version,

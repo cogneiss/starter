@@ -153,3 +153,11 @@ it('keeps one row per user, document and version', function (): void {
 
     expect(fn () => resolve(RecordLegalAcceptance::class)->handle($user))->toThrow(UniqueConstraintViolationException::class);
 });
+
+it('belongs to the user who accepted', function (): void {
+    $user = User::factory()->create();
+
+    $acceptance = LegalAcceptance::factory()->create(['user_id' => $user->id]);
+
+    expect($acceptance->user->is($user))->toBeTrue();
+});

@@ -34,7 +34,7 @@ code_refs:
     - tests/Feature/SignupModeTest.php
     - tests/Feature/WaitlistTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Platform settings, signup modes and the waitlist
@@ -68,6 +68,10 @@ a first social sign-in (`LinkSocialAccount`) both go through it, so one rule
 covers both. A refusal is `RegistrationClosedException`, rendered as a 403 page
 that says registration is closed (`AppServiceProvider`). It never says whether an
 address is invited or listed. An existing user can always sign in.
+
+Whichever mode admits the person, `CreateUser` also calls `RecordLegalAcceptance` in its
+transaction, and the register form requires the `terms` box
+(`resources/js/pages/user/create.tsx`); see [[features/authentication]].
 
 | Mode | Admits |
 | --- | --- |

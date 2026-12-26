@@ -16,7 +16,7 @@ code_refs:
     - database/migrations/2026_12_23_000200_add_run_id_to_ai_confirm_tokens_table.php
     - routes/web.php
     - tests/Feature/Ai/AiProposalInboxTest.php
-updated: 2026-12-22
+updated: 2026-12-26
 ---
 
 # AI proposals inbox
