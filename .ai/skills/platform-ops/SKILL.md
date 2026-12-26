@@ -37,6 +37,7 @@ parameter or a request body. A foreign id is a 404, not a 403.
 `CreateApiToken` returns the plaintext exactly once; only the hash is stored.
 Rotation is create-new, deploy, revoke-old. `tokens:prune` clears expired
 rows. Never build a path that prints a stored token — none exists today.
+Disabling a user refuses their tokens without revoking them.
 
 ## Usage and rate tiers
 
@@ -64,7 +65,8 @@ Retries, attempt counts and deactivation thresholds live in
 
 Sentry (`SENTRY_DSN`) and PostHog (`POSTHOG_KEY`) bind null implementations
 when blank. Zero-key boot is a contract: app, pages and suite all run with an
-empty `.env`.
+empty `.env`. With a PostHog key, a request that has a session sends nothing
+until the visitor accepts the cookie banner.
 
 ## The admin area
 

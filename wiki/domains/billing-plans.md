@@ -23,6 +23,9 @@ code_refs:
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Actions/UpdateOrganizationRole.php
     - app/Http/Controllers/Api/ResourceWriteController.php
+    - app/Data/BillingPricingPlanData.php
+    - resources/js/pages/pricing.tsx
+    - app/Http/Controllers/Concerns/ResolvesBillableOrganization.php
 updated: 2026-12-27
 ---
 
@@ -103,6 +106,15 @@ usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
 `PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
 `PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
 until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
+
+Each plan reaches the browser as `app/Data/BillingPricingPlanData.php`: the
+intervals that can be bought, the amounts, the seat cap, the trial days and the
+enabled features, with no Stripe price id.
+
+Known limit: a signed-in member without `billing.manage` still sees "Choose in
+billing" when billing applies to their organization, and that page answers 403
+(`resources/js/pages/pricing.tsx`,
+`app/Http/Controllers/Concerns/ResolvesBillableOrganization.php`).
 
 ## The free default plan
 

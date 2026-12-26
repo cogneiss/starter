@@ -65,6 +65,11 @@ code_refs:
     - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
     - vendor/laravel/cashier/src/Invoice.php
     - vendor/laravel/cashier/src/SubscriptionBuilder.php
+    - app/Actions/SummarizeRevenue.php
+    - app/Console/Commands/SnapshotRevenueCommand.php
+    - app/Models/RevenueSnapshot.php
+    - app/Data/BillingRevenueData.php
+    - app/Data/BillingRevenuePointData.php
 updated: 2026-12-27
 ---
 
@@ -112,6 +117,14 @@ row is written on the `sync` connection (`viaConnections`), inside the webhook's
 organization context, because a queue worker has none and the row would carry no
 `organization_id`; only the mail is queued. Owners may switch the mail and the in-app notice off separately. The handler
 counts as handled either way, so the audit listener still writes one entry per event.
+
+The trial-ending notice does not ask `CurrentPlan::billable`, so it is still
+sent to an exempt personal organization, or when `billing.enabled` is set to
+false in `config/billing.php` while both Stripe secrets remain. The
+payment-failed notice is not sent in either case
+(`app/Http/Controllers/StripeWebhookController.php`). A blank `STRIPE_SECRET`
+stops both, because the webhook route then answers 404
+(`app/Http/Middleware/EnsureStripeWebhookConfigured.php`).
 
 ## Events to subscribe
 
@@ -440,7 +453,11 @@ and the Stripe sync both ask it.
 ## Revenue
 
 `/admin/revenue` (`app/Http/Controllers/Admin/AdminRevenueController.php`) is a
-platform-admin page, 404 while billing is off. MRR is the list price per seat
+platform-admin page, 404 while billing is off. `app/Actions/SummarizeRevenue.php`
+reads the current figures from the subscriptions and the history from the last
+365 rows of `app/Models/RevenueSnapshot.php`, a table that names no organization.
+They reach the page as `app/Data/BillingRevenueData.php` and, per day or month,
+`app/Data/BillingRevenuePointData.php`. MRR is the list price per seat
 times the seats of each `default` subscription that is `active` or `past_due`
 and has not ended; a yearly price is divided by 12 and rounded down, and a
 subscription set to cancel counts until it ends. Trials, `unpaid`, `incomplete`,
@@ -457,7 +474,8 @@ tax, discounts, credit packs and metered usage are not counted
   (`Plan::amountMicros` returns null) keeps `subscriptions.snapshot_mrr_micros`,
   its last counted value, and shows in the unpriced count. It is never read as 0.
 - **Snapshot.** `billing:snapshot-revenue` runs daily at 00:10
-  (`app/Actions/CaptureRevenueSnapshot.php`) in one transaction, under
+  (`app/Console/Commands/SnapshotRevenueCommand.php`, which does nothing while
+  billing is off, runs `app/Actions/CaptureRevenueSnapshot.php`) in one transaction, under
   `RowSecurity::bypass` (without it row-level security returns no rows and MRR
   reads 0). It compares each subscription's current MRR with
   `snapshot_mrr_micros`: from 0 is new, more is expansion, less but above 0 is

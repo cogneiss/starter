@@ -53,6 +53,14 @@ is member avatars ([[domains/media-library]]). The admin panel and the token-aut
 read API left earlier, with the platform ops layer ([[operations/ops-admin-area]],
 [[operations/ops-read-api]], [[operations/ops-api-tokens]]).
 
+A public pricing page, Microsoft (Entra ID) sign-in and a cookie consent banner
+ship too (`routes/web.php`, `composer.json`,
+[[domains/billing-plans]], [[features/authentication]],
+[[operations/ops-analytics]]). Each is narrow. The pricing page reads its amounts
+from config and not from Stripe. There is no SAML or OIDC flow. Consent is one
+yes or no with no categories, and existing accounts are not asked to accept a
+new version of the terms.
+
 Two entries left this list with the UX layer. Localization shipped, one server
 side set of translation files, a supported-locale list and a key parity test
 ([[domains/ux-i18n]]). So did the upload surface, though not as a general file

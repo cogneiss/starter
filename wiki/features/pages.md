@@ -33,6 +33,9 @@ code_refs:
     - app/Http/Controllers/DashboardController.php
     - app/Http/Controllers/LegalPageController.php
     - app/Actions/LoadLegalPage.php
+    - app/Data/LegalPageData.php
+    - app/Enums/LegalDocument.php
+    - app/Support/Legal/LegalPage.php
 updated: 2026-12-26
 ---
 
@@ -143,7 +146,9 @@ controllers ([[domains/http-layer]]).
 (`app/Http/Controllers/LegalPageController.php`). Each file keeps a quoted `version`
 in its front matter, and a missing file or version throws instead of being skipped,
 because an acceptance row names that version. Both pages are in the sitemap and the
-footer.
+footer. The two documents are the cases of `app/Enums/LegalDocument.php`, so any
+other address is a 404. A loaded file is an `app/Support/Legal/LegalPage.php`,
+and the page receives it rendered as `app/Data/LegalPageData.php`.
 
 `DocController::show` now delegates to the `RenderDocPage` action, the same one
 the in-app help drawer calls, and `config/site.php` carries the `help_topics`

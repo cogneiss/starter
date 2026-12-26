@@ -189,8 +189,8 @@ FEATURE_IMPERSONATION_ENABLED=true
 
 ## Social login
 
-Off until you configure a provider and turn the flag on. Google and GitHub ship
-wired; adding another Socialite provider is a `config/services.php` entry, its
+Off until you configure a provider and turn the flag on. Google, GitHub and
+Microsoft ship wired; adding another Socialite provider is a `config/services.php` entry, its
 name in `EnabledSocialProviders::PROVIDERS`, and a rule in
 `LinkSocialAccount::vouchesFor()` saying how it proves the email is verified.
 
@@ -253,7 +253,8 @@ sign-in is refused.
     `SESSION_DOMAIN` that covers the subdomains is the other fix; custom
     domains cannot share a cookie. Not run in a browser: the cookie behaviour
     is asserted in `SocialAuthControllerTest`, the cross-host callback is
-    reasoned from it. Whether Google and GitHub share the limit was not checked.
+    reasoned from it. Google and GitHub callbacks resolve against `APP_URL` too,
+    so start those there as well.
 
 3. Create a client secret.
 4. In the app manifest, add the optional claims `email` and `xms_edov` to the
@@ -268,6 +269,21 @@ sign-in is refused.
     MICROSOFT_CLIENT_SECRET=...
     MICROSOFT_TENANT=organizations
     ```
+
+## Billing prices
+
+Billing stays off until `STRIPE_SECRET` is set. The public `/pricing` page does
+not ask Stripe what a plan costs. It shows the amounts from `.env`, per member,
+in micros (1000000 is one unit of `CASHIER_CURRENCY`):
+
+```dotenv
+BILLING_PRO_AMOUNT_MICROS_MONTHLY=
+BILLING_PRO_AMOUNT_MICROS_YEARLY=
+```
+
+A blank value reads "Price shown at checkout". Nothing compares these with the
+Stripe price, so change both together. The revenue page at `/admin/revenue` uses
+the same amounts.
 
 ## The UX layer's optional pieces
 

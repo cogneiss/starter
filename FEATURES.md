@@ -507,8 +507,8 @@ credential resolves, never to a header or a route parameter.
    dismiss for good (`app/Models/Announcement.php`,
    `app/Actions/DismissAnnouncement.php`,
    `resources/js/components/announcement-banners.tsx`). A platform admin can
-   also disable and re-enable a user from the users page: sessions end, API and
-   MCP tokens are refused but kept, and the seat is released
+   also disable and re-enable a user from the users page: sessions end, tokens
+   for `/api/v1` and the remote `/mcp` endpoint are refused but kept, and the seat is released
    (`app/Actions/DisableUser.php`, `app/Actions/EnableUser.php`).
 10. **Idempotency keys for API writes** — `app/Http/Middleware/EnforceIdempotencyKey.php`
     makes a POST, PATCH or DELETE safe to retry: the first request with an
@@ -1343,7 +1343,7 @@ the vulnerable version of X" without cloning the repo.
 
 What the kit leaves out, in three lists: non-goals that will not ship, recipes the wiki tells you how to add, and layers that ship but can be switched off or removed.
 
-Billing, a write API and a media library left these lists and shipped, each in a narrow form: Stripe billing with seat limits and AI credits (a grant per plan period plus Checkout credit packs), writes at `/api/v1` for organization invitations only, and scanned uploads. Localization, custom domains, the role builder, email-domain join, the admin panel, the read API, generated API docs, trials and Stripe Tax shipped too.
+Billing, a write API and a media library left these lists and shipped, each in a narrow form: Stripe billing with seat limits and AI credits (a grant per plan period plus Checkout credit packs), writes at `/api/v1` for organization invitations only, and scanned uploads. Localization, custom domains, the role builder, email-domain join, the admin panel, the read API, generated API docs, trials and Stripe Tax shipped too, as did a public pricing page, Microsoft sign-in and a cookie consent banner. Those three are narrow: prices come from config and not from Stripe, there is no SAML or OIDC flow, and consent is one yes or no with no categories. Existing accounts are not asked to accept a new version of the terms.
 
 #### Non-goals
 
