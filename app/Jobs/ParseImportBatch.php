@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Jobs;
 
 use App\Actions\PromoteTempUpload;
+use App\Exceptions\UnreadableSpreadsheet;
 use App\Imports\ImportContract;
 use App\Imports\ImportRegistry;
 use App\Imports\ImportRunner;
@@ -15,12 +16,13 @@ use App\Models\TempUpload;
 use App\Models\User;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
+use App\Support\Spreadsheets\SpreadsheetRows;
 use Generator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
-use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
+use OpenSpout\Common\Exception\OpenSpoutException;
 use Throwable;
 
 /**
@@ -73,7 +75,10 @@ final class ParseImportBatch implements ShouldQueue
                 return;
             }
 
-            $this->parse($batch, $import);
+            if (! $this->parse($batch, $import)) {
+                return;
+            }
+
             $this->execute($batch, $import, $user, $runner, ImportRow::PENDING);
 
             $batch->forceFill(['status' => 'complete'])->save();
@@ -126,48 +131,49 @@ final class ParseImportBatch implements ShouldQueue
     }
 
     /**
-     * Stream the file into rows, a chunk at a time.
+     * Stream the file into rows, a chunk at a time. A file that cannot be read
+     * rejects the batch and leaves no rows behind.
      */
-    private function parse(ImportBatch $batch, ImportContract $import): void
+    private function parse(ImportBatch $batch, ImportContract $import): bool
     {
         $upload = $batch->tempUpload;
         assert($upload instanceof TempUpload);
 
-        $stream = Storage::disk($upload->disk)->readStream($upload->path);
-        assert(is_resource($stream));
+        try {
+            $rows = resolve(SpreadsheetRows::class)->read($upload->disk, $upload->path);
 
-        LazyCollection::make(fn (): Generator => yield from $this->lines($stream, $import))
-            ->chunk(self::CHUNK)
-            ->each(fn (LazyCollection $chunk): mixed => $batch->rows()->createMany($chunk->all()));
+            LazyCollection::make(fn (): Generator => yield from $this->lines($rows, $import))
+                ->chunk(self::CHUNK)
+                ->each(fn (LazyCollection $chunk): mixed => $batch->rows()->createMany($chunk->all()));
+        } catch (UnreadableSpreadsheet|OpenSpoutException) {
+            $batch->rows()->delete();
+            $batch->forceFill(['status' => 'rejected'])->save();
+
+            return false;
+        }
+
+        return true;
     }
 
     /**
-     * @param  resource  $stream
+     * @param  Generator<int, list<string>>  $rows
      * @return Generator<int, array<string, mixed>>
      */
-    private function lines(mixed $stream, ImportContract $import): Generator
+    private function lines(Generator $rows, ImportContract $import): Generator
     {
-        $number = 0;
-
-        try {
-            while (($values = fgetcsv($stream, escape: '\\')) !== false) {
-                $number++;
-
-                // The first line is the heading row the template wrote.
-                if ($number === 1) {
-                    continue;
-                }
-
-                $data = [];
-
-                foreach ($import->columns() as $index => $column) {
-                    $data[$column] = mb_trim($values[$index] ?? '');
-                }
-
-                yield ['line_number' => $number, 'data' => $data, 'status' => ImportRow::PENDING];
+        foreach ($rows as $number => $values) {
+            // The first line is the heading row the template wrote.
+            if ($number === 1) {
+                continue;
             }
-        } finally {
-            fclose($stream);
+
+            $data = [];
+
+            foreach ($import->columns() as $index => $column) {
+                $data[$column] = mb_trim($values[$index] ?? '');
+            }
+
+            yield ['line_number' => $number, 'data' => $data, 'status' => ImportRow::PENDING];
         }
     }
 

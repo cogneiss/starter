@@ -395,6 +395,10 @@ return [
         'save' => 'Opslaan',
     ],
 
+    'imports' => [
+        'upload_hint' => 'Upload een CSV- of Excel-bestand. Er wordt niets aangemaakt voordat het bestand is gescand en gelezen.',
+    ],
+
     'import' => [
         'title' => 'Importeren',
         'summary' => ':imported geïmporteerd, :failed mislukt',
