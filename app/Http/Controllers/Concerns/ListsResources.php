@@ -48,15 +48,7 @@ trait ListsResources
             $shape($query);
         }
 
-        // Saved views are per-organization; the admin control plane runs with
-        // no organization context, so there it simply has none.
-        /** @var Collection<int, SavedSearch> $searches */
-        $searches = resolve(OrganizationContext::class)->id() === null
-            ? new Collection
-            : SavedSearch::ownedBy($request->user())
-                ->where('resource', $resource->key())
-                ->orderBy('name')
-                ->get();
+        $searches = $this->savedSearches($request, $resource);
 
         $listQuery = $this->listQuery($request, $resource, $searches);
 
@@ -102,7 +94,7 @@ trait ListsResources
 
         return resolve(ExportResource::class)->handle(
             $resource,
-            ResourceQuery::fromRequest($request, $resource),
+            $this->listQuery($request, $resource, $this->savedSearches($request, $resource)),
             $request->user(),
             $this->exportFormat($request) ?? ExportFormat::Csv,
         );
@@ -117,6 +109,23 @@ trait ListsResources
     protected function findListed(string $key, string $id): Model
     {
         return resolve(ResourceRegistry::class)->get($key)->scopedQuery()->findOrFail($id);
+    }
+
+    /**
+     * The saved views this person keeps for the list. Saved views are
+     * per-organization; the admin control plane runs with no organization
+     * context, so there it simply has none.
+     *
+     * @return Collection<int, SavedSearch>
+     */
+    private function savedSearches(Request $request, ResourceContract $resource): Collection
+    {
+        return resolve(OrganizationContext::class)->id() === null
+            ? new Collection
+            : SavedSearch::ownedBy($request->user())
+                ->where('resource', $resource->key())
+                ->orderBy('name')
+                ->get();
     }
 
     /**
