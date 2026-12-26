@@ -75,11 +75,11 @@ final readonly class ExportResource
 
             fputcsv($handle, array_column($columns, 'label'), escape: '\\');
 
-            foreach ($rows->lazyById(self::CHUNK) as $record) {
+            foreach ($this->streamed($rows) as $record) {
                 $fields = [];
 
                 foreach ($columns as $column) {
-                    $fields[] = $column->valueFor($record);
+                    $fields[] = $this->neutralized($column->valueFor($record));
                 }
 
                 fputcsv($handle, $fields, escape: '\\');
@@ -90,9 +90,34 @@ final readonly class ExportResource
     }
 
     /**
+     * Chunked by offset, so the order has to be total: a sort already ends on
+     * the primary key, an unsorted list gets one here.
+     *
+     * @param  Builder<covariant Model>  $rows
+     * @return LazyCollection<int, Model>
+     */
+    private function streamed(Builder $rows): LazyCollection
+    {
+        if (($rows->getQuery()->orders ?? []) === []) {
+            $rows->orderBy($rows->getModel()->getQualifiedKeyName());
+        }
+
+        return $rows->lazy(self::CHUNK);
+    }
+
+    /**
+     * A value a spreadsheet would run as a formula, made plain text: a leading
+     * apostrophe is how Excel and Sheets are told to show it as typed.
+     */
+    private function neutralized(string $value): string
+    {
+        return $value !== '' && str_contains("=+-@\t\r", $value[0]) ? "'".$value : $value;
+    }
+
+    /**
      * The same rows as an xlsx file. The file is built inside the stream
      * callback, so every query runs where the caller's row-security bypass
-     * applies, and it is removed once it has been sent.
+     * applies, and it is unlinked as soon as it is open.
      *
      * Known limit: an xlsx sheet holds 1,048,576 rows; past that the export
      * fails and CSV is the way.
@@ -103,17 +128,22 @@ final readonly class ExportResource
     private function xlsx(ResourceContract $resource, array $columns, Builder $rows): StreamedResponse
     {
         return response()->streamDownload(function () use ($columns, $rows): void {
-            $lines = $rows->lazyById(self::CHUNK)->map(
+            $lines = $this->streamed($rows)->map(
                 fn (Model $record): array => array_map(fn (ResourceColumn $column): string => $column->valueFor($record), $columns),
             );
 
             $path = new SpreadsheetWriter()->write(LazyCollection::make([array_column($columns, 'label')])->concat($lines));
 
-            try {
-                readfile($path);
-            } finally {
-                File::delete($path);
-            }
+            $handle = fopen($path, 'rb');
+
+            // Unlinked while open: a client that hangs up skips any cleanup
+            // after the send, and the data stays readable through the handle.
+            File::delete($path);
+
+            throw_if($handle === false, RuntimeException::class, 'Cannot open the export file.');
+
+            fpassthru($handle);
+            fclose($handle);
         }, $resource->key().'.xlsx', ['Content-Type' => ExportFormat::Xlsx->mime()]);
     }
 }

@@ -35,6 +35,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Import tests/Unit/Support/SpreadsheetsTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
+    },
+    {
+            "id": "fix-export",
+            "name": "Export review fixes: chunk order, CSV formulas, default view, unlinked temp file, writer cleanup",
+            "depends_on": [
+                "xlsx-b"
+            ],
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/Resources/ExportFixesTest.php tests/Feature/Resources/XlsxExportTest.php --compact --no-coverage"
         }
     ]
 }
