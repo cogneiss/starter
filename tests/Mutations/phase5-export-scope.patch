@@ -2,7 +2,7 @@ diff --git a/app/Actions/ExportResource.php b/app/Actions/ExportResource.php
 index bd25c17..f10a91f 100644
 --- a/app/Actions/ExportResource.php
 +++ b/app/Actions/ExportResource.php
-@@ -55,7 +55,7 @@ final readonly class ExportResource
+@@ -62,7 +62,7 @@ final readonly class ExportResource
              ]);
          }
 
@@ -10,4 +10,4 @@ index bd25c17..f10a91f 100644
 +        $rows = $query->applyTo($resource->model()::query()->withoutGlobalScopes(), $resource) // control disabled
              ->with(ResourceQuery::relationsIn(array_column($columns, 'key')));
 
-         return response()->streamDownload(function () use ($columns, $rows): void {
+         if ($format === ExportFormat::Xlsx) {

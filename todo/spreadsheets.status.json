@@ -8,6 +8,15 @@
             "depends_on": [],
             "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Support/SpreadsheetsTest.php tests/Feature/Import tests/Unit/LocaleKeyParityTest.php tests/Unit/ArchTest.php --compact --no-coverage"
+        },
+        {
+            "id": "xlsx-b",
+            "name": "Export any list as Excel",
+            "depends_on": [
+                "xlsx-a"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Resources tests/Feature/CrossOrgLeakTest.php tests/Feature/AuditActionsTest.php tests/Feature/AuditPageTest.php tests/Feature/Middleware/ReadOnlyWhileImpersonatingTest.php tests/Feature/Controllers/AdminPagesTest.php tests/Feature/Controllers/AdminAuditTest.php tests/Browser/CsvExportTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
         }
     ]
 }

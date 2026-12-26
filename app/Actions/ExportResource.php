@@ -4,13 +4,18 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Enums\ExportFormat;
 use App\Models\Activity;
 use App\Resources\ResourceColumn;
 use App\Resources\ResourceContract;
 use App\Support\OrganizationContext;
 use App\Support\ResourceQuery;
+use App\Support\Spreadsheets\SpreadsheetWriter;
 use Illuminate\Contracts\Auth\Authenticatable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Facades\File;
+use Illuminate\Support\LazyCollection;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -36,7 +41,7 @@ final readonly class ExportResource
      */
     private const int CHUNK = 500;
 
-    public function handle(ResourceContract $resource, ResourceQuery $query, ?Authenticatable $user): StreamedResponse
+    public function handle(ResourceContract $resource, ResourceQuery $query, ?Authenticatable $user, ExportFormat $format = ExportFormat::Csv): StreamedResponse
     {
         $columns = ResourceColumn::visibleTo($resource->columns(), $user);
 
@@ -52,11 +57,16 @@ final readonly class ExportResource
                 'event' => 'exported',
                 'causer_type' => $user instanceof Model ? $user->getMorphClass() : null,
                 'causer_id' => $user?->getAuthIdentifier(),
+                'properties' => ['format' => $format->value],
             ]);
         }
 
         $rows = $query->applyTo($resource->scopedQuery(), $resource)
             ->with(ResourceQuery::relationsIn(array_column($columns, 'key')));
+
+        if ($format === ExportFormat::Xlsx) {
+            return $this->xlsx($resource, $columns, $rows);
+        }
 
         return response()->streamDownload(function () use ($columns, $rows): void {
             $handle = fopen('php://output', 'w');
@@ -76,6 +86,34 @@ final readonly class ExportResource
             }
 
             fclose($handle);
-        }, $resource->key().'.csv', ['Content-Type' => 'text/csv']);
+        }, $resource->key().'.csv', ['Content-Type' => ExportFormat::Csv->mime()]);
+    }
+
+    /**
+     * The same rows as an xlsx file. The file is built inside the stream
+     * callback, so every query runs where the caller's row-security bypass
+     * applies, and it is removed once it has been sent.
+     *
+     * Known limit: an xlsx sheet holds 1,048,576 rows; past that the export
+     * fails and CSV is the way.
+     *
+     * @param  list<ResourceColumn>  $columns
+     * @param  Builder<covariant Model>  $rows
+     */
+    private function xlsx(ResourceContract $resource, array $columns, Builder $rows): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($columns, $rows): void {
+            $lines = $rows->lazyById(self::CHUNK)->map(
+                fn (Model $record): array => array_map(fn (ResourceColumn $column): string => $column->valueFor($record), $columns),
+            );
+
+            $path = new SpreadsheetWriter()->write(LazyCollection::make([array_column($columns, 'label')])->concat($lines));
+
+            try {
+                readfile($path);
+            } finally {
+                File::delete($path);
+            }
+        }, $resource->key().'.xlsx', ['Content-Type' => ExportFormat::Xlsx->mime()]);
     }
 }

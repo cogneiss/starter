@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Support;
 
 use App\Data\ResourceFilterData;
+use App\Enums\ExportFormat;
 use App\Resources\ResourceContract;
 use Illuminate\Contracts\Database\Query\Expression as ExpressionContract;
 use Illuminate\Database\Eloquent\Builder;
@@ -82,11 +83,12 @@ final class ResourceQuery extends Data
     ) {}
 
     /**
-     * Whether the request asked for a list as a CSV export.
+     * The spreadsheet format the request asked for, or null when it asked for
+     * the page. CSV wins when a client accepts both.
      */
-    public static function wantsCsv(Request $request): bool
+    public static function exportFormat(Request $request): ?ExportFormat
     {
-        return in_array('text/csv', $request->getAcceptableContentTypes(), true);
+        return ExportFormat::acceptedBy($request->getAcceptableContentTypes());
     }
 
     public static function fromRequest(Request $request, ResourceContract $resource): self

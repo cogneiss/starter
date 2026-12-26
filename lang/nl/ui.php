@@ -20,6 +20,11 @@ return [
         'dropped' => 'Neergezet op positie',
         'cancelled' => 'Verplaatsen geannuleerd',
     ],
+    'table' => [
+        'export' => 'Exporteren',
+        'export_csv' => 'CSV',
+        'export_xlsx' => 'Excel (.xlsx)',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',
