@@ -28,6 +28,17 @@ done
 export PATH
 
 main="$(dirname "$(git rev-parse --path-format=absolute --git-common-dir)")"
+
+# A worktree inside the main checkout is untracked clutter there, and every
+# check that walks the tree (lint, agents:context, the IDE) reads it twice.
+here="$(pwd -P)"
+case "$here" in
+    "$main"/*)
+        echo "worktree-setup: $here is inside the main checkout ($main)." >&2
+        echo "worktree-setup: remove it (git worktree remove --force \"$here\") and create it beside the repository: git worktree add \"$(dirname "$main")/$(basename "$here")\" <branch>" >&2
+        exit 1
+        ;;
+esac
 slug="$(php -r 'echo strtolower(preg_replace("/[^A-Za-z0-9]+/", "_", basename(getcwd())));')"
 
 if [ ! -f .env ] && [ -f "$main/.env" ]; then
