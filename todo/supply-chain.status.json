@@ -1,0 +1,12 @@
+{
+    "plan": "supply-chain tripwire, OSV scan and a 7-day npm cooldown",
+    "created": "2026-12-26",
+    "phases": [
+        {
+            "id": "guard-and-cooldown",
+            "name": "supply-chain guard, OSV workflow and 7-day bun cooldown",
+            "status": "failing",
+            "command": "bin/supply-chain-guard && vendor/bin/pest tests/Feature/Docs/SupplyChainGuardTest.php tests/Feature/Docs/DependencyCooldownTest.php tests/Unit/Conventions/MutationPatchesApplyTest.php --compact --no-coverage"
+        }
+    ]
+}

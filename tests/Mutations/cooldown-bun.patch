@@ -1,8 +1,8 @@
 diff --git a/bunfig.toml b/bunfig.toml
-index 0d73d63..f97344e 100644
+index 0000000..0000000 100644
 --- a/bunfig.toml
 +++ b/bunfig.toml
-@@ -1,3 +1,2 @@
- [install]
- # Only install package versions published at least 1 day ago (in seconds).
--minimumReleaseAge = 86400
+@@ -4,3 +4,2 @@
+ # advisory and the owner's approval date in a comment. Keep .ncurc.json cooldown
+ # in step: ncu would otherwise propose versions bun then refuses.
+-minimumReleaseAge = 604800

@@ -1,0 +1,125 @@
+#!/usr/bin/env php
+<?php
+
+declare(strict_types=1);
+
+/*
+ * Refuse the shape of a supply-chain attack in the tracked files. It runs from
+ * .githooks/pre-commit (--staged) and from the `secrets` job in ci.yml.
+ *
+ *   S1  a tracked .env or .env.* file other than .env.example
+ *   S2  .gitignore has no line that is exactly `.env`
+ *   S3  decode-then-run in a js, cjs, mjs, ts, tsx or jsx file: eval(atob,
+ *       Function(atob, atob(process.env, eval(await, eval(Buffer.from
+ *   S4  a preinstall, install, postinstall or prepare script in a tracked package.json
+ *   S5  .npmrc without ignore-scripts=true, or a non-empty trustedDependencies
+ *   S6  a URL in bun.lock whose host is not registry.npmjs.org
+ *
+ * --staged judges the index (`git show :<path>`); with no argument the working
+ * tree files that git tracks are read. A finding prints the rule and the path,
+ * never the matching line, because that line could hold a secret. S3 reads only
+ * script files, so this file and its test, which name the patterns, are skipped.
+ *
+ * There is no bypass flag. A rule that is wrong gets narrowed here, in review,
+ * not removed or switched off for one commit.
+ *
+ * Known limit: CI runs this on the runner image's own PHP, because the `secrets`
+ * job has no setup-php step. Keep it to PHP 8.3 syntax and core functions, with
+ * no autoload.
+ *
+ * Exit codes: 0 clean, 1 findings, 2 misuse or a failing git call.
+ *
+ * Usage: bin/supply-chain-guard [--staged]
+ */
+
+$arguments = array_slice($argv, 1);
+
+if ($arguments !== [] && $arguments !== ['--staged']) {
+    fwrite(STDERR, 'usage: bin/supply-chain-guard [--staged]'.PHP_EOL);
+    exit(2);
+}
+
+$staged = $arguments === ['--staged'];
+
+$listing = shell_exec('git ls-files -z 2>/dev/null');
+
+if (! is_string($listing)) {
+    fwrite(STDERR, 'supply-chain-guard: git ls-files failed'.PHP_EOL);
+    exit(2);
+}
+
+$paths = array_values(array_filter(explode("\0", $listing), fn (string $path): bool => $path !== ''));
+
+/**
+ * @return string|null null when the file cannot be read
+ */
+function contents(string $path, bool $staged): ?string
+{
+    if ($staged) {
+        $blob = shell_exec('git show '.escapeshellarg(':'.$path).' 2>/dev/null');
+
+        return is_string($blob) ? $blob : null;
+    }
+
+    $body = is_file($path) ? file_get_contents($path) : false;
+
+    return $body === false ? null : $body;
+}
+
+$findings = [];
+
+if (! in_array('.gitignore', $paths, true) || ! in_array('.env', preg_split('/\R/', (string) contents('.gitignore', $staged)) ?: [], true)) {
+    $findings[] = 'S2 .gitignore: no line that is exactly .env';
+}
+
+$npmrc = in_array('.npmrc', $paths, true) ? contents('.npmrc', $staged) : null;
+
+if ($npmrc === null || preg_match('/^ignore-scripts\s*=\s*true\s*$/m', $npmrc) !== 1) {
+    $findings[] = 'S5 .npmrc: ignore-scripts=true is missing';
+}
+
+foreach ($paths as $path) {
+    $name = basename($path);
+
+    if (($name === '.env' || str_starts_with($name, '.env.')) && $name !== '.env.example') {
+        $findings[] = "S1 {$path}: an env file is tracked";
+    }
+
+    $body = contents($path, $staged);
+
+    if ($body === null) {
+        continue;
+    }
+
+    if (preg_match('/\.(?:js|cjs|mjs|ts|tsx|jsx)$/', $path) === 1
+        && preg_match('/\b(?:eval\(\s*(?:atob|await|Buffer\.from)|Function\(\s*atob|atob\(\s*process\.env)/', $body) === 1) {
+        $findings[] = "S3 {$path}: decodes and runs code";
+    }
+
+    if ($name === 'package.json') {
+        $manifest = json_decode($body, true);
+        $manifest = is_array($manifest) ? $manifest : [];
+        $scripts = is_array($manifest['scripts'] ?? null) ? $manifest['scripts'] : [];
+
+        foreach (['preinstall', 'install', 'postinstall', 'prepare'] as $hook) {
+            if (array_key_exists($hook, $scripts)) {
+                $findings[] = "S4 {$path}: has a {$hook} script";
+            }
+        }
+
+        if (! empty($manifest['trustedDependencies'])) {
+            $findings[] = "S5 {$path}: trustedDependencies is not empty";
+        }
+    }
+
+    if ($name === 'bun.lock' && preg_match_all('~https?://([^/\s"\']+)~', $body, $hosts) > 0
+        && array_diff($hosts[1], ['registry.npmjs.org']) !== []) {
+        $findings[] = "S6 {$path}: a URL points outside registry.npmjs.org";
+    }
+}
+
+foreach ($findings as $finding) {
+    fwrite(STDERR, $finding.PHP_EOL);
+}
+
+exit($findings === [] ? 0 : 1);

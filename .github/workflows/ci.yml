@@ -236,6 +236,11 @@ jobs:
         with:
           fetch-depth: 0
 
+      # Deterministic and about the diff, so it may block. It runs on the runner
+      # image's own PHP: this job has no setup-php step.
+      - name: Supply Chain Guard
+        run: bin/supply-chain-guard
+
       - name: Install gitleaks
         run: |
           curl -sSfL "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz" \

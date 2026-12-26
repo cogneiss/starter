@@ -15,6 +15,10 @@ fully_staged() {
     done
 }
 
+# Refuse the shape of a supply-chain attack before the fixers rewrite and restage
+# anything. It runs on every commit, including ones with no PHP or TS.
+bin/supply-chain-guard --staged || exit 1
+
 export NODE_OPTIONS='--experimental-strip-types'
 
 # Pint can need a second pass (statement_indentation after an inserted blank line),

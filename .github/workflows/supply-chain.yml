@@ -1,0 +1,57 @@
+name: supply-chain
+
+# Scheduled and never a required check: the answer changes when the OSV database
+# does, not when the diff does. The guard in ci.yml is the blocking half.
+on:
+  schedule:
+    - cron: "23 5 * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  osv:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+
+      - name: Install osv-scanner
+        run: |
+          curl -sSfL -o osv-scanner "https://github.com/google/osv-scanner/releases/download/v${OSV_SCANNER_VERSION}/osv-scanner_linux_amd64"
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  osv-scanner" | sha256sum -c -
+          chmod +x osv-scanner
+          sudo mv osv-scanner /usr/local/bin/osv-scanner
+        env:
+          OSV_SCANNER_VERSION: 2.8.1
+
+      # Adds what the audits in composer test:audit leave out: dev dependencies.
+      - name: Scan Lockfiles
+        run: osv-scanner scan source --lockfile composer.lock --lockfile bun.lock --config osv-scanner.toml
+
+      # `is:open` keeps a week of findings in one thread, as nightly.yml does.
+      - name: Open An Issue On Failure
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: |
+          gh label create supply-chain --force
+          existing="$(gh issue list --label supply-chain --state open --limit 1 --json number --jq '.[0].number')"
+
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "The OSV scan still reports findings: $RUN_URL"
+          else
+            gh issue create \
+              --title "OSV scan reports vulnerable dependencies" \
+              --label supply-chain \
+              --body "osv-scanner found vulnerabilities in composer.lock or bun.lock: $RUN_URL"
+          fi

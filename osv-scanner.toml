@@ -1,0 +1,6 @@
+# Read by .github/workflows/supply-chain.yml. The scan covers dev dependencies,
+# which `composer test:audit` leaves out.
+
+[[IgnoredVulns]]
+id = "GHSA-fc5q-39xc-vjpf"
+reason = "Already ignored by `composer test:audit` (bun audit --ignore); the reason is recorded there."
