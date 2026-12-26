@@ -10,6 +10,7 @@ use App\Models\AiAutoTopUpSetting;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
 use App\Models\Subscription;
+use App\Models\User;
 use App\Support\OrganizationContext;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Queue\ShouldBeUnique;
@@ -30,7 +31,8 @@ beforeEach(function (): void {
 function sweepOrganization(bool $enabled, bool $pending = false): Organization
 {
     $organization = Organization::factory()->create(['personal' => false, 'stripe_id' => 'cus_'.fake()->unique()->lexify('??????')]);
-    AiAutoTopUpSetting::factory()->create(['organization_id' => $organization->id, 'enabled' => $enabled]);
+    $consenter = User::factory()->forOrganization($organization)->create();
+    AiAutoTopUpSetting::factory()->create(['organization_id' => $organization->id, 'consented_by_id' => $consenter->id, 'enabled' => $enabled]);
     Subscription::factory()->for($organization)->create(['stripe_status' => 'active']);
 
     if ($pending) {
@@ -86,7 +88,7 @@ it('runs in the context of its organization and calls the action once', function
 
     dispatch_sync(new TopUpAiCredit($organization->id));
 
-    expect($gateway->methods())->toBe(['createCreditInvoice', 'payInvoice'])
+    expect($gateway->methods())->toBe(['createCreditInvoice', 'finalizeCreditInvoice', 'payInvoice'])
         ->and($gateway->calls[0][1])->toBe($organization->id)
         ->and(sweepBalance($organization))->toBe(10_000_000)
         ->and(resolve(OrganizationContext::class)->has())->toBeFalse();

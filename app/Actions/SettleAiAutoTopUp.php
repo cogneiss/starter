@@ -8,6 +8,7 @@ use App\Enums\AiAutoTopUpStatus;
 use App\Models\AiAutoTopUp;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 
 /**
@@ -22,23 +23,31 @@ final readonly class SettleAiAutoTopUp
 {
     public function __construct(private GrantAiCredits $grant, private OrganizationContext $context) {}
 
+    /**
+     * The organization is locked before the row, as in the run, and the row is
+     * read again: the caller's copy may be older than another worker's answer.
+     */
     public function handle(Organization $organization, AiAutoTopUp $topUp, string $invoiceId): void
     {
-        if ($topUp->stripe_invoice_id !== null && $topUp->stripe_invoice_id !== $invoiceId) {
-            Log::warning('An automatic top-up was named by an invoice it does not hold.', ['top_up' => $topUp->id]);
+        $this->context->runAs($organization, fn () => DB::transaction(function () use ($organization, $topUp, $invoiceId): void {
+            Organization::withTrashed()->whereKey($organization->getKey())->lockForUpdate()->first();
+            $row = AiAutoTopUp::query()->whereKey($topUp->getKey())->lockForUpdate()->firstOrFail();
 
-            return;
-        }
+            if ($row->stripe_invoice_id !== null && $row->stripe_invoice_id !== $invoiceId) {
+                Log::warning('An automatic top-up was named by an invoice it does not hold.', ['top_up' => $row->id]);
 
-        $this->grant->handle($organization, $topUp->credit_micros, "auto_top_up:{$topUp->pack}", null, $invoiceId);
+                return;
+            }
 
-        $this->context->runAs($organization, function () use ($topUp, $invoiceId): void {
-            $topUp->forceFill([
+            $this->grant->handle($organization, $row->credit_micros, "auto_top_up:{$row->pack}", null, $invoiceId);
+
+            $row->forceFill([
                 'status' => AiAutoTopUpStatus::Succeeded,
                 'stripe_invoice_id' => $invoiceId,
                 'failure_reason' => null,
-                'settled_at' => $topUp->settled_at ?? now(),
+                // A failed row that is paid after all counts in the month of the payment.
+                'settled_at' => $row->status === AiAutoTopUpStatus::Succeeded ? $row->settled_at : now(),
             ])->save();
-        });
+        }));
     }
 }

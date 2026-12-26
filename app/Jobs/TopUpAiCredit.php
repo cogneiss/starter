@@ -19,7 +19,7 @@ use Illuminate\Queue\Attributes\UniqueFor;
  * One automatic top-up run for one organization. One try, because the next
  * sweep is the retry and the action resumes where a crash left off. Unique per
  * organization, for a finite time, so a slow Stripe call is not met by a second
- * run.
+ * run. An archived organization is bound too, so its open charge can be closed.
  */
 #[Tries(1)]
 #[UniqueFor(600)]
@@ -44,7 +44,7 @@ final class TopUpAiCredit implements OrganizationAware, ShouldBeUnique, ShouldQu
      */
     public function middleware(): array
     {
-        return [new WithOrganizationContext];
+        return [new WithOrganizationContext(withTrashed: true)];
     }
 
     public function handle(RunAiAutoTopUp $run, OrganizationContext $context): void

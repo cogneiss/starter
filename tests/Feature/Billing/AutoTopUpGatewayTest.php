@@ -45,10 +45,14 @@ function withCustomerCard(?string $card, FakeStripeHttpClient $stripe): void
     $stripe->responses['get /v1/customers/cus_topup'] = [200, ['id' => 'cus_topup', 'object' => 'customer', 'invoice_settings' => ['default_payment_method' => $card]]];
 }
 
-it('creates, fills and finalizes an invoice with the subscription card and a key per step', function (): void {
+it('creates a draft with the subscription card, then fills and finalizes it, with a key per step', function (): void {
     withSubscriptionCard($this->organization, 'pm_sub', $this->stripe);
 
-    $id = $this->gateway->createCreditInvoice($this->organization, 'price_pack', ['credit_pack' => 'small'], 'row1');
+    $id = $this->gateway->createCreditInvoice($this->organization, ['credit_pack' => 'small'], 'row1');
+
+    expect($this->stripe->paths())->toBe(['get /v1/subscriptions/sub_top', 'post /v1/invoices']);
+
+    $this->gateway->finalizeCreditInvoice($this->organization, 'in_fake', 'price_pack', 'row1');
 
     $invoice = requestsTo('/v1/invoices')[0];
     $item = requestsTo('/v1/invoiceitems')[0];
@@ -74,7 +78,7 @@ it('asks Stripe to calculate tax only when tax is on', function (bool $tax): voi
     Cashier::$calculatesTaxes = $tax;
     withCustomerCard('pm_cus', $this->stripe);
 
-    $this->gateway->createCreditInvoice($this->organization, 'price_pack', [], 'row2');
+    $this->gateway->createCreditInvoice($this->organization, [], 'row2');
 
     $params = requestsTo('/v1/invoices')[0][2];
 
@@ -85,7 +89,7 @@ it('falls back to the customer default card when the subscription has none', fun
     withSubscriptionCard($this->organization, null, $this->stripe);
     withCustomerCard('pm_cus', $this->stripe);
 
-    $this->gateway->createCreditInvoice($this->organization, 'price_pack', [], 'row3');
+    $this->gateway->createCreditInvoice($this->organization, [], 'row3');
 
     expect(requestsTo('/v1/invoices')[0][2]['default_payment_method'])->toBe('pm_cus');
 });
@@ -94,7 +98,7 @@ it('reads an expanded payment method object as its id', function (): void {
     withSubscriptionCard($this->organization, null, $this->stripe);
     $this->stripe->responses['get /v1/subscriptions/sub_top'][1]['default_payment_method'] = ['id' => 'pm_obj', 'object' => 'payment_method'];
 
-    $this->gateway->createCreditInvoice($this->organization, 'price_pack', [], 'row4');
+    $this->gateway->createCreditInvoice($this->organization, [], 'row4');
 
     expect(requestsTo('/v1/invoices')[0][2]['default_payment_method'])->toBe('pm_obj');
 
@@ -102,7 +106,7 @@ it('reads an expanded payment method object as its id', function (): void {
     $this->stripe->responses['get /v1/customers/cus_topup'] = [200, ['id' => 'cus_topup', 'object' => 'customer', 'invoice_settings' => ['default_payment_method' => ['id' => 'pm_cobj', 'object' => 'payment_method']]]];
     $this->stripe->responses['get /v1/subscriptions/sub_top'][1]['default_payment_method'] = null;
 
-    $this->gateway->createCreditInvoice($this->organization, 'price_pack', [], 'row4b');
+    $this->gateway->createCreditInvoice($this->organization, [], 'row4b');
 
     expect(requestsTo('/v1/invoices')[0][2]['default_payment_method'])->toBe('pm_cobj');
 });
@@ -110,11 +114,11 @@ it('reads an expanded payment method object as its id', function (): void {
 it('creates nothing without a card or without a customer', function (): void {
     withCustomerCard(null, $this->stripe);
 
-    expect($this->gateway->createCreditInvoice($this->organization, 'price_pack', [], 'row5'))->toBeNull();
+    expect($this->gateway->createCreditInvoice($this->organization, [], 'row5'))->toBeNull();
 
     $bare = Organization::factory()->create(['stripe_id' => null]);
 
-    expect($this->gateway->createCreditInvoice($bare, 'price_pack', [], 'row6'))->toBeNull()
+    expect($this->gateway->createCreditInvoice($bare, [], 'row6'))->toBeNull()
         ->and(requestsTo('/v1/invoices'))->toBe([])
         ->and(requestsTo('/v1/invoiceitems'))->toBe([]);
 });
@@ -164,6 +168,16 @@ it('voids an open invoice, leaves a paid one and accepts a void one', function (
     'paid' => ['paid', false, 0],
     'void' => ['void', true, 0],
 ]);
+
+it('deletes a draft, which Stripe does not void, and accepts one that is gone meanwhile', function (int $status): void {
+    $this->stripe->responses['get /v1/invoices/in_draft'] = [200, ['id' => 'in_draft', 'object' => 'invoice', 'status' => 'draft']];
+    $this->stripe->responses['delete /v1/invoices/in_draft'] = $status === 200
+        ? [200, ['id' => 'in_draft', 'object' => 'invoice', 'deleted' => true]]
+        : [404, ['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such invoice.']]];
+
+    expect($this->gateway->voidInvoice($this->organization, 'in_draft', 'row14'))->toBeTrue()
+        ->and($this->stripe->paths())->toBe(['get /v1/invoices/in_draft', 'delete /v1/invoices/in_draft']);
+})->with([200, 404]);
 
 it('treats an invoice Stripe no longer has as void, so the row can fail', function (): void {
     $this->stripe->responses['get /v1/invoices/in_gone'] = [404, ['error' => ['type' => 'invalid_request_error', 'code' => 'resource_missing', 'message' => 'No such invoice.']]];

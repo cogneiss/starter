@@ -528,7 +528,7 @@ return [
                 'app/Billing/BillingGateway.php' => [
                     ["    /**\n     * A hosted Checkout URL for a one-off payment", "string \$cancelUrl): string;\n\n"],
                     ["use App\\Enums\\AutoTopUpCharge;\n"],
-                    ["\n    /**\n     * A finalized invoice of one unit", "string \$invoiceId, string \$key): bool;\n"],
+                    ["\n    /**\n     * An empty draft invoice, to be", "string \$invoiceId, string \$key): bool;\n"],
                 ],
                 'app/Billing/CashierBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "        return (string) \$checkout->asStripeCheckoutSession()->url;\n    }\n\n"],
@@ -549,8 +549,11 @@ return [
                 'tests/Support/FakeBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "return 'https://checkout.test/pack';\n    }\n\n"],
                     ["use App\\Enums\\AutoTopUpCharge;\n"],
-                    ['    /** What createCreditInvoice answers', "    public bool \$voided = true;\n\n"],
-                    ['    public function createCreditInvoice', "return \$this->voided;\n    }\n\n"],
+                    ['    /** What createCreditInvoice answers', "    public ?Closure \$duringVoid = null;\n\n"],
+                    ['    public function createCreditInvoice', "\$this->paidInvoices, true);\n    }\n\n"],
+                    ["\n    private function collected", "            throw \$throwable;\n        }\n    }\n"],
+                    ["use Closure;\n"],
+                    ["use Throwable;\n"],
                 ],
                 'tests/Feature/Billing/MultiPriceSubscriptionTest.php' => [
                     ["use App\\Actions\\GrantPlanCredits;\n"],

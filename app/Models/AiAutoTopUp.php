@@ -10,6 +10,7 @@ use App\Enums\AiAutoTopUpStop;
 use App\Support\Analytics\Attributes\NoTrack;
 use Carbon\CarbonInterface;
 use Database\Factories\AiAutoTopUpFactory;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
@@ -37,6 +38,23 @@ final class AiAutoTopUp extends Model
     use HasFactory;
 
     use HasUuids;
+
+    /**
+     * How many attempts of the bound organization count toward the calendar
+     * month (UTC): first sent, settled or, while unsent, made in it. An attempt
+     * sent in one month and paid in the next counts in both, so neither month
+     * can go over its limit.
+     */
+    public static function usedThisMonth(?CarbonInterface $now = null): int
+    {
+        $start = ($now ?? now())->copy()->utc()->startOfMonth();
+
+        return self::query()
+            ->where(fn (Builder $query): Builder => $query->where('attempted_at', '>=', $start)
+                ->orWhere('settled_at', '>=', $start)
+                ->orWhere(fn (Builder $unsent): Builder => $unsent->whereNull('attempted_at')->where('created_at', '>=', $start)))
+            ->count();
+    }
 
     /**
      * @return array<string, string>

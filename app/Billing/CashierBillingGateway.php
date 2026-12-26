@@ -135,7 +135,7 @@ final class CashierBillingGateway implements BillingGateway
         }
     }
 
-    public function createCreditInvoice(Organization $organization, string $price, array $metadata, string $key): ?string
+    public function createCreditInvoice(Organization $organization, array $metadata, string $key): ?string
     {
         $stripe = Cashier::stripe();
         $customer = $organization->stripe_id;
@@ -158,17 +158,20 @@ final class CashierBillingGateway implements BillingGateway
             $params['automatic_tax'] = ['enabled' => true];
         }
 
-        $invoice = $stripe->invoices->create($params, ['idempotency_key' => $key.':invoice']);
+        return $stripe->invoices->create($params, ['idempotency_key' => $key.':invoice'])->id;
+    }
+
+    public function finalizeCreditInvoice(Organization $organization, string $invoiceId, string $price, string $key): void
+    {
+        $stripe = Cashier::stripe();
 
         $stripe->invoiceItems->create([
-            'customer' => $customer,
-            'invoice' => $invoice->id,
+            'customer' => (string) $organization->stripe_id,
+            'invoice' => $invoiceId,
             'pricing' => ['price' => $price],
         ], ['idempotency_key' => $key.':item']);
 
-        $stripe->invoices->finalizeInvoice($invoice->id, ['auto_advance' => false], ['idempotency_key' => $key.':finalize']);
-
-        return $invoice->id;
+        $stripe->invoices->finalizeInvoice($invoiceId, ['auto_advance' => false], ['idempotency_key' => $key.':finalize']);
     }
 
     public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
@@ -196,21 +199,20 @@ final class CashierBillingGateway implements BillingGateway
 
         try {
             $status = $stripe->invoices->retrieve($invoiceId)->status;
-        } catch (InvalidRequestException $invalidRequestException) {
-            // Stripe has no such invoice: nothing was collected and nothing can be.
-            if ($invalidRequestException->getHttpStatus() === 404) {
-                return true;
+
+            if ($status === 'paid') {
+                return false;
             }
 
-            throw $invalidRequestException;
-        }
-
-        if ($status === 'paid') {
-            return false;
-        }
-
-        if ($status !== 'void') {
-            $stripe->invoices->voidInvoice($invoiceId, [], ['idempotency_key' => $key.':void']);
+            if ($status === 'draft') {
+                // Stripe voids finalized invoices only; a draft is deleted.
+                $stripe->invoices->delete($invoiceId);
+            } elseif ($status !== 'void') {
+                $stripe->invoices->voidInvoice($invoiceId, [], ['idempotency_key' => $key.':void']);
+            }
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Stripe has no such invoice: nothing was collected and nothing can be.
+            throw_if($invalidRequestException->getHttpStatus() !== 404, $invalidRequestException);
         }
 
         return true;

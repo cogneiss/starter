@@ -54,7 +54,7 @@ final class BillingAutoTopUpData extends Data
             pack: $setting instanceof AiAutoTopUpSetting ? $setting->pack : $packs[0],
             thresholdMicros: $setting instanceof AiAutoTopUpSetting ? $setting->threshold_micros : $thresholds[0] ?? 0,
             monthlyLimit: $setting instanceof AiAutoTopUpSetting ? $setting->monthly_limit : min(3, $max),
-            usedThisMonth: AiAutoTopUp::query()->where('created_at', '>=', now()->utc()->startOfMonth())->count(),
+            usedThisMonth: AiAutoTopUp::usedThisMonth(),
             stoppedReason: $setting instanceof AiAutoTopUpSetting && ! $setting->enabled ? $setting->disabled_reason?->value : null,
             thresholds: $thresholds,
             maxPerMonth: $max,

@@ -63,6 +63,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Browser/AutoTopUpTest.php tests/Unit/Policies tests/Feature/AuditRedactionTest.php --compact --no-coverage"
+        },
+        {
+            "id": "fix-round-2",
+            "name": "Billing review round 2: atomic stop with a retried notice, invoice id kept before finalize, re-check before pay, unqualified settings stopped, one month count, open charges closed while off or archived",
+            "depends_on": [
+                "fix-group-2"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing tests/Browser/AutoTopUpTest.php tests/Unit/Queue/WithOrganizationContextTest.php tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         }
     ]
 }
