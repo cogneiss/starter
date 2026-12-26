@@ -1,5 +1,9 @@
-import { describe, expect, it } from 'vite-plus/test';
-import { motionTransitions, transitionStyle } from './motion';
+import { afterEach, describe, expect, it, vi } from 'vite-plus/test';
+import {
+    motionTransitions,
+    sortableTransition,
+    transitionStyle,
+} from './motion';
 
 describe('transitionStyle', () => {
     it('emits the named transition as an inline style', () => {
@@ -16,5 +20,24 @@ describe('transitionStyle', () => {
                 /^(opacity|transform)(, (opacity|transform))?$/,
             );
         }
+    });
+});
+
+describe('sortableTransition', () => {
+    afterEach(() => {
+        vi.unstubAllGlobals();
+    });
+
+    it('uses the rise transition for a drag', () => {
+        expect(sortableTransition()).toEqual({
+            duration: motionTransitions.rise.duration,
+            easing: motionTransitions.rise.easing,
+        });
+    });
+
+    it('is null under reduced motion', () => {
+        vi.stubGlobal('matchMedia', () => ({ matches: true }));
+
+        expect(sortableTransition()).toBeNull();
     });
 });
