@@ -712,6 +712,9 @@ return [
             'movement_chart_title' => 'Maandelijkse beweging',
             'movement_chart_summary' => 'Nieuwe, uitgebreide, verkleinde en verloren MRR over :months maanden.',
             'empty' => 'Nog geen momentopnames. De eerste wordt geschreven door billing:snapshot-revenue.',
+            'download_pdf' => 'Download PDF',
+            'generated_on' => 'Gemaakt op :date',
+            'month' => 'Maand',
             'series' => [
                 'mrr' => 'MRR',
                 'new' => 'Nieuw',

@@ -714,6 +714,9 @@ return [
             'movement_chart_title' => 'Monthly movement',
             'movement_chart_summary' => 'New, expansion, contraction and churned MRR for :months months.',
             'empty' => 'No snapshots yet. The first one is written by billing:snapshot-revenue.',
+            'download_pdf' => 'Download PDF',
+            'generated_on' => 'Generated on :date',
+            'month' => 'Month',
             'series' => [
                 'mrr' => 'MRR',
                 'new' => 'New',
