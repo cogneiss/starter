@@ -20,6 +20,7 @@ paths:
     - "app/Http/Requests/StartCreditPackCheckoutRequest.php"
     - "app/Actions/GrantTrialCredits.php"
     - "app/Notifications/TrialEndingNotification.php"
+    - "app/Notifications/PaymentFailedNotification.php"
 ---
 
 # Billing
@@ -71,3 +72,7 @@ A credit grant from Stripe carries its Stripe id as `external_reference` (`in_â€
 ## Stripe Tax has one switch, `billing.tax.enabled`
 
 It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$calculatesTaxes` is what the adapter reads; do not add a second flag or a tax-ID key. Every Checkout the adapter starts sends `customer_update.address=auto` when it is on and nothing extra when it is off. The static is reset before each test in `tests/Pest.php`.
+
+## A payment-failed notice is claimed per invoice id
+
+Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data.

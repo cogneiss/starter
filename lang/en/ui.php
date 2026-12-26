@@ -556,6 +556,12 @@ return [
         'trial_mail_subject' => 'Your :organization trial ends on :date',
         'trial_mail_line' => 'The free trial of :organization ends on :date. The subscription is then charged to the card on file.',
         'trial_mail_action' => 'Manage billing',
+        'payment_failed' => [
+            'subject' => 'A payment for :organization failed',
+            'line' => 'The latest payment for :organization did not go through. Update the payment method to keep the organization active.',
+            'next_attempt' => 'Stripe will try again on :date.',
+            'action' => 'Fix payment',
+        ],
         'already_subscribed' => 'This organization already has a subscription. Use the customer portal to change it.',
         'no_price' => 'This plan has no price for that interval.',
         'too_many_seats' => 'This plan allows :max seats and :used are in use. Remove members first.',

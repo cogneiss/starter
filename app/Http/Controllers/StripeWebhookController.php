@@ -11,6 +11,7 @@ use App\Billing\CreditPackCatalog;
 use App\Enums\MembershipStatus;
 use App\Models\Organization;
 use App\Models\User;
+use App\Notifications\PaymentFailedNotification;
 use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
@@ -38,6 +39,8 @@ final class StripeWebhookController extends WebhookController
     private const int REPLAY_WINDOW_HOURS = 24;
 
     private const int TRIAL_NOTICE_DAYS = 7;
+
+    private const int PAYMENT_FAILED_NOTICE_DAYS = 90;
 
     public function handleWebhook(Request $request): Response
     {
@@ -129,7 +132,7 @@ final class StripeWebhookController extends WebhookController
             return $this->successMethod();
         }
 
-        $recipients = $this->trialNoticeRecipients($organization);
+        $recipients = $this->billingNoticeRecipients($organization);
         $key = $organization->cacheKey("trial-ending:{$subscriptionId}:{$trialEnd}");
 
         // Claimed before the send, so an overlapping delivery sends nothing.
@@ -150,13 +153,48 @@ final class StripeWebhookController extends WebhookController
     }
 
     /**
-     * Invoice failures need no Cashier state change, but they are audited like
-     * the rest, so they count as handled.
+     * Tell the owners a payment failed, once per invoice: every Stripe retry is
+     * a new event id, so the invoice id is what is claimed. The first checkout
+     * payment is left out, because the buyer is looking at the error already.
+     *
+     * Known limit: the claim is a cache entry, so clearing the cache can cause
+     * one repeat notice. A repeat is harmless, and a table is not worth it.
      *
      * @param  array<string, mixed>  $payload
      */
     protected function handleInvoicePaymentFailed(array $payload): Response
     {
+        $invoice = data_get($payload, 'data.object');
+        $invoiceId = data_get($invoice, 'id');
+        $customer = data_get($invoice, 'customer');
+        $nextAttempt = data_get($invoice, 'next_payment_attempt');
+        $organization = is_string($customer) ? $this->findOrganization($customer) : null;
+
+        if (! is_string($invoiceId) || ! $organization instanceof Organization || $organization->trashed()
+            || data_get($invoice, 'billing_reason') === 'subscription_create' || $this->invoiceIsOnSessionCheckout($payload)) {
+            return $this->successMethod();
+        }
+
+        $recipients = $this->billingNoticeRecipients($organization);
+        $key = $organization->cacheKey("payment-failed:{$invoiceId}");
+
+        // Claimed before the send, so an overlapping delivery sends nothing.
+        if ($recipients->isEmpty() || ! Cache::add($key, true, now()->addDays(self::PAYMENT_FAILED_NOTICE_DAYS))) {
+            return $this->successMethod();
+        }
+
+        try {
+            Notification::send($recipients, new PaymentFailedNotification(
+                $organization->name,
+                is_int($nextAttempt) ? CarbonImmutable::createFromTimestamp($nextAttempt) : null,
+            ));
+        } catch (Throwable $throwable) {
+            // Release the claim so that Stripe's retry sends the notice.
+            Cache::forget($key);
+
+            throw $throwable;
+        }
+
         return $this->successMethod();
     }
 
@@ -215,7 +253,7 @@ final class StripeWebhookController extends WebhookController
      *
      * @return Collection<int, User>
      */
-    private function trialNoticeRecipients(Organization $organization): Collection
+    private function billingNoticeRecipients(Organization $organization): Collection
     {
         $active = fn (): BelongsToMany => $organization->users()
             ->wherePivot('status', MembershipStatus::Active->value)

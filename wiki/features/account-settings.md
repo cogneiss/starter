@@ -101,8 +101,8 @@ behind a password confirmation.
   ([[domains/ux-i18n]]).
 - **Notification preferences.** `app/Http/Requests/UpdateUserNotificationPreferenceRequest.php`
   builds one required boolean rule per notification and channel pair in
-  `User::NOTIFICATION_CHANNELS` (today only `organization_invitation_notification`
-  on `mail` and `database`), and `preferences()` returns the matrix in the shape
+  `User::NOTIFICATION_CHANNELS` (today `organization_invitation_notification`
+  and `payment_failed_notification`, each on `mail` and `database`), and `preferences()` returns the matrix in the shape
   the `notification_preferences` column stores. The screen is
   `settings/notifications` in `UserNotificationPreferenceController`.
 
