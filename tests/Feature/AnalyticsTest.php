@@ -6,6 +6,8 @@ use App\Concerns\BelongsToOrganization;
 use App\Contracts\AnalyticsReporter;
 use App\Jobs\SendAnalyticsEvent;
 use App\Models\Activity;
+use App\Models\AiAutoTopUp;
+use App\Models\AiAutoTopUpSetting;
 use App\Models\ApiIdempotencyKey;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
@@ -166,6 +168,8 @@ it('emits nothing at all for a model marked #[NoTrack]', function (): void {
 it('opts out exactly the declared models — telemetry never tracks telemetry', function (): void {
     $declared = [
         Activity::class,
+        AiAutoTopUp::class,
+        AiAutoTopUpSetting::class,
         ApiIdempotencyKey::class,
         ApiRequestLog::class,
         UsageReport::class,
