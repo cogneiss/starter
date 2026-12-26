@@ -24,6 +24,7 @@ use App\Support\AiAvailability;
 use App\Support\Analytics\CookieConsent;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
+use App\Support\TwoFactorPolicy;
 use Closure;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Database\Eloquent\Builder;
@@ -126,6 +127,9 @@ final class HandleInertiaRequests extends Middleware
                 ? $this->announcementsFor($user, $organization)
                 : [],
             'billing' => new BillingStandingData(config()->boolean('billing.enabled'), resolve(ResolveBillingStanding::class)->handle($organization)),
+            'twoFactorDeadline' => fn (): ?string => $user instanceof User && $organization instanceof Organization && ! $user->hasEnabledTwoFactorAuthentication()
+                ? resolve(TwoFactorPolicy::class)->deadline($user, $organization)?->toIso8601String()
+                : null,
             'aiAssist' => $user instanceof User && $organization instanceof Organization
                 && ! AiAvailability::killed()
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),

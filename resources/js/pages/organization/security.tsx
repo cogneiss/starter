@@ -4,6 +4,7 @@ import OrganizationSecurityController from '@/actions/App/Http/Controllers/Organ
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import PasswordInput from '@/components/password-input';
+import { TwoFactorPolicyForm } from '@/components/two-factor-policy-form';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
 import { Input } from '@/components/ui/input';
@@ -301,6 +302,8 @@ export default function Security({
                             {t('organization_security.save')}
                         </Button>
                     </form>
+
+                    <TwoFactorPolicyForm security={security} />
                 </div>
             </SettingsLayout>
         </AppLayout>

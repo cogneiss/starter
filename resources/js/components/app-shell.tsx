@@ -5,6 +5,7 @@ import { BillingStandingBanner } from '@/components/billing-standing-banner';
 import { CookieConsent } from '@/components/cookie-consent';
 import { ImpersonationBanner } from '@/components/impersonation-banner';
 import { RouteAnnouncer } from '@/components/route-announcer';
+import { TwoFactorDeadlineBanner } from '@/components/two-factor-deadline-banner';
 import { SidebarProvider } from '@/components/ui/sidebar';
 import type { AppVariant } from '@/types';
 
@@ -21,6 +22,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
             <div className="flex min-h-screen w-full flex-col">
                 <ImpersonationBanner />
                 <BillingStandingBanner />
+                <TwoFactorDeadlineBanner />
                 <AnnouncementBanners />
                 <RouteAnnouncer />
                 {children}
@@ -33,6 +35,7 @@ export function AppShell({ children, variant = 'sidebar' }: Props) {
         <div className="flex min-h-screen w-full flex-col">
             <ImpersonationBanner />
             <BillingStandingBanner />
+            <TwoFactorDeadlineBanner />
             <AnnouncementBanners />
             <RouteAnnouncer />
             <SidebarProvider defaultOpen={isOpen}>{children}</SidebarProvider>

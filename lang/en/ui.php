@@ -790,4 +790,16 @@ return [
             'row' => ':organization, :token (:rating): :reasons',
         ],
     ],
+
+    'two_factor_policy' => [
+        'heading' => 'Two-factor authentication',
+        'help' => 'Choose which roles must set up two-factor authentication, and how many days they get before they are held on the setup screen. 0 means at once.',
+        'required_for_all' => 'Every member of this organization already needs two-factor authentication.',
+        'roles_legend' => 'Roles that need it',
+        'days_label' => 'Days to set it up',
+        'save' => 'Save',
+        'banner_region' => 'Two-factor authentication',
+        'banner' => 'Set up two-factor authentication by :date to keep access to :organization.',
+        'banner_action' => 'Set up now',
+    ],
 ];

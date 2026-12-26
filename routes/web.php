@@ -63,6 +63,7 @@ use App\Http\Controllers\OrganizationOwnershipTransferController;
 use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
+use App\Http\Controllers\OrganizationTwoFactorPolicyController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
 use App\Http\Controllers\PricingController;
 use App\Http\Controllers\SavedSearchController;
@@ -243,6 +244,8 @@ Route::middleware(['auth', 'two-factor', HandlePrecognitiveRequests::class])->gr
             ->name('organization-security.edit');
         Route::patch('settings/security', [OrganizationSecurityController::class, 'update'])
             ->name('organization-security.update');
+        Route::patch('settings/security/two-factor', [OrganizationTwoFactorPolicyController::class, 'update'])
+            ->name('organization-two-factor-policy.update');
         Route::get('settings/organization/ai-usage', [OrganizationAiUsageController::class, 'index'])
             ->name('organization.ai-usage');
         Route::get('settings/organization/api-usage', [OrganizationApiUsageController::class, 'index'])

@@ -54,6 +54,11 @@ export default function Create() {
                                 Confirm password
                             </Button>
                         </div>
+
+                        <p className="text-sm text-muted-foreground">
+                            Signed up with Google, GitHub or Microsoft? Sign out
+                            and use Forgot password to set one.
+                        </p>
                     </div>
                 )}
             </Form>

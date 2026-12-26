@@ -232,6 +232,8 @@ switch, leaving an organization, organization creation and the
 profile, password, two-factor, passkey and email-verification routes stay
 reachable so no one is locked out of their account. Saving a list that leaves
 out the saver's own address is refused unless they confirm with their password.
+Two-factor can also be required by role. On `organization-security.edit` an owner or admin saves on `organization-two-factor-policy.update` (`UpdateTwoFactorPolicy`) the roles whose holders need it and a number of grace days, 0 to 90. `TwoFactorPolicy` decides who is held: the clock starts at the member's first request while the requirement applies and is stored per membership, so one organization's clock never decides for another. During grace nothing is blocked and a banner shows the deadline; at 0 days, or after the deadline, `EnsureTwoFactorEnabled` holds the member on the setup screen. The organization-wide switch follows the same days.
+
 `EnforceOrganizationIdleTimeout` signs a member out of the web app after the
 idle minutes, capped by the session lifetime. Set `TRUSTED_PROXIES` when the app
 runs behind a load balancer so the address checked is the visitor's. The audit

@@ -788,4 +788,16 @@ return [
             'row' => ':organization, :token (:rating): :reasons',
         ],
     ],
+
+    'two_factor_policy' => [
+        'heading' => 'Tweestapsverificatie',
+        'help' => 'Kies welke rollen tweestapsverificatie moeten instellen en hoeveel dagen ze krijgen voordat ze op het instelscherm blijven hangen. 0 betekent direct.',
+        'required_for_all' => 'Elk lid van deze organisatie heeft al tweestapsverificatie nodig.',
+        'roles_legend' => 'Rollen die het nodig hebben',
+        'days_label' => 'Dagen om het in te stellen',
+        'save' => 'Opslaan',
+        'banner_region' => 'Tweestapsverificatie',
+        'banner' => 'Stel tweestapsverificatie in vóór :date om toegang tot :organization te houden.',
+        'banner_action' => 'Nu instellen',
+    ],
 ];

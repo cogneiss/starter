@@ -121,6 +121,12 @@
             "name": "disposable email addresses are refused and an admin can unblock one",
             "status": "passing",
             "command": "vendor/bin/pest tests/Unit/Support/DisposableEmailTest.php tests/Feature/DisposableEmailTest.php tests/Feature/PlatformSettingsTest.php tests/Unit/Support/PlatformSettingsTest.php tests/Unit/Rules tests/Feature/SignupModeTest.php tests/Feature/WaitlistTest.php tests/Feature/Controllers/UserControllerTest.php tests/Feature/Controllers/UserProfileControllerTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
+        },
+        {
+            "id": 20,
+            "name": "two-factor is required by role after a grace period",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/TwoFactorPolicyTest.php tests/Feature/Middleware/EnsureTwoFactorEnabledTest.php tests/Feature/OrganizationNetworkPolicyTest.php tests/Feature/OnboardingGateNoLoopTest.php tests/Feature/ListQueryBudgetTest.php tests/Unit/Conventions/SchemaConventionTest.php tests/Unit/Conventions/NoRoleNameChecksTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage && bin/check-migrations"
         }
     ]
 }

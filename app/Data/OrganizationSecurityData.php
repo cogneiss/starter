@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Models\Organization;
+use App\Models\Role;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -18,6 +19,7 @@ final class OrganizationSecurityData extends Data
 {
     /**
      * @param  list<OrganizationIpRangeData>  $allowed_ip_ranges
+     * @param  list<TwoFactorRoleData>  $two_factor_roles
      */
     public function __construct(
         public array $allowed_ip_ranges,
@@ -26,6 +28,9 @@ final class OrganizationSecurityData extends Data
         public int $idle_timeout_min,
         public int $idle_timeout_max,
         public int $session_lifetime_minutes,
+        public array $two_factor_roles,
+        public int $two_factor_grace_days,
+        public bool $two_factor_required_for_all,
     ) {}
 
     public static function fromModel(Organization $organization, ?string $currentIp): self
@@ -43,6 +48,14 @@ final class OrganizationSecurityData extends Data
             idle_timeout_min: $min,
             idle_timeout_max: $max,
             session_lifetime_minutes: config()->integer('session.lifetime'),
+            two_factor_roles: array_values(Role::query()
+                ->where('organization_id', $organization->id)
+                ->orderBy('name')
+                ->get()
+                ->map(fn (Role $role): TwoFactorRoleData => new TwoFactorRoleData($role->id, $role->name, $role->requires_two_factor))
+                ->all()),
+            two_factor_grace_days: $organization->two_factor_grace_days,
+            two_factor_required_for_all: $organization->require_two_factor,
         );
     }
 }
