@@ -387,6 +387,22 @@ return [
         'save' => 'Opslaan',
     ],
 
+    'import' => [
+        'title' => 'Importeren',
+        'summary' => ':imported geïmporteerd, :failed mislukt',
+        'status_pending' => 'Bezig met importeren',
+        'status_complete' => 'Voltooid',
+        'status_rejected' => 'De scanner heeft dit bestand geweigerd',
+        'status_failed' => 'De import is gestopt voordat deze klaar was. Upload het bestand opnieuw.',
+        'lines_of' => 'van',
+        'lines' => 'regels',
+        'waiting' => 'Wachten tot het bestand is gescand',
+        'failures_capped' => 'De eerste 200 mislukte regels worden getoond.',
+        'line' => 'Regel',
+        'retry' => 'Mislukte regels opnieuw proberen',
+        'another' => 'Nog een bestand importeren',
+    ],
+
     'organization_export' => [
         'title' => 'Data-export',
         'description' => 'Download een zip met alles wat deze organisatie bezit. Alleen eigenaren kunnen dit doen.',

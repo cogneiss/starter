@@ -14,12 +14,14 @@ use App\Models\Organization;
 use App\Models\TempUpload;
 use App\Models\User;
 use App\Support\OrganizationContext;
+use App\Support\RowSecurity;
 use Generator;
 use Illuminate\Contracts\Queue\ShouldQueue;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\LazyCollection;
+use Throwable;
 
 /**
  * Reads one uploaded file and imports what is in it.
@@ -62,6 +64,7 @@ final class ParseImportBatch implements ShouldQueue
 
             if ($this->onlyFailures) {
                 $this->execute($batch, $import, $user, $runner, ImportRow::FAILED);
+                $batch->forceFill(['status' => 'complete'])->save();
 
                 return;
             }
@@ -78,6 +81,19 @@ final class ParseImportBatch implements ShouldQueue
     }
 
     /**
+     * The worker gave up, so the batch must not stay pending for ever and keep
+     * the page polling. Runs outside the job's organization rebind, hence the
+     * explicit bypass of the organization scope.
+     */
+    public function failed(Throwable $exception): void
+    {
+        RowSecurity::bypass(fn (): int => ImportBatch::withoutOrganizationScope()
+            ->whereKey($this->batchId)
+            ->where('status', 'pending')
+            ->update(['status' => 'failed']));
+    }
+
+    /**
      * Whether the uploaded bytes may be opened at all.
      *
      * An upload nobody has scanned yet is not a failure, it is a job that
@@ -89,6 +105,8 @@ final class ParseImportBatch implements ShouldQueue
         $upload = $batch->tempUpload;
 
         if (! $upload instanceof TempUpload) {
+            $batch->forceFill(['status' => 'failed'])->save();
+
             return false;
         }
 

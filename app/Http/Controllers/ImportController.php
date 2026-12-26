@@ -33,6 +33,9 @@ use Inertia\Response;
  */
 final readonly class ImportController
 {
+    /** Failed lines sent to the page; the full count travels separately. */
+    private const int FAILURES_SHOWN = 200;
+
     public function create(string $import, ImportRegistry $imports): Response
     {
         Gate::authorize('imports.run');
@@ -89,27 +92,36 @@ final readonly class ImportController
 
     public function show(Request $request, string $batch): Response
     {
-        $record = ImportBatch::ownedBy($request->user())->with('rows')->findOrFail($batch);
+        $record = ImportBatch::ownedBy($request->user())->findOrFail($batch);
 
         Gate::authorize('view', $record);
+
+        $count = fn (string $status): int => $record->rows()->where('status', $status)->count();
+
+        $imported = $count(ImportRow::IMPORTED);
+        $failed = $count(ImportRow::FAILED);
+        $pending = $count(ImportRow::PENDING);
 
         return Inertia::render('import/show', [
             'batch' => [
                 'id' => $record->id,
                 'import' => $record->import,
                 'status' => $record->status,
-                'imported' => $record->rows->where('status', ImportRow::IMPORTED)->count(),
-                'failed' => $record->rows->where('status', ImportRow::FAILED)->count(),
+                'total' => $imported + $failed + $pending,
+                'imported' => $imported,
+                'failed' => $failed,
+                'pending' => $pending,
             ],
-            'failures' => $record->rows
+            'failures' => $record->rows()
                 ->where('status', ImportRow::FAILED)
-                ->sortBy('line_number')
+                ->orderBy('line_number')
+                ->limit(self::FAILURES_SHOWN)
+                ->get()
                 ->map(fn (ImportRow $row): array => [
                     'line_number' => $row->line_number,
                     'data' => $row->data,
                     'errors' => $row->errors ?? [],
                 ])
-                ->values()
                 ->all(),
         ]);
     }

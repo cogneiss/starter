@@ -105,6 +105,12 @@
       "name": "public site: marketing landing, features and docs pages",
       "status": "passing",
       "command": "php artisan test --filter='FeaturesPageTest|DocsPageTest|DocsRenderTest|SiteLinksTest|WelcomePageTest'"
+    },
+    {
+      "id": "job-progress",
+      "name": "import and export pages that update themselves",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Feature/Import/ImportProgressTest.php tests/Browser/ImportProgressTest.php --compact --no-coverage"
     }
   ]
 }
