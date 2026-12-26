@@ -61,6 +61,7 @@ return [
         'delete' => 'Verwijderen',
         'title_field' => 'Titel',
         'body_field' => 'Bericht',
+        'body_hint' => 'Maximaal 500 tekens. Je kunt **vet**, *cursief*, `code` en [links](https://example.com) gebruiken.',
         'level_field' => 'Niveau',
         'starts_field' => 'Begint',
         'ends_field' => 'Eindigt (optioneel)',

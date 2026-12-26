@@ -31,7 +31,13 @@ export function AnnouncementBanners() {
                         <strong className="font-medium">
                             {announcement.title}
                         </strong>{' '}
-                        {announcement.body}
+                        {/* The HTML came from the server with raw HTML stripped, which is the only reason this is safe. */}
+                        <span
+                            className="[&_a[href]]:underline [&_a[href]]:underline-offset-4 [&_code]:font-mono"
+                            dangerouslySetInnerHTML={{
+                                __html: announcement.body_html,
+                            }}
+                        />
                     </p>
 
                     <Button
