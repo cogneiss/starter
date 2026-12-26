@@ -480,7 +480,6 @@ return [
                     ["            aiCreditMicros: [\n", "            ],\n"],
                     ['            trialCreditMicros: is_numeric', "\n"],
                     ["    /**\n     * The AI credit, in micros", "        return \$this->aiCreditMicros[\$interval] ?? 0;\n    }\n\n"],
-                    ["    /**\n     * The interval whose Stripe price", "        return null;\n    }\n\n"],
                 ],
                 'tests/Support/FakeBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "return 'https://checkout.test/pack';\n    }\n\n"],
