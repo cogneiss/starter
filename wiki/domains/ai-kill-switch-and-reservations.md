@@ -27,7 +27,7 @@ code_refs:
     - tests/Feature/Ai/AiBudgetReservationTest.php
     - tests/Feature/Console/ReleaseStaleAiReservationsCommandTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # AI kill switch and credit reservations
