@@ -11,6 +11,8 @@ use App\Models\User;
 use App\Support\OrganizationContext;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Facades\Lang;
+use Inertia\Inertia;
 
 /**
  * Saves the choice to buy an AI credit pack by itself when the balance runs
@@ -34,6 +36,8 @@ final readonly class OrganizationBillingCreditAutoTopUpController
             : ['enabled' => false];
 
         $action->handle($organization, $user, $input);
+
+        Inertia::flash('toast', ['type' => 'success', 'message' => Lang::string('ui.billing.credits.auto.saved')]);
 
         return to_route('organization-billing.show');
     }

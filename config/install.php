@@ -26,7 +26,7 @@ return [
 
     'layers' => [
         'ai' => [
-            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'Laravel\\Mcp', 'App\\Models\\Ai', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack', 'ai_audit_logs', 'ai_confirm_tokens', 'ai_credit_reservations', 'ai_memories', 'agent_conversations', 'agent_conversation_messages', 'ai_documents', 'ai_credit_ledger', '@/routes/ai-', '@/routes/assistant', 'UntrustedContent', 'IndexesKnowledge'],
+            'symbols' => ['App\\Ai', 'App\\Mcp', 'Laravel\\Ai', 'Laravel\\Mcp', 'App\\Models\\Ai', 'BillingAutoTopUp', 'App\\Enums\\Ai', 'App\\Support\\Ai', 'KnownFeatures::Ai', 'GrantAiCredits', 'GrantPlanCredits', 'GrantTrialCredits', 'CreditPack', 'ai_audit_logs', 'ai_confirm_tokens', 'ai_credit_reservations', 'ai_memories', 'agent_conversations', 'agent_conversation_messages', 'ai_documents', 'ai_credit_ledger', '@/routes/ai-', '@/routes/assistant', 'UntrustedContent', 'IndexesKnowledge'],
             'delete' => [
                 'app/Ai',
                 'app/Mcp',
@@ -169,6 +169,10 @@ return [
                 'tests/Feature/Billing/AutoTopUpSettingsTest.php',
                 'app/Enums/AutoTopUpCharge.php',
                 'app/Actions/RunAiAutoTopUp.php',
+                'app/Data/BillingAutoTopUpData.php',
+                'resources/js/components/auto-top-up-card.tsx',
+                'tests/Feature/Billing/AutoTopUpPageTest.php',
+                'tests/Browser/AutoTopUpTest.php',
                 'app/Jobs/TopUpAiCredit.php',
                 'app/Console/Commands/AutoTopUpCommand.php',
                 'tests/Feature/Billing/AutoTopUpSweepTest.php',
@@ -384,6 +388,8 @@ return [
                 ],
                 'app/Http/Controllers/OrganizationBillingController.php' => [
                     ["use App\\Billing\\CreditPack;\n"],
+                    ["use App\\Data\\BillingAutoTopUpData;\n"],
+                    ["            'autoTopUp' => BillingAutoTopUpData::current(),\n"],
                     ["use App\\Billing\\CreditPackCatalog;\n"],
                     ["use App\\Data\\BillingCreditPackData;\n"],
                     ["            'creditPacks' => collect(", "                ->all(),\n"],
@@ -433,17 +439,23 @@ return [
                 ],
                 'resources/js/pages/organization-billing/show.tsx' => [
                     ["    creditPack,\n"],
+                    ["import AutoTopUpCard from '@/components/auto-top-up-card';\n"],
+                    ["    BillingAutoTopUp,\n"],
                     ["    BillingCreditPack,\n"],
                     ['const money = (micros: number) =>', "\n    );\n}\n\n"],
                     ["    creditPacks,\n"],
+                    ["    autoTopUp,\n"],
                     ["    creditPacks: BillingCreditPack[];\n"],
+                    ["    autoTopUp: BillingAutoTopUp | null;\n"],
                     ["\n                    <CreditsCard\n", '                    />'],
+                    ["\n                    {autoTopUp !== null && (\n", "                            packs={creditPacks}\n                        />\n                    )}\n"],
                 ],
                 'resources/js/pages/admin/index.tsx' => [
                     ["import { create as grantCredit } from '@/routes/admin/ai-credits';\n"],
                     ["\n                {page === 'organizations' && (\n                    <Button render={<Link href={grantCredit()} />}>", "                )}\n"],
                 ],
                 'resources/js/types/generated.d.ts' => [
+                    ["export type BillingAutoTopUp = {\n", "maxPerMonth: number,\n};\n"],
                     ["export type BillingCreditPack = {\n", "creditMicros: number,\n};\n"],
                     ["creditBalanceMicros: number,\n"],
                 ],
@@ -604,6 +616,10 @@ return [
                 'app/Actions/StartCreditPackCheckout.php',
                 'app/Enums/AutoTopUpCharge.php',
                 'app/Actions/RunAiAutoTopUp.php',
+                'app/Data/BillingAutoTopUpData.php',
+                'resources/js/components/auto-top-up-card.tsx',
+                'tests/Feature/Billing/AutoTopUpPageTest.php',
+                'tests/Browser/AutoTopUpTest.php',
                 'app/Jobs/TopUpAiCredit.php',
                 'app/Console/Commands/AutoTopUpCommand.php',
                 'tests/Feature/Billing/AutoTopUpSweepTest.php',
