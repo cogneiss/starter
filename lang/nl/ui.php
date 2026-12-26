@@ -552,6 +552,15 @@ return [
         'removed' => 'Foto verwijderd.',
     ],
 
+    'file_drop' => [
+        'prompt' => 'Sleep een bestand hierheen of kies er een',
+        'replace' => 'Sleep of kies een ander bestand om het te vervangen',
+        'clear' => 'Bestand verwijderen',
+        'one_only' => 'Sleep één bestand tegelijk.',
+        'wrong_type' => 'Dat bestandstype wordt hier niet geaccepteerd.',
+        'uploading' => 'Uploaden',
+    ],
+
     'media' => [
         'refused' => 'Het bestand kon niet worden geaccepteerd. Probeer een ander bestand.',
     ],

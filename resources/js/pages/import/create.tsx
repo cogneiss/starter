@@ -2,13 +2,14 @@ import { Head, useForm } from '@inertiajs/react';
 import type { FormEvent } from 'react';
 import ImportController from '@/actions/App/Http/Controllers/ImportController';
 import ImportTemplateController from '@/actions/App/Http/Controllers/ImportTemplateController';
+import FileDropZone from '@/components/file-drop-zone';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslate } from '@/lib/i18n';
 import { create } from '@/routes/import';
 import type { BreadcrumbItem } from '@/types';
 
@@ -22,6 +23,7 @@ export default function Create({ import: key, columns }: Props) {
         { title: 'Import', href: create({ import: key }) },
     ];
 
+    const t = useTranslate();
     const form = useForm<{ file: File | null }>({ file: null });
 
     const submit = (event: FormEvent) => {
@@ -60,25 +62,28 @@ export default function Create({ import: key, columns }: Props) {
                         <div className="grid gap-2">
                             <Label htmlFor="file">File</Label>
 
-                            <Input
+                            <FileDropZone
                                 id="file"
-                                type="file"
                                 name="file"
                                 accept=".csv,text/csv"
-                                required
-                                onChange={(event) =>
-                                    form.setData(
-                                        'file',
-                                        event.target.files?.[0] ?? null,
-                                    )
-                                }
+                                file={form.data.file}
+                                invalid={Boolean(form.errors.file)}
+                                onSelect={(file) => form.setData('file', file)}
+                                onClear={() => form.setData('file', null)}
                             />
 
                             <InputError message={form.errors.file} />
                         </div>
 
-                        <Button type="submit" disabled={form.processing}>
-                            Upload
+                        <Button
+                            type="submit"
+                            disabled={
+                                form.processing || form.data.file === null
+                            }
+                        >
+                            {form.progress
+                                ? `${t('file_drop.uploading')} ${Math.round(form.progress.percentage ?? 0)}%`
+                                : 'Upload'}
                         </Button>
                     </form>
                 </div>
