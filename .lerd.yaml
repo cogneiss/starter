@@ -1,0 +1,6 @@
+secured: true
+services:
+  - postgres-pgvector
+workers:
+  - queue
+  - schedule
