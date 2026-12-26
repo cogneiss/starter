@@ -135,6 +135,12 @@
       "name": "Calendar, popover, date picker and date-range picker",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/DatePickerTest.php tests/Browser/DataTablePrefsTest.php --compact --no-coverage"
+    },
+    {
+      "id": "dnd",
+      "name": "Drag to reorder table columns",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Browser/DataTableColumnOrderTest.php tests/Browser/DataTablePrefsTest.php --compact --no-coverage"
     }
   ]
 }
