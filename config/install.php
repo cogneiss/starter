@@ -169,6 +169,9 @@ return [
                 'tests/Feature/Billing/AutoTopUpSettingsTest.php',
                 'app/Enums/AutoTopUpCharge.php',
                 'app/Actions/RunAiAutoTopUp.php',
+                'app/Jobs/TopUpAiCredit.php',
+                'app/Console/Commands/AutoTopUpCommand.php',
+                'tests/Feature/Billing/AutoTopUpSweepTest.php',
                 'app/Actions/SettleAiAutoTopUp.php',
                 'tests/Feature/Billing/AutoTopUpChargeTest.php',
                 'tests/Feature/Billing/AutoTopUpGatewayTest.php',
@@ -306,6 +309,7 @@ return [
                 ],
                 'routes/console.php' => [
                     ["Schedule::command('ai:release-stale-reservations')->everyFiveMinutes();\n"],
+                    ["Schedule::command('billing:auto-top-up')->everyFiveMinutes()->withoutOverlapping(10);\n"],
                 ],
                 'app/Console/Commands/DoctorCommand.php' => [
                     ["use App\\Support\\AiAvailability;\n"],
@@ -600,6 +604,9 @@ return [
                 'app/Actions/StartCreditPackCheckout.php',
                 'app/Enums/AutoTopUpCharge.php',
                 'app/Actions/RunAiAutoTopUp.php',
+                'app/Jobs/TopUpAiCredit.php',
+                'app/Console/Commands/AutoTopUpCommand.php',
+                'tests/Feature/Billing/AutoTopUpSweepTest.php',
                 'app/Actions/SettleAiAutoTopUp.php',
                 'app/Actions/UpdateAiAutoTopUp.php',
                 'app/Http/Controllers/OrganizationBillingCreditAutoTopUpController.php',
@@ -670,8 +677,7 @@ return [
                 ],
                 'routes/console.php' => [
                     ["Schedule::command('billing:sync-seats')->daily();\n"],
-                    ["Schedule::command('billing:report-usage')->hourlyAt(5)->withoutOverlapping(55);\n"],
-                    ["Schedule::command('billing:snapshot-revenue')->dailyAt('00:10');\n"],
+                    ["Schedule::command('billing:report-usage')->hourlyAt(5)->withoutOverlapping(55);\n", "Schedule::command('billing:snapshot-revenue')->dailyAt('00:10');\n"],
                 ],
                 'bootstrap/app.php' => [
                     ["use App\\Http\\Middleware\\EnsureOrganizationInGoodStanding;\n"],

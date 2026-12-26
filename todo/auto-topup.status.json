@@ -27,6 +27,15 @@
             ],
             "status": "failing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
+        },
+        {
+            "id": "sweep",
+            "name": "Five-minute sweep",
+            "depends_on": [
+                "charge"
+            ],
+            "status": "failing",
+            "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpSweepTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/Conventions tests/Unit/ArchTest.php --compact --no-coverage"
         }
     ]
 }
