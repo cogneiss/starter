@@ -6,6 +6,7 @@ import { initializeTheme } from '@/hooks/use-appearance';
 import {
     configureAnalytics,
     identifyOnce,
+    setAnalyticsConsent,
     trackPageview,
 } from '@/lib/analytics';
 import { installHttpErrorHandlers } from '@/lib/http-errors';
@@ -48,6 +49,7 @@ if (inBrowser) {
         const props = event.detail.page.props;
 
         configureAnalytics(null, Boolean(props.doNotTrack));
+        setAnalyticsConsent(props.cookieConsent.choice === 'granted');
         trackPageview(event.detail.page.url);
 
         if (props.auth.user) {

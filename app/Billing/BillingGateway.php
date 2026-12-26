@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Billing;
 
 use App\Models\Organization;
+use Carbon\CarbonInterface;
 
 /**
  * Every outgoing call to Stripe goes through this contract, so a test binds
@@ -14,9 +15,12 @@ interface BillingGateway
 {
     /**
      * A hosted Checkout URL that starts a subscription on the price, with a free
-     * trial of `$trialDays` when given.
+     * trial of `$trialDays` when given. Each of `$meteredPrices` joins the
+     * subscription as a usage line with no quantity.
+     *
+     * @param  list<string>  $meteredPrices
      */
-    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null): string;
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null, array $meteredPrices = []): string;
 
     /**
      * A hosted Checkout URL for a one-off payment of one unit of the price. The
@@ -41,4 +45,10 @@ interface BillingGateway
      * Undo a cancellation that is still inside its grace period.
      */
     public function resume(Organization $organization): void;
+
+    /**
+     * Send one meter event. Stripe drops a repeat of `$identifier` for 24 hours,
+     * so a retry within that window with the same value counts once.
+     */
+    public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void;
 }

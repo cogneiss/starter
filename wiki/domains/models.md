@@ -16,7 +16,7 @@ code_refs:
     - app/Enums/MembershipStatus.php
     - app/Concerns/LowercasesEmail.php
     - tests/Unit/Conventions/SchemaConventionTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Models
@@ -67,8 +67,8 @@ than a stored copy of it ([[domains/ux-branding]]).
 
 `User` carries `locale` ([[domains/ux-i18n]]) and `notification_preferences`, and
 the second one is worth reading in the source. `User::NOTIFICATION_CHANNELS` is
-the list of notifications a person may turn off, and it names one:
-`organization_invitation_notification` on `mail` and `database`. A notification
+the list of notifications a person may turn off, and it names two:
+`organization_invitation_notification` and `payment_failed_notification`, each on `mail` and `database`. A notification
 that carries a security decision is absent on purpose, because a magic link is
 not something anybody opts out of.
 

@@ -18,6 +18,7 @@ beforeEach(function (): void {
 
     $this->organization = Organization::factory()->create();
     $this->owner = User::factory()->forOrganization($this->organization)->create();
+    User::factory()->forOrganization($this->organization)->create();
 });
 
 function subscribeWithStatus(Organization $organization, string $status, ?string $at = null): Subscription

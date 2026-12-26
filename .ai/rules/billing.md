@@ -20,6 +20,7 @@ paths:
     - "app/Http/Requests/StartCreditPackCheckoutRequest.php"
     - "app/Actions/GrantTrialCredits.php"
     - "app/Notifications/TrialEndingNotification.php"
+    - "app/Notifications/PaymentFailedNotification.php"
 ---
 
 # Billing
@@ -48,6 +49,8 @@ Seat counts come from `PlanSeatGuard`; never count memberships by hand. It owns 
 
 Plans live in `config/billing.php`. Ask `App\Billing\CurrentPlan::for($organization)`; never read `subscriptions` to decide a plan. A feature resolves through `KnownFeatures::enabledFor` (override, then plan, then `config/features.php`), so add it to the plan's `features` map instead of branching on a plan key. The plan is cached 60 s under `$organization->cacheKey('plan')`, which the webhook listener forgets by that name. Billing disabled, or a personal organization, means `default_plan`.
 
+The one exception is `App\Billing\RevenueCalculator`, which reads every organization's subscriptions for the platform revenue page and the daily snapshot. It still resolves the plan through `PlanCatalog::lineFor`, and filters status itself.
+
 ## Trial eligibility comes from `TrialEligibility`
 
 Trial eligibility comes from `TrialEligibility` (`app/Billing/TrialEligibility.php`): one trial per organization, only before its first `subscriptions` row. Never work it out elsewhere. A trial's AI credit comes from `GrantTrialCredits`, never from the zero-subtotal first invoice.
@@ -71,3 +74,11 @@ A credit grant from Stripe carries its Stripe id as `external_reference` (`in_â€
 ## Stripe Tax has one switch, `billing.tax.enabled`
 
 It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$calculatesTaxes` is what the adapter reads; do not add a second flag or a tax-ID key. Every Checkout the adapter starts sends `customer_update.address=auto` when it is on and nothing extra when it is off. The static is reset before each test in `tests/Pest.php`.
+
+## Usage is reported from frozen windows, never from a live count
+
+`ReportOrganizationUsage` writes a `usage_reports` row per window and sends its id as the Stripe event identifier; a retry sends the same id, quantity and timestamp, and a row whose first attempt is more than 23 hours old is abandoned, never resent. Never send a count that was not stored first, never report the hour in progress, and never read a plan from a usage line: `PlanCatalog` finds the plan line by price.
+
+## A payment-failed notice is claimed per invoice id
+
+Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data. Its `database` channel runs on the `sync` connection so the row is stamped with the webhook's organization; never queue it.

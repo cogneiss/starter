@@ -11,12 +11,12 @@ code_refs:
     - tests/Evals/DashboardBriefingEvalTest.php
     - .github/workflows/evals.yml
     - composer.json
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # AI evals
 
-The SDK is `laravel/ai` `^1.6`, and `laravel/mcp` `^1.4` is required beside it (`composer.json`): the MCP server builds on it, and without the direct line only the dev-only `laravel/boost` would pull it in. The evals are written with `pestphp/pest-plugin-evals` `^5.1`, which adds `prompt()`, `toSatisfy()` and the LLM judge to `expect()`.
+The SDK is `laravel/ai` `^1.7`, and `laravel/mcp` `^1.4` is required beside it (`composer.json`): the MCP server builds on it, and without the direct line only the dev-only `laravel/boost` would pull it in. The evals are written with `pestphp/pest-plugin-evals` `^5.1`, which adds `prompt()`, `toSatisfy()` and the LLM judge to `expect()`.
 
 Two kinds of test exist here, and conflating them is how a suite ends up both
 flaky and expensive.

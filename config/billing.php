@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Billing\ApiRequestMeter;
+
 return [
 
     /*
@@ -59,6 +61,11 @@ return [
     | `ai_credit_micros.trial` is the AI credit a trial grants; without it the
     | monthly amount is prorated to the trial length.
     |
+    | `amounts` is what the public pricing page shows: the list price of one
+    | seat for one interval, in micros, before tax and discounts. Blank means
+    | unknown and shows "Price shown at checkout", never 0. Stripe is not asked,
+    | so change the price in Stripe and here together.
+    |
     */
 
     'plans' => [
@@ -70,6 +77,7 @@ return [
             ],
             'included_seats' => 3,
             'max_seats' => 5,
+            'amounts' => ['monthly' => 0, 'yearly' => 0],
             'features' => [],
             'api_rate_tier' => null,
             'ai_credit_micros' => ['monthly' => 0, 'yearly' => 0],
@@ -83,6 +91,16 @@ return [
             ],
             'included_seats' => 10,
             'max_seats' => null,
+            'amounts' => [
+                'monthly' => env('BILLING_PRO_AMOUNT_MICROS_MONTHLY'),
+                'yearly' => env('BILLING_PRO_AMOUNT_MICROS_YEARLY'),
+            ],
+            'metered_prices' => [
+                'api_requests' => [
+                    'monthly' => env('STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY'),
+                    'yearly' => env('STRIPE_PRICE_PRO_API_REQUESTS_YEARLY'),
+                ],
+            ],
             'features' => [
                 'ai-assist-enabled' => true,
                 'ai-briefing-enabled' => true,
@@ -93,6 +111,27 @@ return [
                 'yearly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 240_000_000),
             ],
             'trial_days' => env('BILLING_PRO_TRIAL_DAYS'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Meters
+    |--------------------------------------------------------------------------
+    |
+    | Usage billed on top of a plan, keyed by meter. `event_name` is the event
+    | name of the Stripe Billing Meter and `source` the UsageMeter that counts
+    | it. A plan's `metered_prices` names the usage price per interval. A meter
+    | is off for a plan and interval unless both are set, and then Checkout
+    | sends the plan price alone. Stripe holds any free allowance, as a
+    | zero-price first tier.
+    |
+    */
+
+    'meters' => [
+        'api_requests' => [
+            'event_name' => env('STRIPE_METER_API_REQUESTS'),
+            'source' => ApiRequestMeter::class,
         ],
     ],
 

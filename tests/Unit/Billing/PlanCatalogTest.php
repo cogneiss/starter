@@ -45,3 +45,42 @@ it('tolerates a sparse definition and skips malformed entries', function (): voi
         ->and($plan['bare']->includedSeats)->toBe(0)
         ->and($plan['bare']->stripePrices)->toBe(['monthly' => null, 'yearly' => null]);
 });
+
+it('reads the display amounts, with a blank or negative amount as unknown', function (): void {
+    config()->set('billing.plans.pro.amounts', ['monthly' => '12000000', 'yearly' => '']);
+    config()->set('billing.plans.bare.amounts', ['monthly' => -5, 'yearly' => 0]);
+
+    $plans = (new PlanCatalog)->all();
+
+    expect($plans['free']->amountMicros('monthly'))->toBe(0)
+        ->and($plans['pro']->amountMicros('monthly'))->toBe(12_000_000)
+        ->and($plans['pro']->amountMicros('yearly'))->toBeNull()
+        ->and($plans['bare']->amountMicros('monthly'))->toBeNull()
+        ->and($plans['bare']->amountMicros('yearly'))->toBe(0);
+});
+
+it('has no amount for a plan that lists none', function (): void {
+    config()->set('billing.plans', ['bare' => []]);
+
+    expect((new PlanCatalog)->find('bare')?->amountMicros('monthly'))->toBeNull();
+});
+
+it('names the currency in upper case and falls back to USD when it is blank', function (): void {
+    config()->set('cashier.currency', 'eur');
+    expect((new PlanCatalog)->currency())->toBe('EUR');
+
+    config()->set('cashier.currency', '');
+    expect((new PlanCatalog)->currency())->toBe('USD');
+
+    config()->set('cashier.currency');
+    expect((new PlanCatalog)->currency())->toBe('USD');
+});
+
+it('treats an amount that is not a whole non-negative number as unknown', function (string $bad): void {
+    config()->set('billing.plans.pro.amounts', ['monthly' => $bad, 'yearly' => '5000000']);
+
+    $pro = (new PlanCatalog)->find('pro');
+
+    expect($pro?->amountMicros('monthly'))->toBeNull()
+        ->and($pro?->amountMicros('yearly'))->toBe(5_000_000);
+})->with(['0.99', '-0.5', '12.50', '-1', 'abc', '1e6', '']);

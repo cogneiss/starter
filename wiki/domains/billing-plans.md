@@ -7,6 +7,10 @@ code_refs:
     - app/Billing/Plan.php
     - app/Billing/PlanCatalog.php
     - app/Billing/CurrentPlan.php
+    - app/Billing/PlanLine.php
+    - app/Http/Controllers/PricingController.php
+    - tests/Feature/Billing/PricingPageTest.php
+    - tests/Unit/Billing/PlanLineTest.php
     - app/Billing/CreditPackCatalog.php
     - app/Actions/GrantPlanCredits.php
     - app/Actions/GrantTrialCredits.php
@@ -19,7 +23,10 @@ code_refs:
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Actions/UpdateOrganizationRole.php
     - app/Http/Controllers/Api/ResourceWriteController.php
-updated: 2026-12-23
+    - app/Data/BillingPricingPlanData.php
+    - resources/js/pages/pricing.tsx
+    - app/Http/Controllers/Concerns/ResolvesBillableOrganization.php
+updated: 2026-12-27
 ---
 
 # Billing plans
@@ -77,6 +84,38 @@ starts a trial in each therefore collects the grant each time, and a card at
 Checkout is the only friction. The knobs are `ai_credit_micros.trial` (set it
 low) and keeping trials off (`BILLING_PRO_TRIAL_DAYS` blank, the default).
 
+## The pricing page
+
+`/pricing` (`app/Http/Controllers/PricingController.php`) is public and a 404
+while `billing.enabled` is false; the nav link, the footer link and the sitemap
+entry follow the same flag. It shows the default plan and each plan with at
+least one Stripe price, in catalog order. The amount of each plan is `amounts`
+in `config/billing.php`: the list price of one seat for one interval, in micros,
+before tax and discounts. It is config because reading Stripe would put a
+network call and a failure state behind a public page. Nothing compares it with
+Stripe's price, so a price change is made in Stripe and in env together. An amount
+that is not a whole non-negative number of micros (blank, `0.99`, `-5`) is unknown and reads "Price shown at checkout", never 0.
+`included_seats` is not shown: Checkout charges every member, so next to a
+per-member price it would read as free seats (`tests/Feature/Billing/PricingPageTest.php`).
+
+Each plan reaches the browser as `app/Data/BillingPricingPlanData.php`: the
+intervals that can be bought, the amounts, the seat cap, the trial days and the
+enabled features, with no Stripe price id.
+
+Known limit: a signed-in member without `billing.manage` still sees "Choose in
+billing" when billing applies to their organization, and that page answers 403
+(`resources/js/pages/pricing.tsx`,
+`app/Http/Controllers/Concerns/ResolvesBillableOrganization.php`).
+
+## Usage prices
+
+A plan may carry a usage price per meter and interval in `metered_prices`, and
+`meters` in `config/billing.php` names the Stripe event and the counting class. A
+usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
+`PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
+`PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
+until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
+
 ## The free default plan
 
 `default_plan` is `free`: every organization without a live subscription is on
@@ -94,8 +133,12 @@ the `subscriptions` table.
 
 `app/Billing/CurrentPlan.php` takes the newest subscription that is valid
 (Cashier: active, trialing or in its cancellation grace period) or `past_due`,
-and maps its `stripe_price` to a plan. A `canceled` row is skipped, whatever its
-trial end. An unknown price maps to the default
+and maps it to a plan through `PlanCatalog::lineFor`
+(`app/Billing/PlanLine.php`: plan, interval, price, quantity). A single-price
+subscription answers from its own `stripe_price` and `quantity`. Cashier nulls
+both when a subscription has several items, so the line then comes from the
+first item whose price is in the catalog. A `canceled` row is skipped, whatever
+its trial end. An unknown single price maps to the default
 plan and logs a warning with the price id only. The plan key is cached for 60
 seconds under `$organization->cacheKey('plan')`; the webhook listener forgets it
 by that name.

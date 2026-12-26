@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Actions;
 
+use App\Billing\Plan;
 use App\Billing\PlanCatalog;
 use App\Models\Organization;
 
@@ -38,7 +39,7 @@ final readonly class GrantPlanCredits
         // Known limit: a plan priced at zero gets no grant either. The upgrade
         // path is to read the subscription's trial dates for the invoice.
         $price = match (true) {
-            in_array($reason, self::GRANTING_REASONS, true) => ($invoice['subtotal'] ?? null) === 0 ? null : $this->linePrice(data_get($invoice, 'lines.data.0')),
+            in_array($reason, self::GRANTING_REASONS, true) => ($invoice['subtotal'] ?? null) === 0 ? null : $this->catalog->priceOf($this->catalog->planLineIn(data_get($invoice, 'lines.data'))),
             $reason === 'subscription_update' => $this->switchPrice($invoice),
             default => null,
         };
@@ -61,7 +62,8 @@ final readonly class GrantPlanCredits
     }
 
     /**
-     * The price of the first positive, non-proration line of an update invoice.
+     * The price of the first positive, non-proration line of an update invoice
+     * that is a plan price: a usage line never decides the plan.
      *
      * @param  array<string, mixed>  $invoice
      */
@@ -70,18 +72,13 @@ final readonly class GrantPlanCredits
         $lines = data_get($invoice, 'lines.data');
 
         foreach (is_array($lines) ? $lines : [] as $line) {
-            if (data_get($line, 'proration') === false && is_int($amount = data_get($line, 'amount')) && $amount > 0) {
-                return $this->linePrice($line);
+            $price = $this->catalog->priceOf($line);
+
+            if ($price !== null && $this->catalog->forPrice($price) instanceof Plan && data_get($line, 'proration') === false && is_int($amount = data_get($line, 'amount')) && $amount > 0) {
+                return $price;
             }
         }
 
         return null;
-    }
-
-    private function linePrice(mixed $line): ?string
-    {
-        $price = data_get($line, 'price.id', data_get($line, 'pricing.price_details.price'));
-
-        return is_string($price) ? $price : null;
     }
 }

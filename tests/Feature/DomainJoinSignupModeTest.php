@@ -47,6 +47,7 @@ function domainJoinRegister(string $email)
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
     ]);
 }
 

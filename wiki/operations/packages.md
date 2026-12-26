@@ -16,7 +16,7 @@ code_refs:
     - config/inertia.php
     - composer.json
     - bin/tamper-guard
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Packages
@@ -64,7 +64,8 @@ boots the app with the keys empty and fails a change that makes one required.
 | `laravel/pennant` | Feature flags, resolved from the `feature_overrides` table. | `config/pennant.php` | [[domains/feature-flags]] |
 | `laravel/reverb` | WebSocket server for organization channels. | package defaults | [[domains/ux-realtime-notifications]] |
 | `laravel/sanctum` | API tokens scoped to one organization. | package defaults | [[operations/ops-api-tokens]] |
-| `laravel/socialite` | Google and GitHub sign-in. A button shows only when its keys are set. | `config/services.php` | [[features/authentication]] |
+| `laravel/socialite` | Google, GitHub and Microsoft sign-in. A button shows only when its keys are set. | `config/services.php` | [[features/authentication]] |
+| `socialiteproviders/microsoft` | The Microsoft (Entra ID) driver, validating the ID token. `App\Support\Socialite\MicrosoftProvider` extends it so the account is keyed on `tid:oid`. | `config/services.php` | [[features/authentication]] |
 | `laravel/wayfinder` | Typed TypeScript functions for every route and controller action. | `vite.config.ts` | [[architecture/type-safety]] |
 | `sentry/sentry-laravel` | Error reporting when `SENTRY_DSN` is set. | `config/services.php` | [[operations/ops-error-reporting]] |
 | `nunomaduro/essentials` | Stricter framework defaults such as strict models, immutable dates and a forced URL scheme. The app's file only adds `Unguard`. | `config/essentials.php` | [[architecture/better-defaults]] |

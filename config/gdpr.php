@@ -24,6 +24,7 @@ return [
         'ai_credit_reservations',
         'ai_memories',
         'import_batches',
+        'legal_acceptances',
         'login_histories',
         'onboarding_progress',
         'organization_access_requests',

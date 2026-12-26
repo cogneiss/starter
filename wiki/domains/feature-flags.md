@@ -19,7 +19,7 @@ code_refs:
     - config/pennant.php
     - tests/Feature/FeatureFlagTest.php
     - app/Ai/Agents/DashboardBriefing.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Feature flags

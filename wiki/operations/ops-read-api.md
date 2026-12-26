@@ -26,7 +26,7 @@ code_refs:
     - app/Support/ApiDocs/DataSchema.php
     - app/Support/ApiDocs/RuleSchema.php
     - tests/Feature/Api/ApiDocsCoverageTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # The registry-driven read API

@@ -11,5 +11,5 @@ use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 #[TypeScript('BillingStandingShared')]
 final class BillingStandingData extends Data
 {
-    public function __construct(public BillingStanding $standing) {}
+    public function __construct(public bool $enabled, public BillingStanding $standing) {}
 }

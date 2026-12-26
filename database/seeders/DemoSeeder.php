@@ -176,7 +176,7 @@ final class DemoSeeder extends Seeder
 
             $delete = resolve(DeleteUser::class);
 
-            User::query()->where('email', 'like', self::EMAIL_PATTERN)->each(fn (User $user) => $delete->handle($user));
+            User::query()->where('email', 'like', self::EMAIL_PATTERN)->each(fn (User $user) => $delete->purge($user));
 
             DB::table('activity_log')->whereIn('organization_id', $demoOrganizations)->delete();
             DB::table('audit_chains')->whereIn('organization_id', $demoOrganizations)->delete();
@@ -188,6 +188,8 @@ final class DemoSeeder extends Seeder
     {
         $this->emails[] = $email;
 
+        // CreateUser records acceptance of the legal documents for every account,
+        // so these demo users hold acceptance rows although nobody saw the pages.
         return $this->users->handle(['name' => $name, 'email' => $email, 'email_verified_at' => now()], self::PASSWORD);
     }
 

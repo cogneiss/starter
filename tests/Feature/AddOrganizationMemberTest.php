@@ -48,6 +48,7 @@ function modeRegister(string $email, string $token = ''): TestResponse
         'email' => $email,
         'password' => 'password1234',
         'password_confirmation' => 'password1234',
+        'terms' => true,
         ...($token === '' ? [] : ['invitation' => $token]),
     ]);
 }

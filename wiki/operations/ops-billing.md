@@ -10,6 +10,13 @@ code_refs:
     - bootstrap/app.php
     - routes/web.php
     - app/Listeners/RecordBillingEvent.php
+    - app/Actions/ReportOrganizationUsage.php
+    - app/Console/Commands/ReportUsageCommand.php
+    - app/Billing/UsageMeter.php
+    - app/Billing/ApiRequestMeter.php
+    - app/Models/UsageReport.php
+    - app/Policies/UsageReportPolicy.php
+    - tests/Feature/Billing/UsageReportTest.php
     - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - app/Actions/ResolveBillingStanding.php
     - app/Enums/BillingStanding.php
@@ -34,6 +41,7 @@ code_refs:
     - app/Actions/GrantTrialCredits.php
     - app/Billing/TrialEligibility.php
     - app/Notifications/TrialEndingNotification.php
+    - app/Notifications/PaymentFailedNotification.php
     - app/Http/Controllers/OrganizationBillingCreditPackController.php
     - tests/Feature/Billing/CreditPackTest.php
     - resources/js/pages/organization-billing/show.tsx
@@ -52,10 +60,18 @@ code_refs:
     - app/Providers/AppServiceProvider.php
     - tests/Feature/Billing/TaxTest.php
     - config/billing.php
+    - app/Billing/RevenueCalculator.php
+    - app/Actions/CaptureRevenueSnapshot.php
+    - app/Http/Controllers/Admin/AdminRevenueController.php
     - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
     - vendor/laravel/cashier/src/Invoice.php
     - vendor/laravel/cashier/src/SubscriptionBuilder.php
-updated: 2026-12-23
+    - app/Actions/SummarizeRevenue.php
+    - app/Console/Commands/SnapshotRevenueCommand.php
+    - app/Models/RevenueSnapshot.php
+    - app/Data/BillingRevenueData.php
+    - app/Data/BillingRevenuePointData.php
+updated: 2026-12-27
 ---
 
 # Billing core
@@ -92,8 +108,24 @@ and nothing calls Stripe.
   unknown customer is acknowledged and ignored.
 - CSRF is exempt for the path `stripe/webhook` only (`bootstrap/app.php`).
 
-`invoice.payment_failed` has no Cashier handler, so the controller adds one that
-changes nothing and counts as handled, which lets the audit listener see it.
+`invoice.payment_failed` has no Cashier handler, so the controller adds one. It changes
+no Cashier state; it queues `app/Notifications/PaymentFailedNotification.php` to the same
+recipients as the trial notice, once per invoice id (claimed for 90 days under the
+organization's cache key, which outlasts Smart Retries). A first checkout payment
+(`subscription_create` or an on-session checkout), an archived organization and an
+organization billing does not apply to (`CurrentPlan::billable`) send nothing. The in-app
+row is written on the `sync` connection (`viaConnections`), inside the webhook's
+organization context, because a queue worker has none and the row would carry no
+`organization_id`; only the mail is queued. Owners may switch the mail and the in-app notice off separately. The handler
+counts as handled either way, so the audit listener still writes one entry per event.
+
+The trial-ending notice does not ask `CurrentPlan::billable`, so it is still
+sent to an exempt personal organization, or when `billing.enabled` is set to
+false in `config/billing.php` while both Stripe secrets remain. The
+payment-failed notice is not sent in either case
+(`app/Http/Controllers/StripeWebhookController.php`). A blank `STRIPE_SECRET`
+stops both, because the webhook route then answers 404
+(`app/Http/Middleware/EnsureStripeWebhookConfigured.php`).
 
 ## Events to subscribe
 
@@ -114,7 +146,9 @@ seat-change prorations grant nothing), `invoice.payment_failed`, `checkout.sessi
 `checkout.session.async_payment_succeeded` (both grant a paid credit pack).
 
 Env keys in `.env.example`, read by `config/billing.php`: `BILLING_PRO_TRIAL_DAYS`, `STRIPE_PRICE_PRO_MONTHLY`,
-`STRIPE_PRICE_PRO_YEARLY`, `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
+`STRIPE_PRICE_PRO_YEARLY`, `BILLING_PRO_AMOUNT_MICROS_MONTHLY` and `_YEARLY` (the
+per-seat list price shown on `/pricing`, in micros; change them whenever the
+Stripe price changes, because nothing compares the two), `STRIPE_PRICE_AI_PACK_SMALL` and `STRIPE_PRICE_AI_PACK_LARGE`
 (a pack with a blank price is hidden and cannot be bought), plus the optional
 `BILLING_PRO_AI_CREDIT_MICROS_MONTHLY` and `_YEARLY`.
 
@@ -316,6 +350,74 @@ A `Subscription` row is never read as a record of its own: `app/Policies/Subscri
 is empty, so every ability is denied, and access opens only through the billing
 page's `billing.manage` gate.
 
+## Metered usage
+
+Off until a meter's event name (`STRIPE_METER_API_REQUESTS`) and a plan's usage
+price (`STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY`, `_YEARLY`) are set; then Checkout
+adds the usage price as a second line with no quantity. Checkout cannot mix
+intervals, so a yearly plan needs a yearly usage price, and without one a yearly
+customer is not charged for usage. Cashier's portal cannot change the plan of a
+subscription with a usage line; the customer can still cancel and update the card.
+`PlanCatalog` finds the plan line by price, so a usage line in front of it never
+decides the plan, the seat quantity or the credit grant.
+
+`billing:report-usage` (`app/Console/Commands/ReportUsageCommand.php`) runs
+hourly at minute 5 over every organization with a subscription, archived ones
+included, and calls `app/Actions/ReportOrganizationUsage.php`. For each meter:
+
+1. Rows neither confirmed nor abandoned are settled first, whatever became of the
+   subscription, the usage item or the event name since. They are sent again with
+   their stored id, quantity and timestamp. Stripe dedupes an identifier for 24
+   hours, so a row whose first attempt is more than 23 hours old is marked
+   abandoned and reported once, and the run exits non-zero. Without an event name
+   a row cannot be sent, but it still ages out. An operator settles an abandoned
+   row by hand from the row and the meter's event summary in Stripe. Stripe does
+   not drop a repeated identifier silently: it answers 400 `duplicate_meter_event`,
+   which `CashierBillingGateway::reportUsage` takes as success, because the first
+   call arrived.
+2. New windows open only for an `active` or `past_due` `default` subscription
+   that holds a configured usage price. The next window starts at the latest of
+   the last `window_end`, the subscription's `created_at`, its `trial_ends_at`
+   and the `created_at` of the usage item, so usage from before the item was added
+   is never billed, and removing and re-adding the item does not bill the gap. It
+   ends at the current full hour: requests are logged after the response, so the
+   hour in progress is never reported. An empty window writes nothing.
+3. The window is stored as a `usage_reports` row (`app/Models/UsageReport.php`),
+   then sent. The row id is the event identifier, and the event timestamp is the
+   window end minus one second. `attempted_at` is written before the call and
+   never moved.
+
+`app/Billing/ApiRequestMeter.php` counts logged API requests except 402, 429 and
+5xx. A remote MCP call (`routes/ai.php`) goes through `LogApiRequest` like any
+other, so it is billed too; the pricing and billing pages say so. Another meter
+implements `app/Billing/UsageMeter.php` and gets a `meters` entry in
+`config/billing.php`.
+
+A member with `billing.manage` may read the organization's usage reports
+(`app/Policies/UsageReportPolicy.php`); only `billing:report-usage` writes them,
+never a person by hand.
+
+**Rotating a usage price.** A subscriber's usage item keeps its old price until
+Stripe moves it, and only prices in `config/billing.php` are reported. Changing
+`STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY` first would stop reporting for every
+existing subscriber, so the command exits non-zero with "need attention" and logs
+the subscription id of each item with no quantity that no configured price
+explains. To rotate safely: move every subscription's item to the new price in
+Stripe first, or keep the old price configured until none holds it, then change
+the env value. A new item resets the start of the window to its own creation, so
+usage between the two is not billed twice.
+
+Known limits: usage in the last partial hour before a cancellation is not
+billed, a purge bills no final usage, and `api:prune-logs` keeps 90 days, so an
+outage longer than that loses usage. A definite rejection from Stripe (a wrong
+key, no such meter) is abandoned after 23 hours like an unknown outcome. Before
+turning metering on, set the invoice finalisation grace period to 72 hours in the
+Stripe dashboard. Not checked against a real account: the v2 meter events
+endpoint, the `duplicate_meter_event` answer (Stripe's reference lists it as a
+400), Checkout with a licensed and a metered line, and usage during a trial
+(`tests/Feature/Billing/UsageReportTest.php` fakes the gateway and the HTTP
+client).
+
 ## Seats
 
 A seat is an active membership of an active, non-deleted user, plus a pending
@@ -341,7 +443,11 @@ and the Stripe sync both ask it.
 - **Sync.** `app/Billing/StripeSeatSync.php` runs from `RecountOrganizationSeats`.
   It sends the active-member count, never below `billing.seat_sync_minimum`, to
   `BillingGateway::updateQuantity()` only when it differs from
-  `subscriptions.quantity`, and does nothing without a live subscription.
+  `subscriptions.quantity`, and does nothing without a live subscription. A
+  multi-item subscription has a null `quantity` (Cashier clears it), so the
+  comparison reads the quantity of the plan's item through `PlanCatalog::lineFor`,
+  and the adapter names that item's price in `updateQuantity`, because Cashier
+  throws on a multi-item subscription without one.
   `billing.prorate` false switches proration off.
 - **Reconcile.** `billing:sync-seats` runs daily over every subscribed
   organization, so a recount job that never ran heals within a day. One failing
@@ -349,3 +455,59 @@ and the Stripe sync both ask it.
 - **Downgrades.** Members are never removed automatically; a plan below the
   current seat count only blocks new members and invitations.
 
+## Revenue
+
+`/admin/revenue` (`app/Http/Controllers/Admin/AdminRevenueController.php`) is a
+platform-admin page, 404 while billing is off. `app/Actions/SummarizeRevenue.php`
+reads the current figures from the subscriptions and the history from the last
+365 rows of `app/Models/RevenueSnapshot.php`, a table that names no organization.
+They reach the page as `app/Data/BillingRevenueData.php` and, per day or month,
+`app/Data/BillingRevenuePointData.php`. MRR is the list price per seat
+times the seats of each `default` subscription that is `active` or `past_due`
+and has not ended; a yearly price is divided by 12 and rounded down, and a
+subscription set to cancel counts until it ends. Trials, `unpaid`, `incomplete`,
+tax, discounts, credit packs and metered usage are not counted
+(`app/Billing/RevenueCalculator.php`).
+
+- **Why the calculator reads `subscriptions`.** It is the one exception to
+  "a plan comes from `CurrentPlan`": `CurrentPlan` answers for one organization
+  and is cached, while revenue needs every row once. It still asks
+  `PlanCatalog::lineFor`, which ignores status, so the calculator filters status
+  itself and eager-loads `items`. A two-item subscription counts its plan item
+  only; the metered item is not in the catalog.
+- **Unpriced.** A paying subscription whose plan or amount is unknown
+  (`Plan::amountMicros` returns null) keeps `subscriptions.snapshot_mrr_micros`,
+  its last counted value, and shows in the unpriced count. It is never read as 0.
+- **Snapshot.** `billing:snapshot-revenue` runs daily at 00:10
+  (`app/Console/Commands/SnapshotRevenueCommand.php`, which does nothing while
+  billing is off, runs `app/Actions/CaptureRevenueSnapshot.php`) in one transaction, under
+  `RowSecurity::bypass` (without it row-level security returns no rows and MRR
+  reads 0). It compares each subscription's current MRR with
+  `snapshot_mrr_micros`: from 0 is new, more is expansion, less but above 0 is
+  contraction. Churn is what remains, `previous MRR + new + expansion -
+  contraction - current MRR`, so the identity holds to the micro even when a
+  purge deleted a row. A second run on one day writes nothing, and the first
+  snapshot is a baseline with no movement, and it is not written while a paying
+  subscription is unpriced: the first capture with every payer priced is the
+  baseline, so setting an amount later reports no phantom growth. A missed day
+  rolls into the next snapshot, and a movement is filed under the day its
+  snapshot was captured, never regrouped to the day it happened. A concurrent run
+  that loses the unique `captured_on` race returns null. The walk loads only
+  active, past due and trialing subscriptions, plus rows the last snapshot
+  counted, so canceled history is never read.
+- **No timestamp change.** The new value is written with `toBase()->update()`.
+  `ResolveBillingStanding` starts the past-due grace clock at
+  `subscriptions.updated_at`, so an Eloquent save would extend the grace period
+  every day.
+- **Why a table.** Price and quantity are overwritten in place and a purge
+  deletes the row, so past MRR cannot be derived. A lapsed trial looks like a
+  lost customer once Cashier clears `trial_ends_at`; `snapshot_mrr_micros` is 0
+  for a trial, so it is not churn.
+- **Churn, 30 days.** Churned subscriptions (or MRR) since the newest snapshot
+  at least 30 days old, divided by that snapshot's paying subscriptions (or
+  MRR). Without such a snapshot, or when it is more than 45 days old, the page
+  says "Not enough history".
+- **Changing `amounts`.** A change in `config/billing.php` shows up as
+  expansion or contraction on the next snapshot. A subscription that was
+  unpriced at its last snapshot (counted 0 after a baseline) and becomes priced
+  is reported as new. No backfill is possible.

@@ -6,7 +6,7 @@ code_refs:
     - tests/Unit/Conventions/ConventionTest.php
     - config/conventions.php
     - tests/Unit/Conventions/RawSqlConventionTest.php
-updated: 2026-12-21
+updated: 2026-12-27
 ---
 
 # Convention guards G1, G4 and G5
@@ -65,7 +65,9 @@ navigates to.
 
 `Announcement` joined `non_resource_models` with the reason that it is a platform
 banner written on one admin form and shown in the app shell, never listed or
-linked as a record (`config/conventions.php`).
+linked as a record (`config/conventions.php`). `RevenueSnapshot` joined it the
+same way: one day of platform revenue with no organization, written by
+`billing:snapshot-revenue` and charted on one admin page.
 
 The platform ops layer added four more, again named by where the table is
 actually read: `ApiToken` and `ApiRequestLog` surface only on their own
@@ -103,6 +105,9 @@ holds the planted bad calls that show the guard fires.
   `audit:verify`), `PlatformSetting`, `WaitlistEntry`, `OrganizationExport` and
   `SupportAccessGrant`, each shown on its own page and never listed as a record
   (`config/conventions.php`).
+- `UsageReport` joined `non_resource_models` too: a frozen window of metered
+  usage, sent by `billing:report-usage` and never listed or linked
+  (`config/conventions.php`, [[operations/ops-billing]]).
 - `ux_token_exemptions` in the same file is the exemption list for the hex and
   duration test ([[domains/ux-convention-tests]]).
 - Instruction files and `.mcp.json` have their own test

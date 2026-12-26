@@ -189,8 +189,8 @@ FEATURE_IMPERSONATION_ENABLED=true
 
 ## Social login
 
-Off until you configure a provider and turn the flag on. Google and GitHub ship
-wired; adding another Socialite provider is a `config/services.php` entry, its
+Off until you configure a provider and turn the flag on. Google, GitHub and
+Microsoft ship wired; adding another Socialite provider is a `config/services.php` entry, its
 name in `EnabledSocialProviders::PROVIDERS`, and a rule in
 `LinkSocialAccount::vouchesFor()` saying how it proves the email is verified.
 
@@ -220,6 +220,85 @@ that account rather than creating a second one, so a user who signed up with a
 password can start using Google later without losing anything. If the local
 account has not verified its email, linking is refused — anybody can sign up
 with somebody else's address, and auto-linking would hand them the account.
+
+### Microsoft (Entra ID)
+
+Microsoft ships wired as well, with one rule of its own: a tenant administrator
+can put any address on an account, so the email counts only when the signed ID
+token says its domain is verified (`xms_edov`). Without that claim every new
+sign-in is refused.
+
+1. In Entra, register an app. Choose single tenant or multitenant to match
+   `MICROSOFT_TENANT` (`organizations` by default: any work or school account;
+   a tenant id limits sign-in to one company; `common` adds personal accounts).
+   Any other value, a tenant domain name included, refuses every sign-in.
+
+    Avoid `common`. For a personal Microsoft account, and for an address
+    that signed in with a one-time passcode, `xms_edov` does not mean a domain
+    owner vouches for the address. The code therefore never links a personal
+    account (tenant `9188040d-6c67-4c5b-b112-36a304b66dad`) to an existing
+    account by email: it can create a new account or sign in a returning
+    identity, nothing more. Use `organizations` or a tenant id unless you
+    need personal accounts.
+
+2. Add the redirect URI `${APP_URL}/auth/microsoft/callback`, for example
+   `https://starter.test/auth/microsoft/callback`. It is built from `APP_URL`,
+   so it does not change with the host the visitor came from.
+
+    Start sign-in on the `APP_URL` host. The session cookie belongs to the host
+    that set it unless `SESSION_DOMAIN` is set, so a flow started on an
+    organization subdomain or custom domain stores its state where the
+    `APP_URL` callback cannot read it. That callback is then refused and the
+    person lands on the login page with a message. Nothing is signed in. A
+    `SESSION_DOMAIN` that covers the subdomains is the other fix; custom
+    domains cannot share a cookie. Not run in a browser: the cookie behaviour
+    is asserted in `SocialAuthControllerTest`, the cross-host callback is
+    reasoned from it. Google and GitHub callbacks resolve against `APP_URL` too,
+    so start those there as well.
+
+3. Create a client secret.
+4. In the app manifest, add the optional claims `email` and `xms_edov` to the
+   **ID token** (`optionalClaims.idToken`). Never set `acceptMappedClaims`:
+   Microsoft documents that on a multitenant app it lets other tenants create
+   claims-mapping policies, which could put `xms_edov` under a hostile
+   tenant's control.
+5. Put the values in `.env`:
+
+    ```dotenv
+    MICROSOFT_CLIENT_ID=...
+    MICROSOFT_CLIENT_SECRET=...
+    MICROSOFT_TENANT=organizations
+    ```
+
+## Billing prices
+
+Billing stays off until `STRIPE_SECRET` is set. The public `/pricing` page does
+not ask Stripe what a plan costs. It shows the amounts from `.env`, per member,
+in micros (1000000 is one unit of `CASHIER_CURRENCY`):
+
+```dotenv
+BILLING_PRO_AMOUNT_MICROS_MONTHLY=
+BILLING_PRO_AMOUNT_MICROS_YEARLY=
+```
+
+A blank value reads "Price shown at checkout". Nothing compares these with the
+Stripe price, so change both together. The revenue page at `/admin/revenue` uses
+the same amounts.
+
+Metered usage stays off while these three are blank. Set the event name of the
+Stripe Billing Meter, then the Pro plan's usage price for each interval you
+sell (a yearly plan needs a yearly usage price):
+
+```dotenv
+STRIPE_METER_API_REQUESTS=
+STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY=
+STRIPE_PRICE_PRO_API_REQUESTS_YEARLY=
+```
+
+`php artisan billing:report-usage` then runs hourly and sends each subscribed
+organization's API request count to Stripe, remote MCP calls included. The
+"Metered usage" section of `wiki/operations/ops-billing.md` says what is counted
+and what happens when Stripe cannot be reached.
 
 ## The UX layer's optional pieces
 

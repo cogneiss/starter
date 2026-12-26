@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Http\Middleware\EnsureUserIsActive;
 use App\Models\ImpersonationLog;
 use App\Models\Organization;
 use App\Models\User;
@@ -62,7 +63,10 @@ it('still shares the banner state when the impersonator no longer exists', funct
     $adminId = $admin->id;
     $admin->forceDelete();
 
-    $this->actingAs($target)
+    // EnsureUserIsActive now ends such a session (AdminUserStatusTest); this
+    // test keeps the shared prop's own fallback covered without it.
+    $this->withoutMiddleware(EnsureUserIsActive::class)
+        ->actingAs($target)
         ->withSession([
             Impersonation::USER_KEY => $adminId,
             Impersonation::LOG_KEY => $log->id,

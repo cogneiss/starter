@@ -15,7 +15,7 @@ code_refs:
     - app/Console/Commands/AgentsContextCommand.php
     - tests/Feature/Docs/NestedAgentContextTest.php
     - .claude/hooks/guard-generated.sh
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Documentation

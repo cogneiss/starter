@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Listeners;
 
+use App\Billing\PlanCatalog;
 use App\Models\Activity;
 use App\Models\Organization;
 use App\Support\OrganizationContext;
@@ -30,7 +31,7 @@ final readonly class RecordBillingEvent
         'checkout.session.async_payment_succeeded',
     ];
 
-    public function __construct(private OrganizationContext $context) {}
+    public function __construct(private OrganizationContext $context, private PlanCatalog $catalog) {}
 
     public function handle(WebhookHandled $event): void
     {
@@ -43,6 +44,10 @@ final readonly class RecordBillingEvent
 
         $payload = $event->payload;
 
+        // The plan's line, not a usage line that happens to come first.
+        $lines = data_get($payload, 'data.object.items.data', data_get($payload, 'data.object.lines.data'));
+        $line = $this->catalog->planLineIn($lines) ?? data_get($lines, 0);
+
         Activity::query()->create([
             'organization_id' => $organization->id,
             'log_name' => 'audit',
@@ -52,9 +57,9 @@ final readonly class RecordBillingEvent
             'event' => 'billing_event',
             'properties' => ['after' => [
                 'type' => $type,
-                'price' => data_get($payload, 'data.object.items.data.0.price.id', data_get($payload, 'data.object.lines.data.0.price.id', data_get($payload, 'data.object.lines.data.0.pricing.price_details.price'))),
+                'price' => $this->catalog->priceOf($line),
                 'status' => data_get($payload, 'data.object.status'),
-                'quantity' => data_get($payload, 'data.object.items.data.0.quantity', data_get($payload, 'data.object.lines.data.0.quantity')),
+                'quantity' => data_get($line, 'quantity'),
             ]],
         ]);
 

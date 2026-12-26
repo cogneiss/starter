@@ -8,6 +8,8 @@ use App\Http\Controllers\Admin\AdminAnnouncementController;
 use App\Http\Controllers\Admin\AdminHealthController;
 use App\Http\Controllers\Admin\AdminPlatformSettingController;
 use App\Http\Controllers\Admin\AdminResourceController;
+use App\Http\Controllers\Admin\AdminRevenueController;
+use App\Http\Controllers\Admin\AdminUserController;
 use App\Http\Controllers\Admin\AdminWaitlistController;
 use App\Http\Controllers\AiBlockController;
 use App\Http\Controllers\AiConfirmController;
@@ -32,6 +34,7 @@ use App\Http\Controllers\ImportDownloadController;
 use App\Http\Controllers\ImportRetryController;
 use App\Http\Controllers\ImportTemplateController;
 use App\Http\Controllers\JoinableOrganizationController;
+use App\Http\Controllers\LegalPageController;
 use App\Http\Controllers\MemberAvatarController;
 use App\Http\Controllers\NotificationBulkController;
 use App\Http\Controllers\NotificationController;
@@ -60,6 +63,7 @@ use App\Http\Controllers\OrganizationRoleController;
 use App\Http\Controllers\OrganizationSecurityController;
 use App\Http\Controllers\OrganizationSwitchController;
 use App\Http\Controllers\OrganizationWebhookEndpointController;
+use App\Http\Controllers\PricingController;
 use App\Http\Controllers\SavedSearchController;
 use App\Http\Controllers\SearchController;
 use App\Http\Controllers\SessionController;
@@ -96,6 +100,7 @@ Route::get('blog', [BlogController::class, 'index'])->name('blog.index');
 Route::get('blog/{slug}', [BlogController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
     ->name('blog.show');
+Route::get('legal/{document}', [LegalPageController::class, 'show'])->name('legal.show');
 Route::get('features', [FeatureController::class, 'index'])->name('features.index');
 Route::get('features/{slug}', [FeatureController::class, 'show'])
     ->where('slug', '[a-z0-9-]+')
@@ -105,6 +110,7 @@ Route::get('docs/{section}/{page}', [DocController::class, 'show'])
     ->where(['section' => '[a-z0-9-]+', 'page' => '[a-z0-9-]+'])
     ->name('docs.show');
 Route::get('changelog', ChangelogController::class)->name('changelog');
+Route::get('pricing', PricingController::class)->name('pricing');
 Route::get('sitemap.xml', SitemapController::class)->name('sitemap');
 Route::get('robots.txt', fn (): ResponseFactory|Response => response(
     "User-agent: *\nDisallow:\n\nSitemap: ".route('sitemap')."\n",
@@ -548,8 +554,14 @@ Route::middleware(['auth', 'two-factor', EnsurePlatformAdmin::class])->group(fun
     Route::patch('admin/waitlist/{waitlistEntry}', [AdminWaitlistController::class, 'update'])
         ->middleware(HandlePrecognitiveRequests::class)
         ->name('admin.waitlist.update');
+    Route::get('admin/revenue', AdminRevenueController::class)
+        ->name('admin.revenue');
     Route::get('admin/{page}', [AdminResourceController::class, 'index'])
         ->name('admin.pages');
+    Route::patch('admin/users/{user}', [AdminUserController::class, 'update'])
+        ->whereUuid('user')
+        ->middleware(['not-impersonating', HandlePrecognitiveRequests::class])
+        ->name('admin.users.update');
 
     // Announcements... the list is an admin page; these are its write screens.
     Route::get('admin/announcements/create', [AdminAnnouncementController::class, 'create'])

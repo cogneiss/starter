@@ -6,7 +6,10 @@ namespace App\Billing;
 
 use App\Models\Organization;
 use App\Models\Subscription;
+use Carbon\CarbonInterface;
+use InvalidArgumentException;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\InvalidRequestException;
 
 /**
  * Thin Cashier adapter. The subscription type is always `default`: an
@@ -16,11 +19,19 @@ final class CashierBillingGateway implements BillingGateway
 {
     public const string SUBSCRIPTION = 'default';
 
-    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null): string
+    private const string DUPLICATE_METER_EVENT = 'duplicate_meter_event';
+
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null, array $meteredPrices = []): string
     {
         $subscription = $organization
             ->newSubscription(self::SUBSCRIPTION, $price)
             ->quantity($quantity);
+
+        // After the quantity: with two lines, quantity() needs a price to know which.
+        foreach ($meteredPrices as $meteredPrice) {
+            $subscription->meteredPrice($meteredPrice);
+        }
+
         $options = ['success_url' => $successUrl, 'cancel_url' => $cancelUrl, ...$this->taxOptions()];
 
         if ($trialDays !== null) {
@@ -55,13 +66,27 @@ final class CashierBillingGateway implements BillingGateway
     {
         $subscription = $this->subscription($organization);
 
+        if (! $subscription instanceof Subscription) {
+            return;
+        }
+
+        // A subscription with a usage line has no quantity of its own: name the plan's item.
+        $price = null;
+
+        if ($subscription->hasMultiplePrices()) {
+            $price = resolve(PlanCatalog::class)->lineFor($subscription)?->price;
+
+            // Rotating a plan price out of config must fail the seat sync, not silently stop seat billing.
+            throw_if($price === null, InvalidArgumentException::class, "Subscription {$subscription->stripe_id} has several items and none is a catalog plan price.");
+        }
+
         if (config()->boolean('billing.prorate')) {
-            $subscription?->updateQuantity($quantity);
+            $subscription->updateQuantity($quantity, $price);
 
             return;
         }
 
-        $subscription?->noProrate()->updateQuantity($quantity);
+        $subscription->noProrate()->updateQuantity($quantity, $price);
     }
 
     public function cancelNow(Organization $organization): void
@@ -90,6 +115,20 @@ final class CashierBillingGateway implements BillingGateway
 
         if ($subscription instanceof Subscription && $subscription->onGracePeriod()) {
             $subscription->resume();
+        }
+    }
+
+    public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void
+    {
+        try {
+            $organization->reportMeterEvent($eventName, $quantity, [
+                'identifier' => $identifier,
+                'timestamp' => $at->copy()->utc()->format('Y-m-d\TH:i:s\Z'),
+            ]);
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Stripe answers a repeated identifier with a 400, not by dropping it. The
+            // first call arrived, so a retry after a crash or timeout has succeeded.
+            throw_if($invalidRequestException->getStripeCode() !== self::DUPLICATE_METER_EVENT, $invalidRequestException);
         }
     }
 

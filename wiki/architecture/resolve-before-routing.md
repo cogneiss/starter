@@ -9,7 +9,7 @@ code_refs:
     - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - .ai/rules/bootstrap.md
     - app/Http/Middleware/EnsureApiDocsEnabled.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Why the organization resolves before route model binding
@@ -75,9 +75,9 @@ the same thing in one line to anyone editing the file.
 (`ProtectPublicForm`, [[operations/ops-csp]]), `billing-webhook`
 (`EnsureStripeWebhookConfigured`), `billing-standing`
 (`EnsureOrganizationInGoodStanding`) and `api-docs`
-(`EnsureApiDocsEnabled`). It also leaves the `appearance`
-and `sidebar_state` cookies out of encryption so the server can read them
-before hydration.
+(`EnsureApiDocsEnabled`). It also leaves the `appearance`,
+`sidebar_state` and `cookie_consent` cookies out of encryption so the server can read them
+before hydration (the browser writes the last one).
 
 A second priority-list entry puts `EnsureApiDocsEnabled` before the
 authentication middleware, so a disabled API docs page answers a guest with 404

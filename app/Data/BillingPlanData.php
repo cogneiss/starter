@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Data;
 
 use App\Billing\Plan;
+use App\Billing\PlanCatalog;
 use Spatie\LaravelData\Data;
 use Spatie\TypeScriptTransformer\Attributes\TypeScript;
 
@@ -17,6 +18,7 @@ final class BillingPlanData extends Data
 {
     /**
      * @param  list<string>  $intervals
+     * @param  list<string>  $meteredIntervals
      */
     public function __construct(
         public string $key,
@@ -26,6 +28,7 @@ final class BillingPlanData extends Data
         public array $intervals,
         public ?int $trialDays,
         public bool $trialEligible,
+        public array $meteredIntervals,
     ) {}
 
     public static function fromPlan(Plan $plan, bool $trialEligible): self
@@ -38,6 +41,7 @@ final class BillingPlanData extends Data
             intervals: $plan->intervals(),
             trialDays: $plan->trialDays,
             trialEligible: $trialEligible,
+            meteredIntervals: resolve(PlanCatalog::class)->meteredIntervals($plan),
         );
     }
 }

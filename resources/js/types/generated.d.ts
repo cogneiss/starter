@@ -155,9 +155,39 @@ maxSeats: number | null,
 intervals: string[],
 trialDays: number | null,
 trialEligible: boolean,
+meteredIntervals: string[],
+};
+export type BillingPricingPlan = {
+key: string,
+name: string,
+intervals: string[],
+monthlyAmountMicros: number | null,
+yearlyAmountMicros: number | null,
+maxSeats: number | null,
+trialDays: number | null,
+features: string[],
+meteredIntervals: string[],
+};
+export type BillingRevenue = {
+currency: string,
+mrrMicros: number,
+payingSubscriptions: number,
+trialingSubscriptions: number,
+unpricedSubscriptions: number,
+customerChurnRate: number | null,
+revenueChurnRate: number | null,
+};
+export type BillingRevenuePoint = {
+label: string,
+mrrMicros: number,
+newMicros: number,
+expansionMicros: number,
+contractionMicros: number,
+churnedMicros: number,
 };
 export type BillingStanding = 'good' | 'grace' | 'restricted';
 export type BillingStandingShared = {
+enabled: boolean,
 standing: BillingStanding,
 };
 export type BillingSummary = {
@@ -175,6 +205,7 @@ pastDue: boolean,
 subscribed: boolean,
 hasOpenSubscription: boolean,
 creditBalanceMicros: number,
+metered: boolean,
 onTrial: boolean,
 trialEndsAt: string | null,
 };
@@ -186,6 +217,11 @@ last_active_diff: string,
 current: boolean,
 };
 export type BulkMembershipAction = 'suspend' | 'reactivate' | 'remove';
+export type CookieConsent = {
+required: boolean,
+choice: CookieConsentChoice | null,
+};
+export type CookieConsentChoice = 'granted' | 'denied';
 export type DomainJoinMode = 'auto' | 'request';
 export type DomainPurpose = 'email' | 'host';
 export type FilterType = 'select' | 'multi-select' | 'boolean' | 'range' | 'date-range';
@@ -211,6 +247,13 @@ joinMode: DomainJoinMode,
 pendingRequestId: string | null,
 };
 export type KnownFeatures = 'ai-assist-enabled' | 'ai-briefing-enabled' | 'custom-domains' | 'custom-roles' | 'domain-join' | 'impersonation-enabled' | 'media-library' | 'social-login-enabled' | 'write-api';
+export type LegalDocument = 'terms' | 'privacy';
+export type LegalPage = {
+title: string,
+description: string,
+version: string,
+html: string,
+};
 export type LoginHistoryEntry = {
 id: string,
 device: string,

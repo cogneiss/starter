@@ -33,7 +33,7 @@ final readonly class VerifyOrganizationDomain
 
         throw_if(RateLimiter::tooManyAttempts($key, config()->integer('domains.verify_attempts_per_hour')), ThrottleRequestsException::class);
 
-        RateLimiter::hit($key, 3600);
+        RateLimiter::increment($key, 3600);
 
         if ($domain->isVerified()) {
             return $domain;

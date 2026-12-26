@@ -7,6 +7,7 @@ code_refs:
     - app/Http/Controllers/BlogController.php
     - app/Http/Controllers/ChangelogController.php
     - app/Http/Controllers/SitemapController.php
+    - app/Http/Controllers/PricingController.php
     - app/Http/Controllers/HomeController.php
     - app/Http/Controllers/FeatureController.php
     - app/Http/Controllers/DocController.php
@@ -30,7 +31,12 @@ code_refs:
     - resources/js/pages/organization/ai-usage.tsx
     - app/Support/Blog/BlogPost.php
     - app/Http/Controllers/DashboardController.php
-updated: 2026-12-22
+    - app/Http/Controllers/LegalPageController.php
+    - app/Actions/LoadLegalPage.php
+    - app/Data/LegalPageData.php
+    - app/Enums/LegalDocument.php
+    - app/Support/Legal/LegalPage.php
+updated: 2026-12-26
 ---
 
 # Pages
@@ -60,8 +66,9 @@ What ships rendered, and nothing more:
   slug is matched against the loaded posts and constrained to `[a-z0-9-]+`, so
   it never becomes a path. `/changelog` renders the repository's `CHANGELOG.md`.
   Both go through `App\Actions\RenderMarkdown`, which escapes raw HTML and drops
-  unsafe links. There is no admin screen and no pricing page; both are left out
-  on purpose.
+  unsafe links. There is no admin screen; it is left out on purpose. The pricing
+  page at `/pricing` exists only while billing is on and is described in
+  [[domains/billing-plans]]; the sitemap and the nav link follow the same flag.
 - `/sitemap.xml` lists the home page, blog index, every visible post, the
   changelog, the features and docs pages, and nothing behind a sign-in. `/robots.txt` is a route (not a static
   file) so its `Sitemap:` line carries the application's absolute URL.
@@ -134,6 +141,14 @@ routing stays server-side through `Inertia::render` in `routes/web.php` and the
 controllers ([[domains/http-layer]]).
 
 ## Added since
+
+`legal.show` serves `content/legal/terms.md` and `privacy.md` through `LoadLegalPage`
+(`app/Http/Controllers/LegalPageController.php`). Each file keeps a quoted `version`
+in its front matter, and a missing file or version throws instead of being skipped,
+because an acceptance row names that version. Both pages are in the sitemap and the
+footer. The two documents are the cases of `app/Enums/LegalDocument.php`, so any
+other address is a 404. A loaded file is an `app/Support/Legal/LegalPage.php`,
+and the page receives it rendered as `app/Data/LegalPageData.php`.
 
 `DocController::show` now delegates to the `RenderDocPage` action, the same one
 the in-app help drawer calls, and `config/site.php` carries the `help_topics`

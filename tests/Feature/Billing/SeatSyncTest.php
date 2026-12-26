@@ -8,6 +8,7 @@ use App\Contracts\SeatSync;
 use App\Enums\MembershipStatus;
 use App\Models\Organization;
 use App\Models\Subscription;
+use App\Models\SubscriptionItem;
 use App\Models\User;
 use Tests\Support\FakeBillingGateway;
 
@@ -79,4 +80,19 @@ it('never sends less than the configured minimum', function (): void {
     $this->sync->sync($this->organization);
 
     expect($this->gateway->calls)->toBe([['updateQuantity', $this->organization->id, 2]]);
+});
+
+it('reads the quantity of a multi-price subscription from its plan item', function (): void {
+    config()->set('billing.plans.pro.stripe_prices', ['monthly' => 'price_pro_m', 'yearly' => null]);
+    $subscription = Subscription::factory()->create(['organization_id' => $this->organization->id, 'stripe_price' => null, 'quantity' => null]);
+    SubscriptionItem::factory()->create(['subscription_id' => $subscription->id, 'stripe_price' => 'price_pro_m', 'quantity' => 1]);
+
+    $this->sync->sync($this->organization);
+
+    expect($this->gateway->calls)->toBe([]);
+
+    User::factory()->count(2)->forOrganization($this->organization, 'Member')->create();
+    $this->sync->sync($this->organization);
+
+    expect($this->gateway->calls)->toBe([['updateQuantity', $this->organization->id, 3]]);
 });

@@ -11,7 +11,7 @@ code_refs:
     - tests/Unit/Conventions/AriaLiveGuardTest.php
     - tests/Browser/AccessibilityTest.php
     - tests/Browser/RouteAnnouncerTest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Motion and accessibility
@@ -60,7 +60,7 @@ exception cannot quietly grow.
 `composer test:a11y` drives the real browser over the signed-out pages, the
 signed-in pages, the password-confirmation gate, the two-factor challenge, the
 palette with results open, and the detail drawer with the announcer alongside it
-(`tests/Browser/AccessibilityTest.php`). It is a gate, not a report.
+(`tests/Browser/AccessibilityTest.php`), and over the welcome, login and dashboard pages with a PostHog key set, so the cookie banner is in the page axe sees. It is a gate, not a report.
 
 ## Related
 

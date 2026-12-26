@@ -10,6 +10,7 @@ use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\Role;
 use App\Support\OrganizationContext;
+use Illuminate\Database\Eloquent\Builder;
 
 final readonly class AssertNotLastActiveOwner
 {
@@ -18,6 +19,9 @@ final readonly class AssertNotLastActiveOwner
     /**
      * Refuse a change that would leave the organization with nobody holding the
      * protected owner role. Removal, suspension and demotion all route here.
+     * An owner whose account is disabled does not count: the owner who stays
+     * must be able to sign in. An archived organization is skipped: nobody can
+     * act in it, so there is no one to leave without an owner.
      *
      * The organization row is locked first, so call this inside the same
      * transaction as the change it guards: a second owner leaving at the same
@@ -28,13 +32,13 @@ final readonly class AssertNotLastActiveOwner
      */
     public function handle(OrganizationMembership $membership): void
     {
-        Organization::query()->whereKey($membership->organization_id)->lockForUpdate()->first();
+        $organization = Organization::query()->whereKey($membership->organization_id)->lockForUpdate()->first();
 
-        if (! $this->isOwner($membership) || ! $membership->isActive()) {
+        if (! $organization instanceof Organization || ! $this->isOwner($membership) || ! $membership->isActive()) {
             return;
         }
 
-        if ($this->activeOwnerCount($membership) > 1) {
+        if ($this->otherActiveOwnerCount($membership) > 0) {
             return;
         }
 
@@ -51,7 +55,7 @@ final readonly class AssertNotLastActiveOwner
         );
     }
 
-    private function activeOwnerCount(OrganizationMembership $membership): int
+    private function otherActiveOwnerCount(OrganizationMembership $membership): int
     {
         $owners = $this->context->runAs(
             $membership->organization,
@@ -62,6 +66,8 @@ final readonly class AssertNotLastActiveOwner
             ->where('organization_id', $membership->organization_id)
             ->where('status', MembershipStatus::Active)
             ->whereIn('user_id', $owners)
+            ->where('user_id', '!=', $membership->user_id)
+            ->whereHas('user', fn (Builder $query) => $query->where('is_active', true))
             ->count();
     }
 

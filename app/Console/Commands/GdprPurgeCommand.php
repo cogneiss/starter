@@ -44,7 +44,7 @@ final class GdprPurgeCommand extends Command
                     'properties' => [],
                 ]));
 
-            $delete->handle($user);
+            $delete->purge($user);
         }));
 
         $this->components->info(sprintf('Purged %d account(s).', $due->count()));

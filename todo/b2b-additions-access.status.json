@@ -1,0 +1,31 @@
+{
+    "created": "2026-12-26",
+    "plan": "todo/specs/b2b-additions-access.md",
+    "order_note": "F1 then F2 in one worktree. F3 and F4 in parallel. Merge order F4, F3, F1, F2.",
+    "phases": [
+        {
+            "id": "F1",
+            "name": "terms and privacy pages, acceptance recorded for every new account",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/LegalPagesTest.php tests/Feature/LegalAcceptanceTest.php tests/Feature/SignupModeTest.php tests/Feature/Controllers/UserControllerTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Feature/GdprExportTest.php tests/Feature/GdprDeleteTest.php tests/Feature/SitemapTest.php tests/Unit/Conventions/SchemaConventionTest.php tests/Unit/LocaleKeyParityTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage && php artisan wiki:lint"
+        },
+        {
+            "id": "F2",
+            "name": "cookie consent gates analytics on the server and in the browser",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/CookieConsentTest.php tests/Feature/AnalyticsTest.php tests/Feature/AnalyticsPageTest.php tests/Feature/CspTest.php tests/Feature/ZeroKeyBootTest.php tests/Browser/CookieConsentTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions/UxTokenConventionTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage && bun run test:js && php artisan wiki:lint"
+        },
+        {
+            "id": "F3",
+            "name": "platform admin disables and re-enables a user",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Feature/Controllers/AdminUserStatusTest.php tests/Feature/Controllers/AdminAccessTest.php tests/Feature/Controllers/AdminPagesTest.php tests/Feature/Middleware/EnsureUserIsActiveTest.php tests/Feature/SeatRecountDispatchTest.php tests/Feature/OrganizationLeaveTest.php tests/Feature/OrganizationOwnershipTransferTest.php tests/Unit/Actions/OrganizationMembershipLifecycleTest.php tests/Feature/Controllers/OrganizationMemberControllerTest.php tests/Feature/Controllers/BulkActionTest.php tests/Feature/GdprDeleteTest.php tests/Feature/ApiTokenScopeTest.php tests/Feature/AuditChainTest.php tests/Feature/PrecognitionParityTest.php tests/Unit/LocaleKeyParityTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php --compact --no-coverage && php artisan wiki:lint"
+        },
+        {
+            "id": "F4",
+            "name": "Microsoft sign-in that trusts only a domain-verified email claim",
+            "status": "passing",
+            "command": "vendor/bin/pest tests/Unit/Support/MicrosoftProviderTest.php tests/Unit/Actions/LinkSocialAccountTest.php tests/Unit/Actions/EnabledSocialProvidersTest.php tests/Feature/Controllers/SocialAuthControllerTest.php tests/Feature/Console/DoctorTest.php tests/Feature/ZeroKeyBootTest.php tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/Docs/NotIncludedParityTest.php --compact --no-coverage && composer test:deps && php artisan wiki:lint"
+        }
+    ]
+}

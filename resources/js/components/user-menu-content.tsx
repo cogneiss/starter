@@ -10,6 +10,7 @@ import {
 import { UserInfo } from '@/components/user-info';
 import { useMobileNavigation } from '@/hooks/use-mobile-navigation';
 import { resetAnalytics } from '@/lib/analytics';
+import { openCookieSettings } from '@/lib/cookie-consent';
 import { useTranslate } from '@/lib/i18n';
 import { logout } from '@/routes';
 import { edit } from '@/routes/user-profile';
@@ -22,7 +23,7 @@ type Props = {
 export function UserMenuContent({ user }: Props) {
     const cleanup = useMobileNavigation();
     const t = useTranslate();
-    const { locale, supportedLocales } = usePage().props;
+    const { cookieConsent, locale, supportedLocales } = usePage().props;
 
     const handleLogout = () => {
         cleanup();
@@ -82,6 +83,15 @@ export function UserMenuContent({ user }: Props) {
                 ))}
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
+            {cookieConsent.required && (
+                <DropdownMenuItem
+                    className="cursor-pointer"
+                    data-test="cookie-settings-menu"
+                    onClick={openCookieSettings}
+                >
+                    {t('cookies.settings')}
+                </DropdownMenuItem>
+            )}
             <DropdownMenuItem
                 render={
                     <Link

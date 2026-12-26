@@ -19,6 +19,7 @@ final readonly class StripeSeatSync implements SeatSync
         private PlanSeatGuard $seats,
         private BillingGateway $gateway,
         private OrganizationContext $context,
+        private PlanCatalog $catalog,
     ) {}
 
     public function sync(Organization $organization): void
@@ -34,7 +35,12 @@ final readonly class StripeSeatSync implements SeatSync
 
         $quantity = max($this->seats->activeMembers($organization), config()->integer('billing.seat_sync_minimum'));
 
-        if ($subscription->quantity !== $quantity) {
+        // A multi-price subscription carries no quantity of its own; its plan's item does.
+        $current = $subscription->stripe_price === null
+            ? ($this->catalog->lineFor($subscription)->quantity ?? $subscription->quantity)
+            : $subscription->quantity;
+
+        if ($current !== $quantity) {
             $this->gateway->updateQuantity($organization, $quantity);
         }
     }

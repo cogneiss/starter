@@ -38,7 +38,8 @@ needs an audit entry, and keep the entry to type, price, status and quantity.
 ## Add a plan
 
 Add an entry to `plans` in `config/billing.php` with its Stripe price ids from
-env, seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
+env, `amounts` (per-seat list price in micros, shown on `/pricing`; blank is
+unknown), seats, `features`, `api_rate_tier`, `ai_credit_micros` and `trial_days`
 (null for no trial, else 3 or more; `ai_credit_micros.trial` overrides the
 prorated trial credit). `App\Billing\TrialEligibility` decides who gets the
 trial.
@@ -51,3 +52,15 @@ trial.
    That is the only switch; `.ai/rules/billing.md` says why there is no second one.
 3. A new Checkout call in the adapter needs no tax code of its own. Assert its
    request with the switch on and off, as `tests/Feature/Billing/TaxTest.php` does.
+
+## Add a meter
+
+1. Implement `App\Billing\UsageMeter` (count of a window, start inclusive, end
+   exclusive, scoped to the bound organization) and add a `meters` entry in
+   `config/billing.php` with its `event_name` env key and `source` class.
+2. Give each plan that bills it a `metered_prices.<meter>` entry per interval, and
+   add the three env keys to `.env.example` above `BILLING_TAX_ENABLED=false`.
+3. Test it as `tests/Feature/Billing/UsageReportTest.php` does: bind
+   `FakeBillingGateway`, assert quantity, identifier and a retry with the same
+   identifier. Usage is never read from Stripe and never sent twice for one window.
+

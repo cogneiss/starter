@@ -16,6 +16,7 @@ code_refs:
     - app/Actions/CreateSessionFromMagicLink.php
     - app/Actions/LinkSocialAccount.php
     - app/Actions/EnabledSocialProviders.php
+    - app/Support/Socialite/MicrosoftProvider.php
     - app/Http/Requests/CreateSessionRequest.php
     - app/Actions/CreateUser.php
     - app/Actions/CreateUserEmailResetNotification.php
@@ -28,7 +29,13 @@ code_refs:
     - app/Http/Requests/CreateUserMagicLinkRequest.php
     - app/Http/Requests/CreateUserPasswordRequest.php
     - app/Http/Requests/ShowUserTwoFactorAuthenticationRequest.php
-updated: 2026-12-21
+    - app/Actions/RecordLegalAcceptance.php
+    - app/Models/LegalAcceptance.php
+    - app/Http/Requests/CreateUserRequest.php
+    - config/services.php
+    - vendor/laravel/socialite/src/SocialiteManager.php
+    - tests/Feature/Controllers/SocialAuthControllerTest.php
+updated: 2026-12-26
 ---
 
 # Authentication
@@ -76,8 +83,35 @@ the kit's own screens on top of it.
   accepting it would let anyone who can receive OAuth for an address take over an
   account that never proved it owned that address. A new identity is also
   refused when its email is empty or the provider does not vouch for it: GitHub
-  returns only a verified primary address, Google must say `email_verified`, and
-  any other provider is refused (`app/Actions/LinkSocialAccount.php`).
+  returns only a verified primary address, Google must say `email_verified`,
+  Microsoft must say `xms_edov` in its ID token, and any other provider is
+  refused (`app/Actions/LinkSocialAccount.php`).
+- **A Microsoft identity is the ID token's `tid:oid`, never an email.**
+  `app/Support/Socialite/MicrosoftProvider.php` validates the ID token
+  (signature, issuer, audience, expiry), keys the account on tenant and object
+  id, and reads the address from the token's `email` claim, not from the user
+  principal name or Graph `mail`, which a tenant administrator chooses. The
+  address counts only when `xms_edov` is `true`, `1`, `"1"` or `"true"`. A
+  configured `MICROSOFT_TENANT` id must equal the token's `tid`, and any value
+  that is not an id, `organizations` or `common` refuses every sign-in. A
+  personal account (the consumer tenant) is never linked to an existing account
+  by email in `app/Actions/LinkSocialAccount.php`, since `xms_edov` does not
+  mean a domain owner vouches there. A refusal by the driver, a state this
+  browser did not start, or an `error=` from the provider ends at the login page
+  with a message instead of an error page (`SocialAuthController`). The
+  redirect URI is built from `APP_URL` in `config/services.php`, because the
+  manager resolves a relative one against the request host. Not run against a
+  real Entra tenant.
+- **Microsoft sign-in still needs Microsoft Graph.** The identity comes from the
+  ID token, but the parent driver fetches the Graph profile first, so a Graph
+  outage blocks sign-in (`app/Support/Socialite/MicrosoftProvider.php`).
+- **Start a social sign-in on the `APP_URL` host.** All three callbacks resolve
+  to that host (`config/services.php`,
+  `vendor/laravel/socialite/src/SocialiteManager.php`), and with `SESSION_DOMAIN` unset the
+  session cookie stays on the host that set it. A sign-in started on an
+  organization subdomain cannot complete
+  (`tests/Feature/Controllers/SocialAuthControllerTest.php` asserts the cookie;
+  the cross-host callback is reasoned, not run in a browser).
 - **An address is lower-cased before it is compared.** The models store an
   address in lower case ([[domains/models]]), and PostgreSQL and SQLite compare
   text by case. So `SessionController`, `UserEmailResetNotificationController`,
@@ -95,7 +129,7 @@ the kit's own screens on top of it.
 
 Social login is off behind a feature flag and needs credentials before a provider
 button appears at all. `app/Actions/EnabledSocialProviders.php` is the one place
-that decides which of `google` and `github` are live: the
+that decides which of `google`, `github` and `microsoft` are live: the
 `social-login-enabled` flag must be on and `services.<provider>.client_id` must be
 non-empty. `SessionController` passes that list to the login page and
 `SocialAuthController` returns a 404 for any provider outside it
@@ -168,6 +202,13 @@ Sign-in attempts are recorded by listeners
 ([[domains/events-and-notifications]]).
 
 ## Who may register
+
+Every new account also records acceptance of the terms and privacy documents. `CreateUser` calls
+`RecordLegalAcceptance` inside its transaction, so a failure leaves no account, and the version
+comes from the file, never the request. The register form requires the `terms` box; a first
+social sign-in has no form, so the login page tells the person that continuing accepts both
+(`app/Actions/RecordLegalAcceptance.php`). Accounts that registered before this existed have no
+row and are not asked again.
 
 Registration is gated by the platform's signup mode, enforced in `CreateUser`, so
 the register form and a first social sign-in follow one rule: open, invite only or

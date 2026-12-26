@@ -67,6 +67,15 @@ function CheckoutForm({ plans }: { plans: BillingPlan[] }) {
                     ))}
                 </select>
 
+                {chosen?.meteredIntervals.includes(form.data.interval) && (
+                    <p
+                        className="text-sm text-muted-foreground"
+                        data-test="billing-metered-note"
+                    >
+                        {t('billing.usage.checkout_note')}
+                    </p>
+                )}
+
                 {chosen?.trialEligible && (
                     <p
                         className="text-sm text-muted-foreground"
@@ -302,6 +311,15 @@ export default function OrganizationBillingShow({
                             <p className="text-sm text-muted-foreground">
                                 {t('billing.portal_hint')}
                             </p>
+
+                            {summary.metered && (
+                                <p
+                                    className="text-sm text-muted-foreground"
+                                    data-test="billing-metered-portal-note"
+                                >
+                                    {t('billing.usage.portal_note')}
+                                </p>
+                            )}
 
                             <Button
                                 onClick={() => router.post(portal().url)}

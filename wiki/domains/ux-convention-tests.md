@@ -12,7 +12,7 @@ code_refs:
     - todo/specs/adonis-adoption.md
     - bin/tamper-guard
     - resources/js/pages/welcome.tsx
-updated: 2026-12-21
+updated: 2026-12-27
 ---
 
 # UX convention tests

@@ -10,6 +10,7 @@ use App\Actions\ResolveHelpTopic;
 use App\Actions\VisibleAnnouncements;
 use App\Data\AnnouncementData;
 use App\Data\BillingStandingData;
+use App\Data\CookieConsentData;
 use App\Data\ImpersonatorData;
 use App\Data\NotificationData;
 use App\Data\OrganizationData;
@@ -20,6 +21,7 @@ use App\Models\Announcement;
 use App\Models\Organization;
 use App\Models\User;
 use App\Support\AiAvailability;
+use App\Support\Analytics\CookieConsent;
 use App\Support\Impersonation;
 use App\Support\OrganizationContext;
 use Closure;
@@ -89,6 +91,7 @@ final class HandleInertiaRequests extends Middleware
             ...$this->workspaceProps($request, $user, $organization),
             ...$this->localeProps(),
             ...$this->notificationProps($user, $organization),
+            'cookieConsent' => new CookieConsentData(CookieConsent::required($request), CookieConsent::choice($request)),
         ];
     }
 
@@ -122,7 +125,7 @@ final class HandleInertiaRequests extends Middleware
             'announcements' => $user instanceof User && $organization instanceof Organization
                 ? $this->announcementsFor($user, $organization)
                 : [],
-            'billing' => new BillingStandingData(resolve(ResolveBillingStanding::class)->handle($organization)),
+            'billing' => new BillingStandingData(config()->boolean('billing.enabled'), resolve(ResolveBillingStanding::class)->handle($organization)),
             'aiAssist' => $user instanceof User && $organization instanceof Organization
                 && ! AiAvailability::killed()
                 && KnownFeatures::AiAssistEnabled->enabledFor($organization),

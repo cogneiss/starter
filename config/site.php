@@ -15,6 +15,8 @@ return [
 
     'blog_path' => base_path('content/blog'),
 
+    'legal_path' => base_path('content/legal'),
+
     'changelog_path' => base_path('CHANGELOG.md'),
 
     /*
