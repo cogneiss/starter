@@ -18,7 +18,7 @@ updated: 2026-12-26
 Superseded by [[features/authentication]]. The `AuthDriver` interface, its
 resolver and both drivers were removed: only the password driver was ever
 registered, so the seam had no second user. `SessionController` and
-`SocialAuthController` now do the work directly, and
+`SocialAuthController` now do the work directly (`SessionController::destroy` also expires the `cookie_consent` cookie, see [[operations/ops-analytics]]), and
 `app/Actions/EnabledSocialProviders.php` holds the provider list. The text under
 this heading is kept for the record of what existed and why. The one current
 section is "Brokered SSO driver" at the end.

@@ -274,10 +274,12 @@ return [
         'terms' => 'Terms of service',
         'privacy' => 'Privacy notice',
         'version' => 'Version',
-        'and' => 'and',
         'accept_before' => 'I agree to the',
         'accept_middle' => 'and have read the',
+        'accept_after' => '',
         'social_notice_before' => 'By continuing you agree to the',
+        'social_notice_middle' => 'and confirm you have read the',
+        'social_notice_after' => '',
     ],
 
     'cookies' => [

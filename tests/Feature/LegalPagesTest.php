@@ -59,10 +59,11 @@ it('throws for a missing, malformed or incomplete file', function (string $conte
     'no front matter' => ["just text\n", 'no valid front matter'],
     'no title' => ["---\nversion: \"1\"\n---\nbody\n", 'no title'],
     'no version' => ["---\ntitle: Terms\n---\nbody\n", 'quoted string version'],
+    'version wider than the column' => ["---\ntitle: Terms\nversion: \"".'1234567890123456789012345678901234'."\"\n---\nbody\n", 'longer than 32'],
     'unquoted date version' => ["---\ntitle: Terms\nversion: 2026-12-26\n---\nbody\n", 'quoted string version'],
 ]);
 
-it('lists both pages in the sitemap and links them in the footer', function (): void {
+it('lists both pages in the sitemap', function (): void {
     $xml = $this->get('/sitemap.xml')->getContent();
 
     expect($xml)->toContain(route('legal.show', LegalDocument::Terms))

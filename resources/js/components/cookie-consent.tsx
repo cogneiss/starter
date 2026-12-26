@@ -1,5 +1,5 @@
 import { Link, router, usePage } from '@inertiajs/react';
-import { useSyncExternalStore } from 'react';
+import { useEffect, useRef, useSyncExternalStore } from 'react';
 import { Button } from '@/components/ui/button';
 import {
     cookieSettingsOpen,
@@ -26,11 +26,29 @@ export function CookieConsent() {
         () => false,
     );
 
-    if (!cookieConsent.required) {
-        return null;
-    }
+    const region = useRef<HTMLElement>(null);
+    const visible =
+        cookieConsent.required && (cookieConsent.choice === null || reopened);
 
-    if (cookieConsent.choice !== null && !reopened) {
+    // The banner is last in the document, so when a person asks to change their
+    // answer it takes focus, and gives it back to where they were on close.
+    useEffect(() => {
+        if (!(visible && reopened)) {
+            return;
+        }
+
+        const opener = document.activeElement;
+
+        region.current?.focus();
+
+        return () => {
+            if (opener instanceof HTMLElement) {
+                opener.focus();
+            }
+        };
+    }, [visible, reopened]);
+
+    if (!visible) {
         return null;
     }
 
@@ -41,9 +59,11 @@ export function CookieConsent() {
 
     return (
         <section
+            ref={region}
+            tabIndex={-1}
             aria-label={t('cookies.region')}
             data-test="cookie-consent"
-            className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background p-4 text-sm text-foreground"
+            className="fixed inset-x-0 bottom-0 z-50 border-t border-border bg-background p-4 text-sm text-foreground outline-none"
         >
             <div className="mx-auto flex max-w-3xl flex-wrap items-center gap-x-4 gap-y-3">
                 <div className="min-w-0 flex-1">

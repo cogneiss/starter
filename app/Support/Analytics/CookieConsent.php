@@ -16,6 +16,13 @@ final class CookieConsent
 {
     public const string COOKIE = 'cookie_consent';
 
+    /**
+     * The Context key that carries a browser request's answer into the jobs it
+     * queues: `true` when events may be sent, `false` when they may not. Work
+     * with no originating browser request never sets it.
+     */
+    public const string CONTEXT_KEY = 'analytics.allowed';
+
     public static function choice(Request $request): ?CookieConsentChoice
     {
         $value = $request->cookie(self::COOKIE);

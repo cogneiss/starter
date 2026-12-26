@@ -22,10 +22,11 @@ You can export your personal data and delete your account from your account sett
 
 The service sets these cookies.
 
-- `session`: keeps you signed in. Needed for the service to work.
+- `<app>-session`, named after the application: keeps you signed in. Needed for the service to work.
+- `remember_web_*`: keeps you signed in on this browser when you choose "Remember me".
 - `XSRF-TOKEN`: protects forms against forged requests. Needed for the service to work.
 - `appearance`: remembers light or dark mode.
 - `sidebar_state`: remembers whether the sidebar is open.
-- `cookie_consent`: remembers your answer to the analytics question, for 180 days.
+- `cookie_consent`: remembers your answer to the analytics question, for 180 days. It is removed when you log out, so the next person who signs in on this browser is asked again.
 
 Analytics measures how the service is used. It only runs when you accept, and you can change your answer with "Cookie settings" at any time.
