@@ -17,7 +17,6 @@ code_refs:
     - app/Console/Commands/AiInstallCommand.php
     - database/migrations/2026_08_25_090000_create_ai_documents_table.php
     - app/Support/Health/HealthReport.php
-    - .work/reports/Laravel Inertia starter rebuild 2026.md
     - config/filesystems.php
     - config/organizations.php
     - config/media-library.php
@@ -32,8 +31,8 @@ updated: 2026-12-23
 # Hosting
 The kit ships no hosting recipe. There is no Dockerfile, no compose file and no
 host config in the repo. This page lists what the app needs from any host, then
-what each target has to supply. Host facts come only from the research report.
-Where it is silent, check with the host.
+what each target has to supply. Host facts come only from a research report that
+is not in the repository. Where it is silent, check with the host.
 
 ## What the kit needs
 
