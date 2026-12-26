@@ -548,6 +548,8 @@ return [
                 'app/Http/Controllers/OrganizationBillingCreditPackController.php',
                 'app/Http/Requests/StartCreditPackCheckoutRequest.php',
                 'app/Policies/SubscriptionPolicy.php',
+                'app/Policies/UsageReportPolicy.php',
+                'tests/Unit/Policies/UsageReportPolicyTest.php',
                 'tests/Support/FakeStripeHttpClient.php',
                 'tests/Support/StripePayloads.php',
                 'tests/Unit/Billing',
@@ -708,6 +710,10 @@ return [
                 ],
                 'tests/Feature/Ai/AiQuotaTest.php' => [
                     ["\nit('follows billing when the balance setting is left unset'", "'billable organization' => [false, true],\n]);\n"],
+                ],
+                'tests/Feature/AnalyticsTest.php' => [
+                    ["use App\\Models\\UsageReport;\n"],
+                    ["        UsageReport::class,\n"],
                 ],
                 'tests/Feature/AuditLogTest.php' => [
                     ["use App\\Models\\Subscription;\n"],

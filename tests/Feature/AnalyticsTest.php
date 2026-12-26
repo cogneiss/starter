@@ -10,6 +10,7 @@ use App\Models\ApiIdempotencyKey;
 use App\Models\ApiRequestLog;
 use App\Models\Organization;
 use App\Models\SavedSearch;
+use App\Models\UsageReport;
 use App\Models\User;
 use App\Support\Analytics\Attributes\NoTrack;
 use App\Support\Analytics\Attributes\Track;
@@ -163,7 +164,12 @@ it('emits nothing at all for a model marked #[NoTrack]', function (): void {
 });
 
 it('opts out exactly the declared models — telemetry never tracks telemetry', function (): void {
-    $declared = [Activity::class, ApiIdempotencyKey::class, ApiRequestLog::class];
+    $declared = [
+        Activity::class,
+        ApiIdempotencyKey::class,
+        ApiRequestLog::class,
+        UsageReport::class,
+    ];
 
     $optedOut = collect(glob(app_path('Models/*.php')))
         ->map(fn (string $file): string => 'App\\Models\\'.basename($file, '.php'))

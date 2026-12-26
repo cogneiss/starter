@@ -15,6 +15,7 @@ code_refs:
     - app/Billing/UsageMeter.php
     - app/Billing/ApiRequestMeter.php
     - app/Models/UsageReport.php
+    - app/Policies/UsageReportPolicy.php
     - tests/Feature/Billing/UsageReportTest.php
     - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - app/Actions/ResolveBillingStanding.php
@@ -391,6 +392,10 @@ included, and calls `app/Actions/ReportOrganizationUsage.php`. For each meter:
 other, so it is billed too; the pricing and billing pages say so. Another meter
 implements `app/Billing/UsageMeter.php` and gets a `meters` entry in
 `config/billing.php`.
+
+A member with `billing.manage` may read the organization's usage reports
+(`app/Policies/UsageReportPolicy.php`); only `billing:report-usage` writes them,
+never a person by hand.
 
 **Rotating a usage price.** A subscriber's usage item keeps its old price until
 Stripe moves it, and only prices in `config/billing.php` are reported. Changing
