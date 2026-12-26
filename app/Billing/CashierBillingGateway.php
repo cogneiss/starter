@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use App\Models\Subscription;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\StripeClient;
 
 /**
  * Thin Cashier adapter. The subscription type is always `default`: an
@@ -130,6 +133,116 @@ final class CashierBillingGateway implements BillingGateway
             // first call arrived, so a retry after a crash or timeout has succeeded.
             throw_if($invalidRequestException->getStripeCode() !== self::DUPLICATE_METER_EVENT, $invalidRequestException);
         }
+    }
+
+    public function createCreditInvoice(Organization $organization, array $metadata, string $key): ?string
+    {
+        $stripe = Cashier::stripe();
+        $customer = $organization->stripe_id;
+        $card = is_string($customer) ? $this->savedCard($organization, $stripe, $customer) : null;
+
+        if ($card === null) {
+            return null;
+        }
+
+        $params = [
+            'customer' => $customer,
+            'collection_method' => 'charge_automatically',
+            'auto_advance' => false,
+            'pending_invoice_items_behavior' => 'exclude',
+            'default_payment_method' => $card,
+            'metadata' => $metadata,
+        ];
+
+        if (Cashier::$calculatesTaxes) {
+            $params['automatic_tax'] = ['enabled' => true];
+        }
+
+        return $stripe->invoices->create($params, ['idempotency_key' => $key.':invoice'])->id;
+    }
+
+    public function finalizeCreditInvoice(Organization $organization, string $invoiceId, string $price, string $key): void
+    {
+        $stripe = Cashier::stripe();
+
+        $stripe->invoiceItems->create([
+            'customer' => (string) $organization->stripe_id,
+            'invoice' => $invoiceId,
+            'pricing' => ['price' => $price],
+        ], ['idempotency_key' => $key.':item']);
+
+        $stripe->invoices->finalizeInvoice($invoiceId, ['auto_advance' => false], ['idempotency_key' => $key.':finalize']);
+    }
+
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
+    {
+        $stripe = Cashier::stripe();
+
+        try {
+            $invoice = $stripe->invoices->pay($invoiceId, ['off_session' => true], ['idempotency_key' => $key.':pay']);
+        } catch (CardException) {
+            return AutoTopUpCharge::Refused;
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Customer credit can pay an invoice when it is finalized, and Stripe then
+            // answers a second pay with a 400: ask what became of it before giving up.
+            throw_if($stripe->invoices->retrieve($invoiceId)->status !== 'paid', $invalidRequestException);
+
+            return AutoTopUpCharge::Paid;
+        }
+
+        return $invoice->status === 'paid' ? AutoTopUpCharge::Paid : AutoTopUpCharge::Processing;
+    }
+
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool
+    {
+        $stripe = Cashier::stripe();
+
+        try {
+            $status = $stripe->invoices->retrieve($invoiceId)->status;
+
+            if ($status === 'paid') {
+                return false;
+            }
+
+            if ($status === 'draft') {
+                // Stripe voids finalized invoices only; a draft is deleted. Its item
+                // goes first: Stripe does not say whether it would otherwise wait
+                // for the customer's next invoice and be billed there.
+                foreach ($stripe->invoiceItems->all(['invoice' => $invoiceId])->data as $item) {
+                    $stripe->invoiceItems->delete($item->id);
+                }
+
+                $stripe->invoices->delete($invoiceId);
+            } elseif ($status !== 'void') {
+                $stripe->invoices->voidInvoice($invoiceId, [], ['idempotency_key' => $key.':void']);
+            }
+        } catch (InvalidRequestException $invalidRequestException) {
+            // Stripe has no such invoice: nothing was collected and nothing can be.
+            throw_if($invalidRequestException->getHttpStatus() !== 404, $invalidRequestException);
+        }
+
+        return true;
+    }
+
+    /**
+     * The card to charge: the subscription's own, then the customer's invoice
+     * default, else null.
+     */
+    private function savedCard(Organization $organization, StripeClient $stripe, string $customer): ?string
+    {
+        $subscription = $this->subscription($organization);
+
+        if ($subscription instanceof Subscription) {
+            $card = $stripe->subscriptions->retrieve($subscription->stripe_id)->default_payment_method;
+
+            if ($card !== null) {
+                return is_string($card) ? $card : $card->id;
+            }
+        }
+
+        $card = $stripe->customers->retrieve($customer)->invoice_settings?->default_payment_method;
+
+        return $card === null || is_string($card) ? $card : $card->id;
     }
 
     /**

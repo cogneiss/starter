@@ -7,21 +7,21 @@ namespace App\Http\Controllers;
 use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
 use App\Actions\GrantTrialCredits;
+use App\Actions\ResolveBillingRecipients;
+use App\Actions\SettleAiAutoTopUp;
 use App\Billing\CreditPackCatalog;
 use App\Billing\CurrentPlan;
-use App\Enums\MembershipStatus;
+use App\Models\AiAutoTopUp;
 use App\Models\Organization;
-use App\Models\User;
 use App\Notifications\PaymentFailedNotification;
 use App\Notifications\TrialEndingNotification;
 use App\Support\OrganizationContext;
 use App\Support\RowSecurity;
 use Carbon\CarbonImmutable;
-use Illuminate\Database\Eloquent\Collection;
-use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Notification;
+use Illuminate\Support\Str;
 use Laravel\Cashier\Http\Controllers\WebhookController;
 use Symfony\Component\HttpFoundation\Response;
 use Throwable;
@@ -133,7 +133,7 @@ final class StripeWebhookController extends WebhookController
             return $this->successMethod();
         }
 
-        $recipients = $this->billingNoticeRecipients($organization);
+        $recipients = resolve(ResolveBillingRecipients::class)->handle($organization);
         $key = $organization->cacheKey("trial-ending:{$subscriptionId}:{$trialEnd}");
 
         // Claimed before the send, so an overlapping delivery sends nothing.
@@ -173,11 +173,13 @@ final class StripeWebhookController extends WebhookController
 
         if (! is_string($invoiceId) || ! $organization instanceof Organization || $organization->trashed()
             || ! resolve(CurrentPlan::class)->billable($organization)
+            // The run that charged an automatic top-up already told the owners when it stopped.
+            || data_get($invoice, 'metadata.auto_top_up') !== null
             || data_get($invoice, 'billing_reason') === 'subscription_create' || $this->invoiceIsOnSessionCheckout($payload)) {
             return $this->successMethod();
         }
 
-        $recipients = $this->billingNoticeRecipients($organization);
+        $recipients = resolve(ResolveBillingRecipients::class)->handle($organization);
         $key = $organization->cacheKey("payment-failed:{$invoiceId}");
 
         // Claimed before the send, so an overlapping delivery sends nothing.
@@ -216,6 +218,7 @@ final class StripeWebhookController extends WebhookController
         if (is_array($invoice) && $organization instanceof Organization) {
             /** @var array<string, mixed> $invoice */
             resolve(GrantPlanCredits::class)->handle($organization, $invoice);
+            $this->settleAutoTopUp($organization, $invoice);
         }
 
         return $response;
@@ -250,20 +253,28 @@ final class StripeWebhookController extends WebhookController
     }
 
     /**
-     * The owners who are active here and not deactivated; with none, the
-     * earliest such member, as Organization::stripeEmail() falls back.
+     * An invoice the automatic top-up created names its row in the metadata.
+     * A paid one settles that row, whichever of the run and this event comes
+     * first; an id that is not a row of this organization settles nothing.
+     * `GrantPlanCredits` grants nothing for these `manual` invoices, so the
+     * two never add up.
      *
-     * @return Collection<int, User>
+     * @param  array<string, mixed>  $invoice
      */
-    private function billingNoticeRecipients(Organization $organization): Collection
+    private function settleAutoTopUp(Organization $organization, array $invoice): void
     {
-        $active = fn (): BelongsToMany => $organization->users()
-            ->wherePivot('status', MembershipStatus::Active->value)
-            ->where('users.is_active', true);
+        $rowId = data_get($invoice, 'metadata.auto_top_up');
+        $invoiceId = $invoice['id'] ?? null;
 
-        $owners = $active()->whereIn('users.id', $organization->owners()->select('users.id'))->get();
+        if (! is_string($rowId) || ! Str::isUuid($rowId) || ! is_string($invoiceId)) {
+            return;
+        }
 
-        return $owners->isNotEmpty() ? $owners : $active()->oldest('organization_memberships.created_at')->limit(1)->get();
+        $topUp = AiAutoTopUp::query()->find($rowId);
+
+        if ($topUp instanceof AiAutoTopUp) {
+            resolve(SettleAiAutoTopUp::class)->handle($organization, $topUp, $invoiceId);
+        }
     }
 
     /**

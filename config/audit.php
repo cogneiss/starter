@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\AiAuditLog;
+use App\Models\AiAutoTopUp;
+use App\Models\AiAutoTopUpSetting;
 use App\Models\AiConfirmToken;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\AiCreditReservation;
@@ -34,6 +36,8 @@ return [
      */
     'models' => [
         AiAuditLog::class,
+        AiAutoTopUp::class,
+        AiAutoTopUpSetting::class,
         AiConfirmToken::class,
         AiCreditLedgerEntry::class,
         AiCreditReservation::class,
@@ -77,6 +81,7 @@ return [
         'allowed_ip_ranges',
         'two_factor_secret',
         'two_factor_recovery_codes',
+        'stripe_invoice_id',
     ],
 
     /** Days an audit entry is kept before audit:prune deletes it. */

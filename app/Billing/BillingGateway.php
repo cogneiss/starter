@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use Carbon\CarbonInterface;
 
@@ -51,4 +52,36 @@ interface BillingGateway
      * so a retry within that window with the same value counts once.
      */
     public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void;
+
+    /**
+     * An empty draft invoice, to be collected from the card the organization
+     * already has on file, or null when it has none and nothing was created.
+     * Store the id before `finalizeCreditInvoice`, so that a crash in between
+     * leaves an invoice that can still be found. Stripe collects nothing until
+     * `payInvoice`. Each Stripe call carries an idempotency key built from
+     * `$key`, so a retry with the same key repeats nothing.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    public function createCreditInvoice(Organization $organization, array $metadata, string $key): ?string;
+
+    /**
+     * Put one unit of the price on the draft and finalize it. Call it again
+     * with the same key on every retry before `payInvoice`: a stored invoice id
+     * does not prove that this step was reached.
+     */
+    public function finalizeCreditInvoice(Organization $organization, string $invoiceId, string $price, string $key): void;
+
+    /**
+     * Collect the invoice from the saved card with nobody present. A decline,
+     * or a bank asking for authentication, is `Refused`; any other failure is
+     * thrown because the outcome is unknown.
+     */
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge;
+
+    /**
+     * Void an invoice nobody will collect, or delete it while it is a draft.
+     * False when it was paid already, true when it is gone now or was before.
+     */
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool;
 }

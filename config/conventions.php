@@ -3,6 +3,8 @@
 declare(strict_types=1);
 
 use App\Models\AiAuditLog;
+use App\Models\AiAutoTopUp;
+use App\Models\AiAutoTopUpSetting;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\AiCreditReservation;
 use App\Models\AiDocument;
@@ -47,6 +49,8 @@ return [
     /** Models with no resource adapter, with a reason. G5 fails on anything absent from here. */
     'non_resource_models' => [
         AiAuditLog::class => 'Append-only AI usage log, reported in aggregate by ai:usage, never linked.',
+        AiAutoTopUp::class => 'One attempt to buy a credit pack by itself, never deleted by the app and never listed or linked as a record.',
+        AiAutoTopUpSetting::class => "An organization's choice to top up its AI credit by itself, managed on the billing settings page, never listed or linked as a record.",
         AiCreditLedgerEntry::class => 'Append-only AI credit ledger, summed for a balance, never listed as a record.',
         AiCreditReservation::class => "A run's held budget estimate, summed by AiQuota and settled by the run, never listed or linked as a record.",
         AiDocument::class => 'Retrieval corpus rows, reached only through an agent tool, never listed or linked.',

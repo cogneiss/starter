@@ -161,6 +161,26 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | AI Credit Auto Top-up
+    |--------------------------------------------------------------------------
+    |
+    | An organization can let the app buy a credit pack when its balance runs
+    | low. `enabled` is the platform switch, off until `BILLING_AI_AUTO_TOP_UP`
+    | is set. `max_per_month` caps the charges an organization may choose per
+    | calendar month, `thresholds_micros` are the balances it can pick, and
+    | `terms_version` is stored with each consent.
+    |
+    */
+
+    'auto_top_up' => [
+        'enabled' => (bool) env('BILLING_AI_AUTO_TOP_UP', false),
+        'max_per_month' => 10,
+        'thresholds_micros' => [5_000_000, 10_000_000, 25_000_000, 50_000_000],
+        'terms_version' => '2026-12',
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Seats
     |--------------------------------------------------------------------------
     |

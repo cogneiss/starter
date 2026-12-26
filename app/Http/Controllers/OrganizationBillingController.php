@@ -9,6 +9,7 @@ use App\Billing\CreditPackCatalog;
 use App\Billing\Plan;
 use App\Billing\PlanCatalog;
 use App\Billing\TrialEligibility;
+use App\Data\BillingAutoTopUpData;
 use App\Data\BillingCreditPackData;
 use App\Data\BillingPlanData;
 use App\Data\BillingSummaryData;
@@ -41,6 +42,7 @@ final readonly class OrganizationBillingController
                 ->map(fn (CreditPack $pack): BillingCreditPackData => BillingCreditPackData::fromPack($pack))
                 ->values()
                 ->all(),
+            'autoTopUp' => BillingAutoTopUpData::current(),
         ]);
     }
 }

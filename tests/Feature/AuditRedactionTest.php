@@ -16,7 +16,8 @@ it('keeps the mandated attribute names on the redaction list', function (): void
         ->toContain('password')
         ->toContain('remember_token')
         ->toContain('two_factor_secret')
-        ->toContain('two_factor_recovery_codes');
+        ->toContain('two_factor_recovery_codes')
+        ->toContain('stripe_invoice_id');
 });
 
 it('records before and after for changed attributes only, never a redacted one', function (): void {

@@ -16,12 +16,14 @@ subject_id: string | null,
 causer: string | null,
 created_at: string,
 };
-export type ActivityRisk = 'ok' | 'watch' | 'suspicious';
+export type ActivityRisk = 'watch' | 'suspicious';
 export type AdminRow = {
 id: string,
 cells: Record<string, string>,
 };
 export type AiAuditStatus = 'ok' | 'blocked' | 'error';
+export type AiAutoTopUpStatus = 'pending' | 'succeeded' | 'failed';
+export type AiAutoTopUpStop = 'payment_refused' | 'card_missing' | 'pack_unavailable' | 'unconfirmed';
 export type AiBlockType = 'text' | 'markdown' | 'table' | 'list' | 'metric' | 'form' | 'confirm';
 export type AiConfirmBlock = {
 type: AiBlockType,
@@ -149,6 +151,17 @@ id: string,
 name: string,
 archived_at: string,
 restorable_until: string,
+};
+export type AutoTopUpCharge = 'paid' | 'refused' | 'processing';
+export type BillingAutoTopUp = {
+enabled: boolean,
+pack: string,
+thresholdMicros: number,
+monthlyLimit: number,
+usedThisMonth: number,
+stoppedReason: string | null,
+thresholds: number[],
+maxPerMonth: number,
 };
 export type BillingCreditPack = {
 key: string,

@@ -1,5 +1,6 @@
 import { Head, router, useForm, usePage } from '@inertiajs/react';
 import type { FormEvent } from 'react';
+import AutoTopUpCard from '@/components/auto-top-up-card';
 import Heading from '@/components/heading';
 import InputError from '@/components/input-error';
 import { Badge } from '@/components/ui/badge';
@@ -15,6 +16,7 @@ import {
     show,
 } from '@/routes/organization-billing';
 import type {
+    BillingAutoTopUp,
     BillingCreditPack,
     BillingPlan,
     BillingSummary,
@@ -205,10 +207,12 @@ export default function OrganizationBillingShow({
     summary,
     plans,
     creditPacks,
+    autoTopUp,
 }: {
     summary: BillingSummary;
     plans: BillingPlan[];
     creditPacks: BillingCreditPack[];
+    autoTopUp: BillingAutoTopUp | null;
 }) {
     const t = useTranslate();
     const { errors } = usePage().props;
@@ -336,6 +340,13 @@ export default function OrganizationBillingShow({
                         balanceMicros={summary.creditBalanceMicros}
                         packs={creditPacks}
                     />
+
+                    {autoTopUp !== null && (
+                        <AutoTopUpCard
+                            autoTopUp={autoTopUp}
+                            packs={creditPacks}
+                        />
+                    )}
                 </div>
             </SettingsLayout>
         </AppLayout>

@@ -13,7 +13,7 @@ use Stripe\HttpClient\ClientInterface;
  */
 final class FakeStripeHttpClient implements ClientInterface
 {
-    /** @var list<array{0: string, 1: string, 2: mixed}> */
+    /** @var list<array{0: string, 1: string, 2: mixed, 3: list<string>}> method, path, params and the raw request headers */
     public array $requests = [];
 
     /** @var list<string> the meter event identifiers already accepted, as Stripe's 24 hour dedupe keeps them */
@@ -21,6 +21,9 @@ final class FakeStripeHttpClient implements ClientInterface
 
     /** Answer the next meter events with this 400 error code instead of accepting them. */
     public ?string $meterError = null;
+
+    /** @var array<string, array{0: int, 1: array<string, mixed>}> "method path" => status and body, answered before the defaults */
+    public array $responses = [];
 
     public static function install(): self
     {
@@ -40,15 +43,25 @@ final class FakeStripeHttpClient implements ClientInterface
     {
         $path = (string) parse_url((string) $absUrl, PHP_URL_PATH);
 
-        $this->requests[] = [(string) $method, $path, $params];
+        $this->requests[] = [(string) $method, $path, $params, array_values(array_filter((array) $headers, is_string(...)))];
 
         if ($path === '/v2/billing/meter_events' && ($error = $this->meterRejection($params)) !== null) {
             return [json_encode(['error' => ['type' => 'invalid_request_error', 'code' => $error, 'message' => 'Rejected by the fake.']], JSON_THROW_ON_ERROR), 400, []];
         }
 
+        $canned = $this->responses[mb_strtolower((string) $method).' '.$path] ?? null;
+
+        if ($canned !== null) {
+            return [json_encode($canned[1], JSON_THROW_ON_ERROR), $canned[0], []];
+        }
+
         $body = match (true) {
             $path === '/v1/customers' => ['id' => 'cus_fake', 'object' => 'customer'],
             $path === '/v1/checkout/sessions' => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/c/pay'],
+            $path === '/v1/invoices' => ['id' => 'in_fake', 'object' => 'invoice', 'status' => 'draft'],
+            str_starts_with($path, '/v1/invoices/') => ['id' => explode('/', $path)[3], 'object' => 'invoice', 'status' => 'open'],
+            $path === '/v1/invoiceitems' && $method === 'get' => ['object' => 'list', 'data' => [], 'has_more' => false],
+            $path === '/v1/invoiceitems' => ['id' => 'ii_fake', 'object' => 'invoiceitem'],
             $path === '/v1/billing_portal/sessions' => ['id' => 'bps_fake', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/p/session'],
             str_starts_with($path, '/v1/subscriptions/') => $this->subscription($path, $params),
             $path === '/v2/billing/meter_events' => $this->meterEvent($params),

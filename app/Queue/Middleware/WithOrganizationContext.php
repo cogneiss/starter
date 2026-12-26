@@ -11,10 +11,13 @@ use Closure;
 
 /**
  * Binds the job's organization for the duration of the job, and unbinds it
- * afterwards so the next job on the same worker starts clean.
+ * afterwards so the next job on the same worker starts clean. An archived
+ * organization fails the job unless the job asks for it with `withTrashed`.
  */
 final readonly class WithOrganizationContext
 {
+    public function __construct(private bool $withTrashed = false) {}
+
     public function handle(OrganizationAware $job, Closure $next): mixed
     {
         $organizationId = $job->organizationId();
@@ -23,7 +26,7 @@ final readonly class WithOrganizationContext
             return $next($job);
         }
 
-        $organization = Organization::query()->findOrFail($organizationId);
+        $organization = Organization::query()->withTrashed($this->withTrashed)->findOrFail($organizationId);
 
         return resolve(OrganizationContext::class)->runAs(
             $organization,

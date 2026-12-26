@@ -5,9 +5,12 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Billing\BillingGateway;
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use Carbon\CarbonInterface;
+use Closure;
 use RuntimeException;
+use Throwable;
 
 /**
  * Records what the application asked Stripe to do. Bind it with
@@ -29,6 +32,30 @@ final class FakeBillingGateway implements BillingGateway
 
     /** Records the event, then throws: Stripe got it and the caller never heard. */
     public bool $failAfterSend = false;
+
+    /** What createCreditInvoice answers: an invoice id, or null for an organization with no card. */
+    public ?string $creditInvoiceId = 'in_fake';
+
+    public AutoTopUpCharge $charge = AutoTopUpCharge::Paid;
+
+    public bool $voided = true;
+
+    /** @var list<string> the credit invoices Stripe collected, each once */
+    public array $paidInvoices = [];
+
+    /** Thrown once by the call it names, after the call is recorded: a crash of unknown outcome. */
+    public ?Throwable $createFails = null;
+
+    public ?Throwable $finalizeFails = null;
+
+    public ?Throwable $payFails = null;
+
+    /** Run once while the call it names is on its way: what another worker or person does meanwhile. */
+    public ?Closure $duringCreate = null;
+
+    public ?Closure $duringPay = null;
+
+    public ?Closure $duringVoid = null;
 
     public static function bind(): self
     {
@@ -91,11 +118,80 @@ final class FakeBillingGateway implements BillingGateway
         throw_if($this->failAfterSend, RuntimeException::class, 'The call reached Stripe, the answer did not come back.');
     }
 
+    public function createCreditInvoice(Organization $organization, array $metadata, string $key): ?string
+    {
+        $this->calls[] = ['createCreditInvoice', $organization->id, [$metadata, $key]];
+
+        $this->crash($this->createFails);
+        $this->meanwhile($this->duringCreate);
+
+        return $this->creditInvoiceId;
+    }
+
+    public function finalizeCreditInvoice(Organization $organization, string $invoiceId, string $price, string $key): void
+    {
+        $this->calls[] = ['finalizeCreditInvoice', $organization->id, [$invoiceId, $price, $key]];
+
+        $this->crash($this->finalizeFails);
+    }
+
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
+    {
+        $this->calls[] = ['payInvoice', $organization->id, [$invoiceId, $key]];
+
+        $this->crash($this->payFails);
+        $this->meanwhile($this->duringPay);
+
+        if ($this->charge === AutoTopUpCharge::Paid) {
+            $this->collected($invoiceId);
+        }
+
+        return $this->charge;
+    }
+
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool
+    {
+        $this->calls[] = ['voidInvoice', $organization->id, [$invoiceId, $key]];
+
+        $this->meanwhile($this->duringVoid);
+
+        if (! $this->voided) {
+            $this->collected($invoiceId);
+        }
+
+        return ! in_array($invoiceId, $this->paidInvoices, true);
+    }
+
     /**
      * @return list<string>
      */
     public function methods(): array
     {
         return array_column($this->calls, 0);
+    }
+
+    private function collected(string $invoiceId): void
+    {
+        $this->paidInvoices = array_values(array_unique([...$this->paidInvoices, $invoiceId]));
+    }
+
+    private function meanwhile(?Closure &$callback): void
+    {
+        if ($callback instanceof Closure) {
+            $once = $callback;
+            $callback = null;
+
+            $once();
+        }
+    }
+
+    private function crash(?Throwable &$failure): void
+    {
+        if ($failure instanceof Throwable) {
+            $throwable = $failure;
+            $failure = null;
+
+            throw $throwable;
+        }
     }
 }
