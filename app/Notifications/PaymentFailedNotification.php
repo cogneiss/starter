@@ -37,6 +37,18 @@ final class PaymentFailedNotification extends Notification implements ShouldQueu
     }
 
     /**
+     * The in-app row is written inside the webhook, where the organization is
+     * bound: OrganizationDatabaseChannel stamps it from the ambient context, and
+     * a queue worker has none, which would store a row no inbox shows.
+     *
+     * @return array<string, string>
+     */
+    public function viaConnections(): array
+    {
+        return ['database' => 'sync'];
+    }
+
+    /**
      * The row the in-app inbox renders.
      *
      * @return array<string, string>

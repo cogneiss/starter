@@ -9,12 +9,15 @@ use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Notifications\PaymentFailedNotification;
 use App\Support\OrganizationContext;
+use Illuminate\Contracts\Notifications\Dispatcher;
+use Illuminate\Log\Events\MessageLogged;
 use Illuminate\Notifications\SendQueuedNotifications;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Facades\Log;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Notification;
 use Illuminate\Support\Facades\Queue;
+use Illuminate\Support\Testing\Fakes\NotificationFake;
 use Illuminate\Testing\TestResponse;
 use Tests\Support\StripePayloads;
 
@@ -197,26 +200,80 @@ it('a deactivated or suspended owner gets nothing, and nobody left leaves the cl
     expect(Cache::has($this->organization->cacheKey('payment-failed:in_failed_9')))->toBeFalse();
 });
 
-it('a failed send releases the claim and Stripe retry sends it', function (): void {
+it('a Stripe retry of the same event or the same invoice sends once', function (): void {
+    Notification::fake();
+    $event = StripePayloads::event('invoice.payment_failed', failedInvoice(), 'evt_same');
+    $server = collect(StripePayloads::headers($event))->mapWithKeys(fn (string $value, string $name): array => ['HTTP_'.mb_strtoupper(str_replace('-', '_', $name)) => $value])->all();
+
+    foreach ([1, 2] as $attempt) {
+        $this->call('POST', route('billing.webhook'), server: $server, content: json_encode($event, JSON_THROW_ON_ERROR))->assertOk();
+    }
+
+    Notification::assertSentToTimes($this->owner, PaymentFailedNotification::class, 1);
+
+    postPaymentFailed(failedInvoice())->assertOk();
+
+    Notification::assertSentToTimes($this->owner, PaymentFailedNotification::class, 1);
+});
+
+it('a failed send releases the claim, and the retry sends it', function (): void {
     Notification::shouldReceive('send')->once()->andThrow(new RuntimeException('mail down'));
 
     $this->withoutExceptionHandling();
 
     expect(fn (): TestResponse => postPaymentFailed(failedInvoice()))->toThrow(RuntimeException::class, 'mail down');
     expect(Cache::has($this->organization->cacheKey('payment-failed:in_failed_1')))->toBeFalse();
+
+    Notification::swap(new NotificationFake(app(), resolve(Dispatcher::class)));
+
+    postPaymentFailed(failedInvoice())->assertOk();
+
+    Notification::assertSentToTimes($this->owner, PaymentFailedNotification::class, 1);
+});
+
+it('billing off or an exempt personal organization sends nothing', function (): void {
+    Notification::fake();
+    $personal = Organization::factory()->create(['personal' => true, 'stripe_id' => 'cus_personal']);
+    User::factory()->forOrganization($personal)->create();
+    config(['billing.exempt_personal' => true]);
+
+    postPaymentFailed(failedInvoice(customer: 'cus_personal'))->assertOk();
+
+    config(['billing.enabled' => false]);
+
+    postPaymentFailed(failedInvoice(id: 'in_failed_off'))->assertOk();
+
+    Notification::assertNothingSent();
+});
+
+it('the in-app row is stored with the organization when the mail goes to a real queue', function (): void {
+    config(['queue.default' => 'database']);
+
+    postPaymentFailed(failedInvoice())->assertOk();
+
+    // Only the mail was left on the queue; the database row ran inside the webhook.
+    $queued = DB::table('jobs')->get();
+    $row = DB::table('notifications')->where('notifiable_id', $this->owner->id)->sole();
+
+    expect($queued->filter(fn (object $job): bool => json_decode($job->payload, true)['displayName'] === PaymentFailedNotification::class))->toHaveCount(1)
+        ->and($row->organization_id)->toBe($this->organization->id);
 });
 
 it('the notification is queued and carries no Stripe data', function (): void {
     Queue::fake();
-    Log::spy();
+    $logged = [];
+    Event::listen(MessageLogged::class, function (MessageLogged $event) use (&$logged): void {
+        $logged[] = $event->level.$event->message.json_encode($event->context);
+    });
     $canary = 'CANARY_card_4242_secret';
 
     postPaymentFailed(failedInvoice(['hosted_invoice_url' => $canary, 'customer_email' => $canary, 'next_payment_attempt' => now()->addDay()->getTimestamp(), 'last_finalization_error' => ['message' => $canary]]))->assertOk();
 
-    // One job per channel.
+    // One job per channel: the mail is queued, and the in-app row is on the sync connection.
     $jobs = Queue::pushed(SendQueuedNotifications::class);
 
-    expect($jobs)->toHaveCount(2);
+    expect($jobs)->toHaveCount(2)
+        ->and($jobs->map(fn (SendQueuedNotifications $job): ?string => $job->connection)->sort()->values()->all())->toBe([null, 'sync']);
 
     foreach ($jobs as $job) {
         $serialized = serialize($job);
@@ -227,8 +284,9 @@ it('the notification is queued and carries no Stripe data', function (): void {
             ->and($serialized)->not->toContain('cus_failed');
     }
 
-    $audit = Activity::query()->withoutGlobalScopes()->where('event', 'billing_event')->get()->toJson();
+    $audit = Activity::query()->withoutGlobalScopes()->where('event', 'billing_event')->get();
 
-    expect($audit)->not->toContain($canary);
-    Log::shouldNotHaveReceived('error');
+    expect($audit)->toHaveCount(1)
+        ->and($audit->toJson())->not->toContain($canary)
+        ->and(implode("\n", $logged))->not->toContain($canary);
 });

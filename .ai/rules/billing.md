@@ -75,4 +75,4 @@ It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$cal
 
 ## A payment-failed notice is claimed per invoice id
 
-Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data.
+Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data. Its `database` channel runs on the `sync` connection so the row is stamped with the webhook's organization; never queue it.

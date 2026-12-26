@@ -8,6 +8,7 @@ use App\Actions\GrantAiCredits;
 use App\Actions\GrantPlanCredits;
 use App\Actions\GrantTrialCredits;
 use App\Billing\CreditPackCatalog;
+use App\Billing\CurrentPlan;
 use App\Enums\MembershipStatus;
 use App\Models\Organization;
 use App\Models\User;
@@ -171,6 +172,7 @@ final class StripeWebhookController extends WebhookController
         $organization = is_string($customer) ? $this->findOrganization($customer) : null;
 
         if (! is_string($invoiceId) || ! $organization instanceof Organization || $organization->trashed()
+            || ! resolve(CurrentPlan::class)->billable($organization)
             || data_get($invoice, 'billing_reason') === 'subscription_create' || $this->invoiceIsOnSessionCheckout($payload)) {
             return $this->successMethod();
         }
