@@ -587,5 +587,10 @@ return [
                 'ai-briefing-enabled' => 'AI-overzicht',
             ],
         ],
+        'usage' => [
+            'pricing_note' => 'API-verzoeken worden bovenop de prijs per lid gefactureerd, tegen het tarief in Stripe.',
+            'checkout_note' => 'API-verzoeken worden bovenop de prijs per lid gefactureerd, op dezelfde factuur.',
+            'portal_note' => 'Het klantenportaal kan het abonnement niet wijzigen zolang API-verzoeken worden gefactureerd. De kaart bijwerken of opzeggen kan er wel.',
+        ],
     ],
 ];

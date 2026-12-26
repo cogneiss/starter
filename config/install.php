@@ -484,6 +484,11 @@ return [
                 'tests/Support/FakeBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "return 'https://checkout.test/pack';\n    }\n\n"],
                 ],
+                'tests/Feature/Billing/MultiPriceSubscriptionTest.php' => [
+                    ["use App\\Actions\\GrantPlanCredits;\n"],
+                    ["use App\\Models\\AiCreditLedgerEntry;\n"],
+                    ['// Credit grants (ai layer)', "// End of credit grants.\n"],
+                ],
                 'tests/Feature/Billing/CashierBillingGatewayTest.php' => [
                     ["it('creates a payment checkout session", "->toBe('price_pack');\n});\n\n"],
                 ],
@@ -499,7 +504,7 @@ return [
         ],
 
         'billing' => [
-            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PricingController', 'BillingPricingPlan', 'PlanLine'],
+            'symbols' => ['App\\Billing', 'Laravel\\Cashier', 'CurrentPlan', 'organization-billing', 'StripeWebhookController', 'GrantPlanCredits', 'GrantTrialCredits', 'BillingStanding', 'BillingSummary', 'BillingPlan', 'TrialEligibility', 'TrialEndingNotification', 'SyncOrganizationSubscription', 'billing_enabled', 'FakeBillingGateway', 'FakeStripeHttpClient', 'StripePayloads', 'StartBillingCheckout', 'OpenBillingPortal', 'PricingController', 'BillingPricingPlan', 'PlanLine', 'UsageReport', 'usage_reports', 'ReportOrganizationUsage', 'ReportUsageCommand'],
             'delete' => [
                 'app/Actions/ResolveBillingStanding.php',
                 'app/Billing',
@@ -548,9 +553,14 @@ return [
                 'app/Http/Controllers/PricingController.php',
                 'app/Data/BillingPricingPlanData.php',
                 'resources/js/pages/pricing.tsx',
+                'app/Actions/ReportOrganizationUsage.php',
+                'app/Console/Commands/ReportUsageCommand.php',
+                'app/Models/UsageReport.php',
+                'database/factories/UsageReportFactory.php',
+                'database/migrations/2026_12_27_000200_create_usage_reports_table.php',
             ],
             'composer' => ['laravel/cashier'],
-            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY', 'BILLING_PRO_AMOUNT_MICROS_MONTHLY', 'BILLING_PRO_AMOUNT_MICROS_YEARLY'],
+            'env' => ['STRIPE_KEY', 'STRIPE_SECRET', 'STRIPE_WEBHOOK_SECRET', 'STRIPE_PRICE_PRO_MONTHLY', 'STRIPE_PRICE_PRO_YEARLY', 'STRIPE_PRICE_AI_PACK_SMALL', 'STRIPE_PRICE_AI_PACK_LARGE', 'BILLING_PRO_TRIAL_DAYS', 'BILLING_PRO_AI_CREDIT_MICROS_MONTHLY', 'BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 'BILLING_TAX_ENABLED', 'CASHIER_CURRENCY', 'BILLING_PRO_AMOUNT_MICROS_MONTHLY', 'BILLING_PRO_AMOUNT_MICROS_YEARLY', 'STRIPE_METER_API_REQUESTS', 'STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY', 'STRIPE_PRICE_PRO_API_REQUESTS_YEARLY'],
             'edit' => [
                 'tests/Pest.php' => [
                     ["use Laravel\\Cashier\\Cashier;\n"],
@@ -580,6 +590,7 @@ return [
                 ],
                 'routes/console.php' => [
                     ["Schedule::command('billing:sync-seats')->daily();\n"],
+                    ["Schedule::command('billing:report-usage')->hourlyAt(5)->withoutOverlapping(55);\n"],
                 ],
                 'bootstrap/app.php' => [
                     ["use App\\Http\\Middleware\\EnsureOrganizationInGoodStanding;\n"],
@@ -635,7 +646,13 @@ return [
                     ["\n        \$planValue = resolve(CurrentPlan::class)", "            \$enabled = \$planValue;\n        }\n"],
                     ["\n        \$planTier = resolve(CurrentPlan::class)", "            \$tier = \$planTier;\n        }\n"],
                 ],
+                'config/audit.php' => [
+                    ["use App\\Models\\UsageReport;\n"],
+                    ["        UsageReport::class,\n"],
+                ],
                 'config/conventions.php' => [
+                    ["use App\\Models\\UsageReport;\n"],
+                    ['        UsageReport::class => ', "\n"],
                     ["use App\\Models\\Subscription;\n"],
                     ["use App\\Models\\SubscriptionItem;\n"],
                     ['        Subscription::class =>', "through its subscription.',\n"],

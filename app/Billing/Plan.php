@@ -19,6 +19,7 @@ final readonly class Plan
      * @param  array<string, bool>  $features
      * @param  array{monthly: int, yearly: int}  $aiCreditMicros
      * @param  array{monthly: int|null, yearly: int|null}  $amountsMicros
+     * @param  array<string, array{monthly: string|null, yearly: string|null}>  $meteredPrices  the usage price of each meter, by interval
      */
     public function __construct(
         public string $key,
@@ -32,6 +33,7 @@ final readonly class Plan
         public ?int $trialDays = null,
         public ?int $trialCreditMicros = null,
         public array $amountsMicros = ['monthly' => null, 'yearly' => null],
+        public array $meteredPrices = [],
     ) {}
 
     /**
@@ -71,6 +73,7 @@ final readonly class Plan
                 'monthly' => is_numeric($amounts['monthly'] ?? null) ? (int) $amounts['monthly'] : null,
                 'yearly' => is_numeric($amounts['yearly'] ?? null) ? (int) $amounts['yearly'] : null,
             ],
+            meteredPrices: self::meteredPricesFrom($definition['metered_prices'] ?? null),
         );
     }
 
@@ -96,6 +99,34 @@ final readonly class Plan
         $amount = $this->amountsMicros[$interval] ?? null;
 
         return $amount !== null && $amount >= 0 ? $amount : null;
+    }
+
+    /**
+     * The usage price of a meter for one interval, or null when it has none.
+     */
+    public function meteredPrice(string $meter, string $interval): ?string
+    {
+        return $this->meteredPrices[$meter][$interval] ?? null;
+    }
+
+    /**
+     * Every usage price of the plan, whatever meter or interval.
+     *
+     * @return list<string>
+     */
+    public function meteredPriceIds(): array
+    {
+        $ids = [];
+
+        foreach ($this->meteredPrices as $prices) {
+            foreach ($prices as $price) {
+                if ($price !== null) {
+                    $ids[] = $price;
+                }
+            }
+        }
+
+        return $ids;
     }
 
     /**
@@ -125,6 +156,26 @@ final readonly class Plan
     public function purchasable(): bool
     {
         return $this->intervals() !== [];
+    }
+
+    /**
+     * @return array<string, array{monthly: string|null, yearly: string|null}>
+     */
+    private static function meteredPricesFrom(mixed $definition): array
+    {
+        $prices = [];
+
+        foreach (is_array($definition) ? $definition : [] as $meter => $intervals) {
+            $monthly = is_array($intervals) ? ($intervals['monthly'] ?? null) : null;
+            $yearly = is_array($intervals) ? ($intervals['yearly'] ?? null) : null;
+
+            $prices[(string) $meter] = [
+                'monthly' => is_string($monthly) && $monthly !== '' ? $monthly : null,
+                'yearly' => is_string($yearly) && $yearly !== '' ? $yearly : null,
+            ];
+        }
+
+        return $prices;
     }
 
     /**

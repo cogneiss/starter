@@ -23,7 +23,7 @@ code_refs:
     - app/Auth/Resolvers/DomainOrganizationResolver.php
     - app/Actions/UpdateOrganizationRole.php
     - app/Http/Controllers/Api/ResourceWriteController.php
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Billing plans
@@ -94,6 +94,15 @@ Stripe's price, so a price change is made in Stripe and in env together. A blank
 or negative amount is unknown and reads "Price shown at checkout", never 0.
 `included_seats` is not shown: Checkout charges every member, so next to a
 per-member price it would read as free seats (`tests/Feature/Billing/PricingPageTest.php`).
+
+## Usage prices
+
+A plan may carry a usage price per meter and interval in `metered_prices`, and
+`meters` in `config/billing.php` names the Stripe event and the counting class. A
+usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
+`PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
+`PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
+until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
 
 ## The free default plan
 

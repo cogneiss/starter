@@ -664,6 +664,19 @@ shown at checkout", never 0. No Stripe price id reaches the browser.
 and seat quantity as a `PlanLine`, from its own price or, when it holds several
 items, from the first item whose price is in the catalog.
 
+**Metered billing** — a plan can carry a usage price on top of its seat price,
+off until `STRIPE_METER_API_REQUESTS` and the plan's usage price
+(`STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY` and `_YEARLY`) are set. The usage
+price joins the plan price as a second line of the same Checkout, with no
+quantity, and a yearly plan needs a yearly usage price. `billing:report-usage`
+(`app/Actions/ReportOrganizationUsage.php`) runs hourly, freezes each window of
+billable API requests (every logged request but 402, 429 and 5xx) as a
+`usage_reports` row, and sends it to Stripe's Billing Meters with the row id as
+the event identifier, so a retry counts once. A report is never resent more than
+23 hours after its first attempt. Usage during a trial is not reported.
+`app/Billing/UsageMeter.php` is the seam for another meter. The customer
+portal cannot change the plan of a subscription with a usage line.
+
 ## Developer experience
 
 ### Architecture
@@ -1236,6 +1249,7 @@ Local loops:
 | `php artisan organizations:prune-exports`      | Expire organization data exports past their window and delete their files.    |
 | `php artisan domains:recheck`                  | Recheck the TXT record of every verified domain and drop the ones that lost it. |
 | `php artisan billing:sync-seats`               | Reconcile the billed seat quantity of every subscribed organization, daily.    |
+| `php artisan billing:report-usage`             | Report the metered usage of every subscribed organization to Stripe, hourly.   |
 | `php artisan gdpr:purge`                       | Hard-delete anonymised accounts past the retention window.                    |
 | `php artisan organizations:purge-archived`     | Force-delete organizations archived past the retention window, files first.   |
 | `php artisan impersonation:end-stale`          | Close impersonation logs whose session expired before the admin stopped.      |

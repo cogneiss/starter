@@ -41,10 +41,11 @@ final class FakeStripeHttpClient implements ClientInterface
             $path === '/v1/checkout/sessions' => ['id' => 'cs_fake', 'object' => 'checkout.session', 'url' => 'https://checkout.stripe.test/c/pay'],
             $path === '/v1/billing_portal/sessions' => ['id' => 'bps_fake', 'object' => 'billing_portal.session', 'url' => 'https://billing.stripe.test/p/session'],
             str_starts_with($path, '/v1/subscriptions/') => $this->subscription($path, $params),
+            $path === '/v2/billing/meter_events' => $this->meterEvent($params),
             str_starts_with($path, '/v1/subscription_items/') => [
                 'id' => basename($path),
                 'object' => 'subscription_item',
-                'quantity' => 1,
+                'quantity' => is_array($params) ? ($params['quantity'] ?? 1) : 1,
                 'current_period_end' => time() + 86400 * 30,
                 'price' => ['id' => 'price_pro', 'product' => 'prod_pro'],
             ],
@@ -60,6 +61,22 @@ final class FakeStripeHttpClient implements ClientInterface
     public function paths(): array
     {
         return array_map(fn (array $request): string => $request[0].' '.$request[1], $this->requests);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function meterEvent(mixed $params): array
+    {
+        $params = is_array($params) ? $params : [];
+
+        return [
+            'object' => 'v2.billing.meter_event',
+            'event_name' => $params['event_name'] ?? null,
+            'identifier' => $params['identifier'] ?? null,
+            'timestamp' => $params['timestamp'] ?? null,
+            'livemode' => false,
+        ];
     }
 
     /**

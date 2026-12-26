@@ -71,3 +71,7 @@ A credit grant from Stripe carries its Stripe id as `external_reference` (`in_â€
 ## Stripe Tax has one switch, `billing.tax.enabled`
 
 It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$calculatesTaxes` is what the adapter reads; do not add a second flag or a tax-ID key. Every Checkout the adapter starts sends `customer_update.address=auto` when it is on and nothing extra when it is off. The static is reset before each test in `tests/Pest.php`.
+
+## Usage is reported from frozen windows, never from a live count
+
+`ReportOrganizationUsage` writes a `usage_reports` row per window and sends its id as the Stripe event identifier; a retry sends the same id, quantity and timestamp, and a row whose first attempt is more than 23 hours old is abandoned, never resent. Never send a count that was not stored first, never report the hour in progress, and never read a plan from a usage line: `PlanCatalog` finds the plan line by price.

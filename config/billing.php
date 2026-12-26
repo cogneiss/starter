@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Billing\ApiRequestMeter;
+
 return [
 
     /*
@@ -93,6 +95,12 @@ return [
                 'monthly' => env('BILLING_PRO_AMOUNT_MICROS_MONTHLY'),
                 'yearly' => env('BILLING_PRO_AMOUNT_MICROS_YEARLY'),
             ],
+            'metered_prices' => [
+                'api_requests' => [
+                    'monthly' => env('STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY'),
+                    'yearly' => env('STRIPE_PRICE_PRO_API_REQUESTS_YEARLY'),
+                ],
+            ],
             'features' => [
                 'ai-assist-enabled' => true,
                 'ai-briefing-enabled' => true,
@@ -103,6 +111,27 @@ return [
                 'yearly' => (int) env('BILLING_PRO_AI_CREDIT_MICROS_YEARLY', 240_000_000),
             ],
             'trial_days' => env('BILLING_PRO_TRIAL_DAYS'),
+        ],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Meters
+    |--------------------------------------------------------------------------
+    |
+    | Usage billed on top of a plan, keyed by meter. `event_name` is the event
+    | name of the Stripe Billing Meter and `source` the UsageMeter that counts
+    | it. A plan's `metered_prices` names the usage price per interval. A meter
+    | is off for a plan and interval unless both are set, and then Checkout
+    | sends the plan price alone. Stripe holds any free allowance, as a
+    | zero-price first tier.
+    |
+    */
+
+    'meters' => [
+        'api_requests' => [
+            'event_name' => env('STRIPE_METER_API_REQUESTS'),
+            'source' => ApiRequestMeter::class,
         ],
     ],
 

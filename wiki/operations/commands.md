@@ -12,7 +12,7 @@ code_refs:
     - tests/PHPStan/CognitiveComplexity/bin/report.php
     - app/Console/Commands/RecheckDomainsCommand.php
     - app/Console/Commands/SyncSeatsCommand.php
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Commands
@@ -114,6 +114,11 @@ domain.
 `routes/console.php` and brings the billed quantity of every subscribed
 organization in line with its active members. It does nothing while billing is
 disabled and exits non-zero when any organization failed.
+
+`billing:report-usage` ([[operations/ops-billing]]) is scheduled hourly at minute
+5 in `routes/console.php` and reports each subscribed organization's metered
+usage to Stripe. It does nothing while billing is disabled and exits non-zero
+when an organization failed or a report was given up on.
 
 Four commands arrived with the platform features, all scheduled in
 `routes/console.php`: `audit:verify` ([[operations/ops-audit-log]]),

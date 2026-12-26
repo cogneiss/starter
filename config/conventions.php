@@ -31,6 +31,7 @@ use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Models\SupportAccessGrant;
 use App\Models\TempUpload;
+use App\Models\UsageReport;
 use App\Models\WaitlistEntry;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
@@ -73,6 +74,7 @@ return [
         SubscriptionItem::class => 'One price line of a subscription, with no organization column, reached only through its subscription.',
         SupportAccessGrant::class => "An organization's time-limited permission for platform staff, managed on its own settings page, never listed or linked as data.",
         TempUpload::class => 'A file waiting for a scanner, replaced by whatever it becomes, never listed as a record.',
+        UsageReport::class => 'One frozen window of metered usage sent to Stripe by billing:report-usage, never listed or linked as a record.',
         WebhookDelivery::class => 'One send attempt, shown on the webhooks settings page, never listed as a record of its own.',
         WebhookEndpoint::class => 'A delivery target with a signing secret, managed on its own settings page, never listed or linked as data.',
     ],
