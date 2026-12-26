@@ -37,7 +37,6 @@ code_refs:
     - tests/Browser/AdminAiCreditPickerTest.php
     - app/Data/OrganizationData.php
     - app/Http/Requests/UpdateUserStatusRequest.php
-    - routes/ai.php
 updated: 2026-12-26
 ---
 

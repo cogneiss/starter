@@ -113,9 +113,12 @@ organization context, because a queue worker has none and the row would carry no
 counts as handled either way, so the audit listener still writes one entry per event.
 
 The trial-ending notice does not ask `CurrentPlan::billable`, so it is still
-sent with `STRIPE_SECRET` blank while the webhook signing secret remains, or to
-an exempt personal organization. The payment-failed notice is not
-(`app/Http/Controllers/StripeWebhookController.php`).
+sent to an exempt personal organization, or when `billing.enabled` is set to
+false in `config/billing.php` while both Stripe secrets remain. The
+payment-failed notice is not sent in either case
+(`app/Http/Controllers/StripeWebhookController.php`). A blank `STRIPE_SECRET`
+stops both, because the webhook route then answers 404
+(`app/Http/Middleware/EnsureStripeWebhookConfigured.php`).
 
 ## Events to subscribe
 

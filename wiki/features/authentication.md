@@ -33,6 +33,7 @@ code_refs:
     - app/Models/LegalAcceptance.php
     - app/Http/Requests/CreateUserRequest.php
     - config/services.php
+    - vendor/laravel/socialite/src/SocialiteManager.php
     - tests/Feature/Controllers/SocialAuthControllerTest.php
 updated: 2026-12-26
 ---
@@ -105,7 +106,8 @@ the kit's own screens on top of it.
   ID token, but the parent driver fetches the Graph profile first, so a Graph
   outage blocks sign-in (`app/Support/Socialite/MicrosoftProvider.php`).
 - **Start a social sign-in on the `APP_URL` host.** All three callbacks resolve
-  to that host (`config/services.php`), and with `SESSION_DOMAIN` unset the
+  to that host (`config/services.php`,
+  `vendor/laravel/socialite/src/SocialiteManager.php`), and with `SESSION_DOMAIN` unset the
   session cookie stays on the host that set it. A sign-in started on an
   organization subdomain cannot complete
   (`tests/Feature/Controllers/SocialAuthControllerTest.php` asserts the cookie;
