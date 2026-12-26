@@ -8,7 +8,7 @@ code_refs:
     - bin/recheck-todo
     - bin/prove-todo-gate.sh
     - .ai/guidelines/general.blade.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Decision log — agent developer experience
@@ -55,6 +55,12 @@ not an explanation.
   the Stop hook later got `testing_stop` for the same reason).
   A tree that differs from the stamp only in status files skips the push gate;
   see [[operations/contributing]].
+- **One full gate after parallel work, not one per branch.** Agents building in
+  parallel worktrees share one machine, and a branch gate cannot see what the
+  merge changes. Each branch proves its own done-check, focused tests and static
+  checks; the full suite and coverage run on the integration branch, matching the
+  commit and push split in `.githooks/pre-push`. The rule is in
+  `.ai/guidelines/general.blade.php`.
 - **Pages are superseded, never deleted.** A wrong page becomes
   `status: superseded` pointing at its replacement, so a link into it still lands
   somewhere true.
