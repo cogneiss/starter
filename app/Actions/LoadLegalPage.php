@@ -11,6 +11,9 @@ use LogicException;
 
 final readonly class LoadLegalPage
 {
+    /** The width of `legal_acceptances.version`. */
+    private const int MAX_VERSION_LENGTH = 32;
+
     public function __construct(private ParseFrontMatter $frontMatter) {}
 
     /**
@@ -36,6 +39,8 @@ final readonly class LoadLegalPage
 
         throw_unless(is_string($title) && $title !== '', LogicException::class, "The legal document {$file} has no title.");
         throw_unless(is_string($version) && $version !== '', LogicException::class, "The legal document {$file} needs a quoted string version.");
+
+        throw_if(mb_strlen($version) > self::MAX_VERSION_LENGTH, LogicException::class, "The legal document {$file} has a version longer than ".self::MAX_VERSION_LENGTH.' characters, which the legal_acceptances.version column cannot hold.');
 
         return new LegalPage(
             title: $title,

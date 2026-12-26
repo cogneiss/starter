@@ -159,13 +159,25 @@ export default function Register({
                                         className="text-sm font-normal"
                                     >
                                         {t('legal.accept_before')}{' '}
-                                        <TextLink href={legal('terms')}>
+                                        <a
+                                            href={legal.url('terms')}
+                                            target="_blank"
+                                            rel="noopener"
+                                            className="underline underline-offset-4"
+                                        >
                                             {t('legal.terms')}
-                                        </TextLink>{' '}
+                                        </a>{' '}
                                         {t('legal.accept_middle')}{' '}
-                                        <TextLink href={legal('privacy')}>
+                                        <a
+                                            href={legal.url('privacy')}
+                                            target="_blank"
+                                            rel="noopener"
+                                            className="underline underline-offset-4"
+                                        >
                                             {t('legal.privacy')}
-                                        </TextLink>
+                                        </a>
+                                        {t('legal.accept_after') !== '' &&
+                                            ` ${t('legal.accept_after')}`}
                                         .
                                     </Label>
                                 </div>

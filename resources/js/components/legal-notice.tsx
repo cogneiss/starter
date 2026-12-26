@@ -18,13 +18,15 @@ export function LegalNotice() {
             <Link href={show('terms')} className="underline underline-offset-4">
                 {t('legal.terms')}
             </Link>{' '}
-            {t('legal.and')}{' '}
+            {t('legal.social_notice_middle')}{' '}
             <Link
                 href={show('privacy')}
                 className="underline underline-offset-4"
             >
                 {t('legal.privacy')}
             </Link>
+            {t('legal.social_notice_after') !== '' &&
+                ` ${t('legal.social_notice_after')}`}
             .
         </p>
     );

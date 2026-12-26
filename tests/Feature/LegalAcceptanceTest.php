@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\DeleteAccount;
 use App\Actions\LoadLegalPage;
 use App\Actions\RecordLegalAcceptance;
 use App\Actions\SeedOrganizationRoles;
@@ -160,4 +161,19 @@ it('belongs to the user who accepted', function (): void {
     $acceptance = LegalAcceptance::factory()->create(['user_id' => $user->id]);
 
     expect($acceptance->user->is($user))->toBeTrue();
+});
+
+it('keeps the acceptance rows when the account is deleted and removes them when it is purged', function (): void {
+    $user = User::factory()->create();
+    resolve(RecordLegalAcceptance::class)->handle($user);
+
+    resolve(DeleteAccount::class)->handle($user);
+
+    expect(LegalAcceptance::query()->where('user_id', $user->id)->count())->toBe(2);
+
+    $this->travel(31)->days();
+    $this->artisan('gdpr:purge')->assertSuccessful();
+
+    expect(User::withTrashed()->find($user->id))->toBeNull()
+        ->and(LegalAcceptance::query()->where('user_id', $user->id)->count())->toBe(0);
 });

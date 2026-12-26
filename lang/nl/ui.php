@@ -254,10 +254,12 @@ return [
         'terms' => 'Gebruiksvoorwaarden',
         'privacy' => 'Privacyverklaring',
         'version' => 'Versie',
-        'and' => 'en',
         'accept_before' => 'Ik ga akkoord met de',
         'accept_middle' => 'en heb de',
+        'accept_after' => 'gelezen',
         'social_notice_before' => 'Door verder te gaan ga je akkoord met de',
+        'social_notice_middle' => 'en bevestig je dat je de',
+        'social_notice_after' => 'hebt gelezen',
     ],
 
     'cookies' => [

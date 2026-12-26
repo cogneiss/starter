@@ -8,11 +8,13 @@ use App\Actions\EnabledSocialProviders;
 use App\Actions\StopImpersonation;
 use App\Http\Requests\CreateSessionRequest;
 use App\Models\User;
+use App\Support\Analytics\CookieConsent;
 use App\Support\Impersonation;
 use Illuminate\Auth\Events\Failed;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\Cookie;
 use Illuminate\Support\Facades\Route;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -68,7 +70,9 @@ final readonly class SessionController
         $request->session()->invalidate();
         $request->session()->regenerateToken();
 
-        return redirect('/');
+        // The answer belongs to the browser, but events carry the signed-in
+        // person's id, so the next person to sign in here is asked afresh.
+        return redirect('/')->withCookie(Cookie::forget(CookieConsent::COOKIE));
     }
 
     private function authenticate(CreateSessionRequest $request): ?User
