@@ -26,6 +26,7 @@ use Stripe\Subscription as StripeSubscription;
  * @property-read string $name
  * @property-read string $slug
  * @property-read bool $require_two_factor
+ * @property-read int $two_factor_grace_days
  * @property-read bool $personal
  * @property string|null $stripe_id
  * @property-read string|null $brand_primary_color
@@ -156,6 +157,7 @@ final class Organization extends Model
             'name' => 'string',
             'slug' => 'string',
             'require_two_factor' => 'boolean',
+            'two_factor_grace_days' => 'integer',
             'personal' => 'boolean',
             'brand_primary_color' => 'string',
             'brand_accent_color' => 'string',

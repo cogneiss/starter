@@ -17,6 +17,7 @@ use Spatie\Permission\Models\Role as SpatieRole;
  * @property-read string $name
  * @property-read string $guard_name
  * @property-read bool $protected
+ * @property-read bool $requires_two_factor
  * @property-read CarbonInterface $created_at
  * @property-read CarbonInterface $updated_at
  * @property-read Organization|null $organization
@@ -41,6 +42,7 @@ final class Role extends SpatieRole
             'name' => 'string',
             'guard_name' => 'string',
             'protected' => 'boolean',
+            'requires_two_factor' => 'boolean',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

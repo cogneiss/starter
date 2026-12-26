@@ -20,6 +20,7 @@ use Spatie\MediaLibrary\InteractsWithMedia;
  * @property-read string $user_id
  * @property-read MembershipStatus $status
  * @property-read CarbonInterface|null $joined_at
+ * @property-read CarbonInterface|null $two_factor_grace_ends_at
  * @property-read CarbonInterface $created_at
  * @property-read CarbonInterface $updated_at
  * @property-read Organization $organization
@@ -87,6 +88,7 @@ final class OrganizationMembership extends Model implements HasMedia
             'user_id' => 'string',
             'status' => MembershipStatus::class,
             'joined_at' => 'datetime',
+            'two_factor_grace_ends_at' => 'datetime',
             'created_at' => 'datetime',
             'updated_at' => 'datetime',
         ];

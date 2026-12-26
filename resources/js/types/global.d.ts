@@ -34,6 +34,7 @@ declare module '@inertiajs/core' {
             impersonating: Impersonator | null;
             announcements: AnnouncementBanner[];
             billing: BillingStandingShared;
+            twoFactorDeadline: string | null;
             aiAssist: boolean;
             helpTopic: HelpTopic | null;
             locale: string;
