@@ -10,6 +10,7 @@ use App\Actions\SuspendOrganizationMembership;
 use App\Actions\UpdateOrganizationMembershipRole;
 use App\Data\OrganizationMemberData;
 use App\Data\RecordPeekData;
+use App\Enums\ExportFormat;
 use App\Enums\MembershipStatus;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Http\Requests\UpdateOrganizationMembershipRequest;
@@ -38,7 +39,7 @@ final readonly class OrganizationMemberController
 
         Gate::authorize('members.view');
 
-        if ($this->exportsCsv($request)) {
+        if ($this->exportFormat($request) instanceof ExportFormat) {
             return $this->exportResource('organization-members', $request);
         }
 

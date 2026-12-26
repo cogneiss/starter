@@ -22,6 +22,11 @@ return [
         'dropped' => 'Dropped at position',
         'cancelled' => 'Move cancelled',
     ],
+    'table' => [
+        'export' => 'Export',
+        'export_csv' => 'CSV',
+        'export_xlsx' => 'Excel (.xlsx)',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',

@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Http\Controllers;
 
 use App\Data\ActivityData;
+use App\Enums\ExportFormat;
 use App\Http\Controllers\Concerns\ListsResources;
 use App\Models\Activity;
 use Illuminate\Database\Eloquent\Builder;
@@ -23,7 +24,7 @@ final readonly class AuditLogController
     {
         Gate::authorize('viewAny', Activity::class);
 
-        if ($this->exportsCsv($request)) {
+        if ($this->exportFormat($request) instanceof ExportFormat) {
             return $this->exportResource('audit-log', $request);
         }
 
