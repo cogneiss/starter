@@ -1,15 +1,16 @@
 import { Columns3 } from 'lucide-react';
-import type { ComponentProps } from 'react';
+import { useRef, type ComponentProps } from 'react';
+import { DataTableColumnsPanel } from '@/components/data-table-columns';
 import { parameters } from '@/components/data-table-query';
 import { DataTableViews } from '@/components/data-table-views';
 import { Button } from '@/components/ui/button';
-import {
-    DropdownMenu,
-    DropdownMenuCheckboxItem,
-    DropdownMenuContent,
-    DropdownMenuTrigger,
-} from '@/components/ui/dropdown-menu';
 import { Input } from '@/components/ui/input';
+import {
+    Popover,
+    PopoverContent,
+    PopoverTrigger,
+} from '@/components/ui/popover';
+import { useTranslate } from '@/lib/i18n';
 import type { ResourceQuery } from '@/types/generated';
 
 type ToolbarProps = {
@@ -19,6 +20,8 @@ type ToolbarProps = {
     columns: Array<{ id: string; label: string }>;
     isVisible: (id: string) => boolean;
     onToggleColumn: (id: string) => void;
+    onReorderColumns: (order: string[]) => void;
+    onResetColumns: () => void;
     saveable: string | undefined;
     searches: ComponentProps<typeof DataTableViews>['searches'];
     query: ResourceQuery;
@@ -34,6 +37,8 @@ export function DataTableToolbar({
     columns,
     isVisible,
     onToggleColumn,
+    onReorderColumns,
+    onResetColumns,
     saveable,
     searches,
     query,
@@ -41,6 +46,9 @@ export function DataTableToolbar({
     onExport,
     exported,
 }: ToolbarProps) {
+    const t = useTranslate();
+    const dragging = useRef(false);
+
     return (
         <div className="flex flex-wrap items-center gap-2">
             <Input
@@ -53,8 +61,18 @@ export function DataTableToolbar({
                 className="max-w-xs"
             />
 
-            <DropdownMenu>
-                <DropdownMenuTrigger
+            <Popover
+                onOpenChange={(open, details) => {
+                    if (
+                        !open &&
+                        dragging.current &&
+                        details.reason === 'escape-key'
+                    ) {
+                        details.cancel();
+                    }
+                }}
+            >
+                <PopoverTrigger
                     render={
                         <Button
                             size="sm"
@@ -65,20 +83,20 @@ export function DataTableToolbar({
                 >
                     <Columns3 className="size-4" />
                     Columns
-                </DropdownMenuTrigger>
-                <DropdownMenuContent>
-                    {columns.map((column) => (
-                        <DropdownMenuCheckboxItem
-                            key={column.id}
-                            data-test={`column-${column.id}`}
-                            checked={isVisible(column.id)}
-                            onCheckedChange={() => onToggleColumn(column.id)}
-                        >
-                            {column.label}
-                        </DropdownMenuCheckboxItem>
-                    ))}
-                </DropdownMenuContent>
-            </DropdownMenu>
+                </PopoverTrigger>
+                <PopoverContent align="start" aria-label={t('columns.title')}>
+                    <DataTableColumnsPanel
+                        columns={columns}
+                        isVisible={isVisible}
+                        onToggle={onToggleColumn}
+                        onReorder={onReorderColumns}
+                        onReset={onResetColumns}
+                        onDragging={(value) => {
+                            dragging.current = value;
+                        }}
+                    />
+                </PopoverContent>
+            </Popover>
 
             {saveable !== undefined && (
                 <DataTableViews

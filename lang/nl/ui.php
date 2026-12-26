@@ -10,6 +10,16 @@ declare(strict_types=1);
 return [
     'language' => 'Taal',
 
+    'columns' => [
+        'title' => 'Kolommen',
+        'move' => 'Verplaats',
+        'reset' => 'Volgorde herstellen',
+        'instructions' => 'Druk op spatie om een kolom op te pakken, op de pijltoetsen om te verplaatsen, op spatie om neer te zetten en op Escape om te annuleren.',
+        'picked_up' => 'Opgepakt',
+        'moved' => 'Verplaatst naar positie',
+        'dropped' => 'Neergezet op positie',
+        'cancelled' => 'Verplaatsen geannuleerd',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',

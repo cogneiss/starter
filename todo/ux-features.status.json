@@ -141,6 +141,12 @@
       "name": "Unsaved-changes guard on the role, announcement and organization security forms",
       "status": "passing",
       "command": "vendor/bin/pest tests/Browser/UnsavedChangesTest.php --compact --no-coverage"
+    },
+    {
+      "id": "dnd",
+      "name": "Drag to reorder table columns",
+      "status": "passing",
+      "command": "vendor/bin/pest tests/Browser/DataTableColumnOrderTest.php tests/Browser/DataTablePrefsTest.php --compact --no-coverage"
     }
   ]
 }

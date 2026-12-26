@@ -12,6 +12,16 @@ declare(strict_types=1);
 return [
     'language' => 'Language',
 
+    'columns' => [
+        'title' => 'Columns',
+        'move' => 'Move',
+        'reset' => 'Reset order',
+        'instructions' => 'Press Space to pick up a column, the arrow keys to move it, Space to drop it and Escape to cancel.',
+        'picked_up' => 'Picked up',
+        'moved' => 'Moved to position',
+        'dropped' => 'Dropped at position',
+        'cancelled' => 'Move cancelled',
+    ],
     'locale' => [
         'en' => 'English',
         'nl' => 'Nederlands',

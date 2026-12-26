@@ -16,6 +16,7 @@ import { DataTableHead } from '@/components/data-table-head';
 import { DataTablePagination } from '@/components/data-table-pagination';
 import {
     PREFERENCES_VERSION,
+    orderColumns,
     readPreferences,
     type Preferences,
 } from '@/components/data-table-preferences';
@@ -174,9 +175,8 @@ export function DataTable<TRow extends RowData>({
     });
 
     const visible = (id: string) => !preferences.hidden.includes(id);
-    const visibleColumns = table
-        .getAllColumns()
-        .filter((column) => visible(column.id));
+    const ordered = orderColumns(table.getAllColumns(), preferences.order);
+    const visibleColumns = ordered.filter((column) => visible(column.id));
     const span = visibleColumns.length + (bulk ? 1 : 0);
 
     function toggleColumn(id: string) {
@@ -186,6 +186,10 @@ export function DataTable<TRow extends RowData>({
                 ? current.hidden.filter((hidden) => hidden !== id)
                 : [...current.hidden, id],
         }));
+    }
+
+    function reorder(order: string[]) {
+        setPreferences((current) => ({ ...current, order }));
     }
 
     function resize(id: string, to: number) {
@@ -221,12 +225,14 @@ export function DataTable<TRow extends RowData>({
                 label={label}
                 term={term}
                 onSearch={search}
-                columns={table.getAllColumns().map((column) => ({
+                columns={ordered.map((column) => ({
                     id: column.id,
                     label: String(column.columnDef.header ?? column.id),
                 }))}
                 isVisible={visible}
                 onToggleColumn={toggleColumn}
+                onReorderColumns={reorder}
+                onResetColumns={() => reorder([])}
                 saveable={saveable}
                 searches={list.searches}
                 query={list.query}
@@ -294,9 +300,15 @@ export function DataTable<TRow extends RowData>({
                                 </TableHead>
                             )}
 
-                            {group.headers
-                                .filter((header) => visible(header.column.id))
-                                .map((header) => {
+                            {orderColumns(
+                                group.headers.map((header) => ({
+                                    header,
+                                    id: header.column.id,
+                                })),
+                                preferences.order,
+                            )
+                                .filter(({ id }) => visible(id))
+                                .map(({ header }) => {
                                     const id = header.column.id;
                                     const sort =
                                         header.column.columnDef.meta?.sort;
@@ -357,8 +369,14 @@ export function DataTable<TRow extends RowData>({
                                     </TableCell>
                                 )}
 
-                                {row
-                                    .getAllCells()
+                                {orderColumns(
+                                    row.getAllCells().map((cell) => ({
+                                        cell,
+                                        id: cell.column.id,
+                                    })),
+                                    preferences.order,
+                                )
+                                    .map(({ cell }) => cell)
                                     .filter((cell) => visible(cell.column.id))
                                     .map((cell) => (
                                         <TableCell key={cell.id}>
