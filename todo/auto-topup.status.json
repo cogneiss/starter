@@ -7,7 +7,7 @@
             "id": "settings",
             "name": "Settings, attempt ledger and consent",
             "depends_on": [],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpSettingsTest.php tests/Unit/Policies/AiAutoTopUpPolicyTest.php tests/Unit/Policies/AiAutoTopUpSettingPolicyTest.php tests/Feature/AnalyticsTest.php tests/Unit/Conventions tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php --compact --no-coverage"
         },
         {
@@ -16,7 +16,7 @@
             "depends_on": [
                 "settings"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpGatewayTest.php tests/Feature/Billing/CashierBillingGatewayTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php --compact --no-coverage"
         },
         {
@@ -25,7 +25,7 @@
             "depends_on": [
                 "gateway"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/ArchTest.php tests/Unit/LocaleKeyParityTest.php --compact --no-coverage"
         },
         {
@@ -34,7 +34,7 @@
             "depends_on": [
                 "charge"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpSweepTest.php tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php tests/Unit/Conventions tests/Unit/ArchTest.php --compact --no-coverage"
         },
         {
@@ -43,7 +43,7 @@
             "depends_on": [
                 "sweep"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpPageTest.php tests/Browser/AutoTopUpTest.php tests/Unit/LocaleKeyParityTest.php tests/Unit/Conventions tests/Unit/Support/InstallManifestCompletenessTest.php tests/Unit/Support/InstallWizardManifestTest.php tests/Feature/Console/InstallWizardPruneTest.php --compact --no-coverage"
         },
         {
@@ -52,7 +52,7 @@
             "depends_on": [
                 "charge"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing/AutoTopUpChargeTest.php tests/Feature/Billing/AutoTopUpGatewayTest.php tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         },
         {
@@ -61,7 +61,7 @@
             "depends_on": [
                 "fix-group-1"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Browser/AutoTopUpTest.php tests/Unit/Policies tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         },
         {
@@ -70,7 +70,7 @@
             "depends_on": [
                 "fix-group-2"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Billing tests/Browser/AutoTopUpTest.php tests/Unit/Queue/WithOrganizationContextTest.php tests/Feature/AuditRedactionTest.php --compact --no-coverage"
         },
         {
@@ -79,7 +79,7 @@
             "depends_on": [
                 "fix-round-2"
             ],
-            "status": "failing",
+            "status": "passing",
             "command": "vendor/bin/pest tests/Feature/Docs tests/Feature/FeaturesCoverageTest.php tests/Feature/FeaturesPathsTest.php tests/Feature/Ai/OrgScopedTest.php --no-coverage --compact"
         }
     ]
