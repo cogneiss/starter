@@ -144,3 +144,18 @@ it('Spreadsheets wraps a reader failure on a valid zip that is no workbook', fun
     expect(fn (): array => spreadsheetRows($path))->toThrow(UnreadableSpreadsheet::class)
         ->and(leftoverImportFiles())->toBe([]);
 });
+
+it('Spreadsheets skips an archive entry it cannot stream and still rejects the file', function (): void {
+    $zip = tempnam(sys_get_temp_dir(), 'fixture-');
+    $archive = new ZipArchive;
+    $archive->open($zip, ZipArchive::OVERWRITE);
+    $archive->addFromString('secret.xml', 'hidden');
+    $archive->setEncryptionName('secret.xml', ZipArchive::EM_AES_256, 'swordfish');
+    $archive->close();
+
+    $path = storedSpreadsheet((string) file_get_contents($zip));
+    File::delete($zip);
+
+    expect(fn (): array => spreadsheetRows($path))->toThrow(UnreadableSpreadsheet::class)
+        ->and(leftoverImportFiles())->toBe([]);
+});
