@@ -30,6 +30,7 @@ final class UserFactory extends Factory
             'current_organization_id' => null,
             'locale' => null,
             'phone' => null,
+            'phone_verified_at' => null,
             'is_active' => true,
             'is_super_admin' => false,
             'password' => 'password',

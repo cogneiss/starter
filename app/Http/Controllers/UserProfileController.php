@@ -8,6 +8,7 @@ use App\Actions\UpdateUser;
 use App\Enums\KnownFeatures;
 use App\Http\Requests\UpdateUserRequest;
 use App\Models\User;
+use App\Support\PhoneVerification;
 use Illuminate\Container\Attributes\CurrentUser;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,10 +18,11 @@ use Laravel\Pennant\Feature;
 
 final readonly class UserProfileController
 {
-    public function edit(Request $request, #[CurrentUser] User $user): Response
+    public function edit(Request $request, #[CurrentUser] User $user, PhoneVerification $verification): Response
     {
         return Inertia::render('user-profile/edit', [
             'phone' => $user->phone,
+            'phoneVerification' => $verification->summary($user),
             'status' => $request->session()->get('status'),
             'avatarPlanGated' => ! Feature::active(KnownFeatures::MediaLibrary->value),
         ]);
