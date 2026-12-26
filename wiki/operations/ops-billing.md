@@ -56,7 +56,7 @@ code_refs:
     - vendor/laravel/cashier/src/Concerns/ManagesCustomer.php
     - vendor/laravel/cashier/src/Invoice.php
     - vendor/laravel/cashier/src/SubscriptionBuilder.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Billing core

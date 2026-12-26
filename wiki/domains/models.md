@@ -16,7 +16,7 @@ code_refs:
     - app/Enums/MembershipStatus.php
     - app/Concerns/LowercasesEmail.php
     - tests/Unit/Conventions/SchemaConventionTest.php
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # Models

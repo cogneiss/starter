@@ -22,7 +22,7 @@ code_refs:
     - app/Http/Requests/UpdateUserPasswordRequest.php
     - app/Http/Requests/UpdateUserRequest.php
     - app/Rules/ValidEmail.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Account settings
