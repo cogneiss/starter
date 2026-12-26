@@ -9,7 +9,6 @@ use App\Models\RevenueSnapshot;
 use App\Models\Subscription;
 use App\Models\SubscriptionItem;
 use App\Support\RowSecurity;
-use Closure;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
