@@ -147,15 +147,32 @@ final readonly class SpreadsheetRows
             throw UnreadableSpreadsheet::corrupt();
         }
 
+        $limit = config()->integer('uploads.max_expanded_mb') * 1024 * 1024;
         $expanded = 0;
 
+        // The declared size is the file's own claim; the bytes actually
+        // inflated are what count.
         for ($index = 0; $index < $zip->numFiles; $index++) {
-            $expanded += ($zip->statIndex($index)['size'] ?? 0);
+            $entry = $zip->getStreamIndex($index);
+
+            if ($entry === false) {
+                continue;
+            }
+
+            while (! feof($entry) && $expanded <= $limit) {
+                $expanded += mb_strlen((string) fread($entry, 65536), '8bit');
+            }
+
+            fclose($entry);
+
+            if ($expanded > $limit) {
+                break;
+            }
         }
 
         $zip->close();
 
-        if ($expanded > config()->integer('uploads.max_expanded_mb') * 1024 * 1024) {
+        if ($expanded > $limit) {
             throw UnreadableSpreadsheet::tooLarge();
         }
     }

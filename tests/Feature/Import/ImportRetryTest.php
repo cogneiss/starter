@@ -55,10 +55,42 @@ it('ImportRetry from the browser only dispatches', function (): void {
     $owner = User::factory()->forOrganization($organization)->create();
 
     $batch = uploadedImport($owner, $organization, "email,role\ngood@example.com,Member\n");
+    $batch->forceFill(['status' => 'complete'])->save();
 
     $this->actingAs($owner)
         ->post(route('import.retry', ['batch' => $batch->id]))
         ->assertRedirect(route('import.show', ['batch' => $batch->id]));
 
     Queue::assertPushed(ParseImportBatch::class);
+});
+
+it('ImportRetry runs the pending rows of a failed batch too', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+
+    $batch = uploadedImport($owner, $organization, "email,role\n");
+    $batch->forceFill(['status' => 'failed'])->save();
+    $batch->rows()->create(['line_number' => 2, 'data' => ['email' => 'a@example.com', 'role' => 'Member'], 'status' => ImportRow::FAILED]);
+    $batch->rows()->create(['line_number' => 3, 'data' => ['email' => 'b@example.com', 'role' => 'Member'], 'status' => ImportRow::PENDING]);
+
+    runImport($batch, $owner, onlyFailures: true);
+
+    expect($batch->rows()->where('status', ImportRow::IMPORTED)->count())->toBe(2)
+        ->and($batch->fresh()->status)->toBe('complete');
+});
+
+it('ImportRetry refuses a batch that is still running', function (): void {
+    Queue::fake();
+
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+
+    $batch = uploadedImport($owner, $organization, "email,role\n");
+
+    $this->actingAs($owner)
+        ->post(route('import.retry', ['batch' => $batch->id]))
+        ->assertStatus(409);
+
+    Queue::assertNothingPushed();
+    expect($batch->fresh()->status)->toBe('pending');
 });

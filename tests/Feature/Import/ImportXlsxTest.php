@@ -61,7 +61,7 @@ it('ImportXlsx rejects a corrupt file and stores no rows', function (): void {
 
     runImport($batch, $owner);
 
-    expect($batch->fresh()->status)->toBe('rejected')
+    expect($batch->fresh()->status)->toBe('unreadable')
         ->and($batch->rows()->count())->toBe(0);
 });
 
@@ -82,7 +82,7 @@ it('ImportXlsx removes rows already stored when the file turns out unreadable', 
 
     runImport($batch, $owner);
 
-    expect($batch->fresh()->status)->toBe('rejected')
+    expect($batch->fresh()->status)->toBe('unreadable')
         ->and($batch->rows()->count())->toBe(0);
 });
 
