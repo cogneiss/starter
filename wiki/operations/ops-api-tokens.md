@@ -15,6 +15,8 @@ code_refs:
     - app/Support/ApiAbilities.php
     - app/Providers/AppServiceProvider.php
     - app/Actions/DisableUser.php
+    - routes/ai.php
+    - app/Mcp/Servers/StarterAiServer.php
 updated: 2026-12-26
 ---
 
@@ -52,6 +54,10 @@ A platform admin disabling a user does not revoke their tokens. A Sanctum
 callback in `AppServiceProvider` refuses a token whose owner is inactive with a
 401 on `/api/v1` and `/mcp`, and `revoked_at` stays null, so enabling the
 account restores the integration ([[operations/ops-admin-area]]).
+
+Known limit: the local stdio MCP entry uses no token. It signs in the member
+named by `STARTER_MCP_USER` without checking `is_active`, so disabling an account
+does not close it (`routes/ai.php`, `app/Mcp/Servers/StarterAiServer.php`).
 
 ## Retention
 

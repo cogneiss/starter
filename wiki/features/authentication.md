@@ -32,6 +32,8 @@ code_refs:
     - app/Actions/RecordLegalAcceptance.php
     - app/Models/LegalAcceptance.php
     - app/Http/Requests/CreateUserRequest.php
+    - config/services.php
+    - tests/Feature/Controllers/SocialAuthControllerTest.php
 updated: 2026-12-26
 ---
 
@@ -99,6 +101,15 @@ the kit's own screens on top of it.
   redirect URI is built from `APP_URL` in `config/services.php`, because the
   manager resolves a relative one against the request host. Not run against a
   real Entra tenant.
+- **Microsoft sign-in still needs Microsoft Graph.** The identity comes from the
+  ID token, but the parent driver fetches the Graph profile first, so a Graph
+  outage blocks sign-in (`app/Support/Socialite/MicrosoftProvider.php`).
+- **Start a social sign-in on the `APP_URL` host.** All three callbacks resolve
+  to that host (`config/services.php`), and with `SESSION_DOMAIN` unset the
+  session cookie stays on the host that set it. A sign-in started on an
+  organization subdomain cannot complete
+  (`tests/Feature/Controllers/SocialAuthControllerTest.php` asserts the cookie;
+  the cross-host callback is reasoned, not run in a browser).
 - **An address is lower-cased before it is compared.** The models store an
   address in lower case ([[domains/models]]), and PostgreSQL and SQLite compare
   text by case. So `SessionController`, `UserEmailResetNotificationController`,

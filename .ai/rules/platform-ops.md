@@ -27,6 +27,8 @@ never from a header, a route parameter or a request body.
 `EnsureTokenMatchesOrganization` enforces it and
 `tests/Feature/ApiTokenScopeTest.php` attacks it. Tokens are shown once at
 creation and stored hashed; there is no code path that can print one back.
+A token whose owner is disabled is refused (`Sanctum::authenticateAccessTokensUsing`
+in `AppServiceProvider`); it is not revoked.
 
 ## A foreign id is a 404
 
@@ -71,6 +73,12 @@ Deliveries carry Standard Webhooks headers, signed as an HMAC of `{id}.{timestam
 non-routable destinations at save time and again at delivery time after DNS
 resolution — the second check defeats rebinding, so never "optimize" it away.
 Retry ladder and deactivation thresholds come from `config/webhooks.php`.
+
+## Analytics waits for consent
+
+A request with a session sends no analytics event until the `cookie_consent`
+cookie says `granted`. Send through `DispatchesAnalytics`, which holds that
+gate, and read the cookie only through `CookieConsent`.
 
 ## Seams stay silent without keys
 

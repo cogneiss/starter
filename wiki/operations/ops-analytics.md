@@ -20,6 +20,8 @@ code_refs:
     - resources/js/lib/analytics.ts
     - resources/js/components/cookie-consent.tsx
     - tests/Feature/CookieConsentTest.php
+    - app/Data/CookieConsentData.php
+    - app/Enums/CookieConsentChoice.php
 updated: 2026-12-26
 ---
 
@@ -66,9 +68,10 @@ analytics.
 
 ## Consent
 
-With `POSTHOG_KEY` set and no `DNT: 1`, the shared prop `cookieConsent.required`
-is true and a banner asks for an answer, stored in the first-party
-`cookie_consent` cookie (`granted` or `denied`, 180 days, left unencrypted so the
+With `POSTHOG_KEY` set and no `DNT: 1`, the shared prop `cookieConsent`
+(`app/Data/CookieConsentData.php`) has `required`
+true and a banner asks for an answer, stored in the first-party
+`cookie_consent` cookie (`app/Enums/CookieConsentChoice.php`: `granted` or `denied`, 180 days, left unencrypted so the
 browser can write it). `DispatchesAnalytics::suppressed()` then sends nothing for
 a request that has a session unless the cookie is `granted`; a missing or unknown
 value counts as denied (`app/Support/Analytics/CookieConsent.php`). `HonorDoNotTrack`
@@ -77,7 +80,8 @@ queues, so a denied visitor's import job sends nothing either. A call with no
 session and no such answer (an API token, the console, the scheduler) is still
 sent: those events carry a model name and ids only. Logging out expires the cookie
 (`SessionController::destroy`), because events carry the signed-in person's id and
-the next person on that browser has not been asked. The browser gate in `resources/js/lib/analytics.ts`
+the next person on that browser has not been asked. The same person is asked
+again at their next visit. The browser gate in `resources/js/lib/analytics.ts`
 is closed until `setAnalyticsConsent(true)` and resets the provider on withdrawal.
 The Stripe webhook runs in the `web` group, so its events are suppressed; that is
 recorded as a known limit in `DispatchesAnalytics`. The Do Not Track section above

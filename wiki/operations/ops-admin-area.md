@@ -36,6 +36,8 @@ code_refs:
     - tests/Feature/Controllers/AdminAiCreditTest.php
     - tests/Browser/AdminAiCreditPickerTest.php
     - app/Data/OrganizationData.php
+    - app/Http/Requests/UpdateUserStatusRequest.php
+    - routes/ai.php
 updated: 2026-12-26
 ---
 
@@ -102,7 +104,8 @@ admin as causer with the ledger row as its subject
 ## Disabling a user
 
 The users page has a Disable or Enable button on every row but your own, behind
-a confirmation. `AdminUserController::update` runs `DisableUser` or
+a confirmation. `AdminUserController::update` takes one boolean, `is_active`
+(`app/Http/Requests/UpdateUserStatusRequest.php`), and runs `DisableUser` or
 `EnableUser` and writes one platform `admin` / `updated` audit entry with the
 admin as causer and only the user id in its properties. Both lock every
 platform admin and the target in one ordered query, so two admins acting at once
@@ -114,7 +117,7 @@ Disabling deletes the user's session rows, rotates the remember token, ends
 the impersonation logs they are in on either side (which also signs out an
 admin who was impersonating them) and recounts seats for every organization they
 are an active member of; the seat guard stops counting them. API and MCP tokens
-are refused with a 401 while the account is off but are not revoked, so enabling
+for `/api/v1` and the remote `/mcp` endpoint are refused with a 401 while the account is off but are not revoked, so enabling
 restores them ([[operations/ops-api-tokens]]). Passkeys, social accounts, 2FA and
 the password stay. An admin who was impersonating when disabled loses that
 session on the next request (`EnsureUserIsActive`). `DeleteUser` refuses the
