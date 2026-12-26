@@ -423,6 +423,9 @@ return [
 
     'imports' => [
         'upload_hint' => 'Upload een CSV- of Excel-bestand. Er wordt niets aangemaakt voordat het bestand is gescand en gelezen.',
+        'download_errors' => 'Download mislukte regels',
+        'line' => 'Regel',
+        'errors' => 'Fouten',
     ],
 
     'import' => [
