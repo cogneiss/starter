@@ -38,7 +38,7 @@ it('filters a list by an end date alone and clears it again', function (): void 
         ->assertNoConsoleLogs();
 });
 
-it('sets both bounds from a preset', function (): void {
+it('sets an open-ended range from a preset', function (): void {
     memberList();
 
     $page = visit('/settings/members')->wait(1);
@@ -46,7 +46,7 @@ it('sets both bounds from a preset', function (): void {
     $page->click('[data-test="filter-joined-trigger"]')
         ->click('[data-test="filter-joined-preset-last_7"]')
         ->assertScript("window.location.search.includes('f%5Bjoined%5D%5Bfrom%5D=')")
-        ->assertScript("window.location.search.includes('f%5Bjoined%5D%5Bto%5D=')")
+        ->assertScript("!window.location.search.includes('f%5Bjoined%5D%5Bto%5D=')")
         ->assertNoConsoleLogs();
 });
 
