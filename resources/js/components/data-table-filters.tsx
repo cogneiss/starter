@@ -1,5 +1,6 @@
 import { SlidersHorizontal, X } from 'lucide-react';
 import { useState } from 'react';
+import { DateRangePicker } from '@/components/date-range-picker';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
@@ -139,25 +140,9 @@ function FilterControl({ filter, onChange }: ControlProps) {
         case 'multi-select':
             return <MultiSelectFilter filter={filter} onChange={onChange} />;
         case 'range':
-            return (
-                <BoundsFilter
-                    filter={filter}
-                    onChange={onChange}
-                    type="number"
-                    bounds={['min', 'max']}
-                    labels={['Min', 'Max']}
-                />
-            );
+            return <BoundsFilter filter={filter} onChange={onChange} />;
         case 'date-range':
-            return (
-                <BoundsFilter
-                    filter={filter}
-                    onChange={onChange}
-                    type="date"
-                    bounds={['from', 'to']}
-                    labels={['From', 'To']}
-                />
-            );
+            return <DateBoundsFilter filter={filter} onChange={onChange} />;
         case 'select':
         case 'boolean':
             return <ChoiceFilter filter={filter} onChange={onChange} />;
@@ -255,23 +240,28 @@ function MultiSelectFilter({ filter, onChange }: ControlProps) {
     );
 }
 
-type BoundsProps = ControlProps & {
-    type: 'number' | 'date';
-    bounds: [string, string];
-    labels: [string, string];
-};
+const RANGE_BOUNDS = [
+    ['min', 'Min'],
+    ['max', 'Max'],
+] as const;
 
-/**
- * Two inputs that mean one filter. A bound left empty is left out of the URL,
- * so "from January, no end" is a filter rather than an incomplete form.
- */
-function BoundsFilter({ filter, onChange, type, bounds, labels }: BoundsProps) {
-    const current =
-        filter.value !== null &&
+/** The bounds object a filter carries, or nothing when it is not narrowing. */
+function currentBounds(
+    filter: ResourceFilter,
+): Record<string, string | number> {
+    return filter.value !== null &&
         typeof filter.value === 'object' &&
         !Array.isArray(filter.value)
-            ? filter.value
-            : {};
+        ? filter.value
+        : {};
+}
+
+/**
+ * Two number inputs that mean one filter. A bound left empty is left out of the
+ * URL, so "at least 10, no maximum" is a filter rather than an incomplete form.
+ */
+function BoundsFilter({ filter, onChange }: ControlProps) {
+    const current = currentBounds(filter);
 
     function set(bound: string, value: string) {
         const next: Record<string, string | number> = { ...current };
@@ -288,19 +278,51 @@ function BoundsFilter({ filter, onChange, type, bounds, labels }: BoundsProps) {
     return (
         <Field filter={filter}>
             <div className="flex items-center gap-2">
-                {bounds.map((bound, index) => (
+                {RANGE_BOUNDS.map(([bound, text]) => (
                     <Input
                         key={bound}
-                        type={type}
+                        type="number"
                         className="w-32"
-                        aria-label={`${filter.label} ${labels[index]}`}
-                        placeholder={labels[index]}
+                        aria-label={`${filter.label} ${text}`}
+                        placeholder={text}
                         data-test={`filter-${filter.key}-${bound}`}
                         value={String(current[bound] ?? '')}
                         onChange={(event) => set(bound, event.target.value)}
                     />
                 ))}
             </div>
+        </Field>
+    );
+}
+
+/** A date range filter; an empty bound is left out, both empty clears it. */
+function DateBoundsFilter({ filter, onChange }: ControlProps) {
+    const current = currentBounds(filter);
+
+    return (
+        <Field filter={filter}>
+            <DateRangePicker
+                label={filter.label}
+                name={`filter-${filter.key}`}
+                from={current.from ? String(current.from) : null}
+                to={current.to ? String(current.to) : null}
+                onChange={({ from, to }) => {
+                    const next: Record<string, string> = {};
+
+                    if (from) {
+                        next.from = from;
+                    }
+
+                    if (to) {
+                        next.to = to;
+                    }
+
+                    onChange(
+                        filter.key,
+                        Object.keys(next).length === 0 ? null : next,
+                    );
+                }}
+            />
         </Field>
     );
 }

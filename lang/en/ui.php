@@ -550,6 +550,18 @@ return [
         'write_abilities' => 'Write abilities',
     ],
 
+    'date_picker' => [
+        'any' => 'Any date',
+        'from' => 'From',
+        'to' => 'To',
+        'until' => 'Until',
+        'choose' => 'Choose a date',
+        'clear' => 'Clear',
+        'last_7' => 'Last 7 days',
+        'last_30' => 'Last 30 days',
+        'this_month' => 'This month',
+    ],
+
     'plan_gate' => [
         'title' => 'Not on your plan',
         'body' => "This is not part of your organization's plan. What exists keeps working, but you cannot add more until the plan includes it.",
