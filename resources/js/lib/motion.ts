@@ -53,3 +53,20 @@ export function transitionStyle(name: TransitionName): CSSProperties {
         transitionTimingFunction: transition.easing,
     };
 }
+
+/**
+ * The transition a sortable item animates its reorder with, in the shape
+ * dnd-kit's `useSortable` takes. Null turns the animation off.
+ */
+export function sortableTransition(): {
+    duration: number;
+    easing: string;
+} | null {
+    if (prefersReducedMotion()) {
+        return null;
+    }
+
+    const { duration, easing } = motionTransitions.rise;
+
+    return { duration, easing };
+}

@@ -32,10 +32,16 @@ describe('dates', () => {
         const presets = datePresets(new Date(2026, 2, 3));
 
         expect(presets.map((preset) => [preset.from, preset.to])).toEqual([
-            ['2026-02-25', '2026-03-03'],
-            ['2026-02-02', '2026-03-03'],
-            ['2026-03-01', '2026-03-03'],
+            ['2026-02-25', null],
+            ['2026-02-02', null],
+            ['2026-03-01', null],
         ]);
+    });
+
+    it('leaves the end open so evening rows west of UTC stay in range', () => {
+        for (const preset of datePresets(new Date(2026, 2, 3, 21, 30))) {
+            expect(preset.to).toBeNull();
+        }
     });
 
     it('counts presets back across a year boundary', () => {
