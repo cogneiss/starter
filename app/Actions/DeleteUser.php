@@ -25,8 +25,9 @@ final readonly class DeleteUser
      * organization happens to be bound to the request doing the deleting.
      *
      * The last active platform admin and the last active owner of an
-     * organization cannot delete themselves: both guards run inside the
-     * transaction, under the same lock the admin actions take.
+     * organization that has other members cannot delete themselves: both
+     * guards run inside the transaction, under the same lock the admin actions
+     * take.
      *
      * @throws ValidationException
      */
@@ -39,6 +40,7 @@ final readonly class DeleteUser
                 $user->memberships()
                     ->where('status', MembershipStatus::Active)
                     ->get()
+                    ->filter(fn (OrganizationMembership $membership): bool => $this->hasOtherMembers($membership))
                     ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
 
                 $this->remove($user);
@@ -75,6 +77,18 @@ final readonly class DeleteUser
         $user->forceDelete();
 
         $organizationIds->each(fn (string $organizationId): PendingDispatch => dispatch(new RecountOrganizationSeats($organizationId)));
+    }
+
+    /**
+     * An organization the person is alone in, their personal one included,
+     * leaves nobody behind without an owner, so it does not hold them back.
+     */
+    private function hasOtherMembers(OrganizationMembership $membership): bool
+    {
+        return OrganizationMembership::query()
+            ->where('organization_id', $membership->organization_id)
+            ->where('user_id', '!=', $membership->user_id)
+            ->exists();
     }
 
     private function assertNotLastPlatformAdmin(User $user): void

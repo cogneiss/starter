@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\CreateUser;
 use App\Actions\DeleteUser;
 use App\Models\Organization;
 use App\Models\User;
@@ -62,4 +63,12 @@ it('purges an account without asking either guard', function (): void {
     resolve(DeleteUser::class)->purge($owner);
 
     expect($owner->fresh())->toBeNull();
+});
+
+it('lets a person who signed up go, alone in their personal organization', function (): void {
+    $user = resolve(CreateUser::class)->handle(['name' => 'Sam Signup', 'email' => 'sam@example.com', 'email_verified_at' => now()], 'password');
+
+    resolve(DeleteUser::class)->handle($user);
+
+    expect($user->fresh())->toBeNull();
 });
