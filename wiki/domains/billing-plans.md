@@ -26,7 +26,7 @@ code_refs:
     - app/Data/BillingPricingPlanData.php
     - resources/js/pages/pricing.tsx
     - app/Http/Controllers/Concerns/ResolvesBillableOrganization.php
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Billing plans
@@ -106,6 +106,15 @@ Known limit: a signed-in member without `billing.manage` still sees "Choose in
 billing" when billing applies to their organization, and that page answers 403
 (`resources/js/pages/pricing.tsx`,
 `app/Http/Controllers/Concerns/ResolvesBillableOrganization.php`).
+
+## Usage prices
+
+A plan may carry a usage price per meter and interval in `metered_prices`, and
+`meters` in `config/billing.php` names the Stripe event and the counting class. A
+usage price never counts as a plan price: `Plan::hasPrice` does not match it, so
+`PlanCatalog::forPrice` and `lineFor` skip a usage line whatever its position.
+`PlanCatalog::meteredPrices` returns the prices a Checkout adds, and is empty
+until both the event name and the price are set (`tests/Feature/Billing/MeteredCheckoutTest.php`).
 
 ## The free default plan
 

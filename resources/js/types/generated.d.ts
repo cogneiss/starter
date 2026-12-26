@@ -155,6 +155,7 @@ maxSeats: number | null,
 intervals: string[],
 trialDays: number | null,
 trialEligible: boolean,
+meteredIntervals: string[],
 };
 export type BillingPricingPlan = {
 key: string,
@@ -165,6 +166,7 @@ yearlyAmountMicros: number | null,
 maxSeats: number | null,
 trialDays: number | null,
 features: string[],
+meteredIntervals: string[],
 };
 export type BillingRevenue = {
 currency: string,
@@ -203,6 +205,7 @@ pastDue: boolean,
 subscribed: boolean,
 hasOpenSubscription: boolean,
 creditBalanceMicros: number,
+metered: boolean,
 onTrial: boolean,
 trialEndsAt: string | null,
 };

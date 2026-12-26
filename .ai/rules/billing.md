@@ -75,6 +75,10 @@ A credit grant from Stripe carries its Stripe id as `external_reference` (`in_â€
 
 It calls `Cashier::calculateTaxes()` in `AppServiceProvider`, and `Cashier::$calculatesTaxes` is what the adapter reads; do not add a second flag or a tax-ID key. Every Checkout the adapter starts sends `customer_update.address=auto` when it is on and nothing extra when it is off. The static is reset before each test in `tests/Pest.php`.
 
+## Usage is reported from frozen windows, never from a live count
+
+`ReportOrganizationUsage` writes a `usage_reports` row per window and sends its id as the Stripe event identifier; a retry sends the same id, quantity and timestamp, and a row whose first attempt is more than 23 hours old is abandoned, never resent. Never send a count that was not stored first, never report the hour in progress, and never read a plan from a usage line: `PlanCatalog` finds the plan line by price.
+
 ## A payment-failed notice is claimed per invoice id
 
 Stripe retries a failed invoice under new event ids, so the `stripe-event:` key does not dedupe it. `StripeWebhookController` claims `$organization->cacheKey("payment-failed:{$invoiceId}")` for 90 days before it sends, and releases the claim when the send throws. The notification carries a name and a date only, never Stripe data. Its `database` channel runs on the `sync` connection so the row is stamped with the webhook's organization; never queue it.

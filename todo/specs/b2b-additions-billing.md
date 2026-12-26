@@ -379,7 +379,7 @@ coupled cancel, resume and purge. It is rejected unless the owner needs portal p
 **Reporting.** `app/Actions/ReportOrganizationUsage.php`, run per organization by `billing:report-usage`, hourly at minute 5, `withoutOverlapping()`:
 1. Skip unless billing is on, `billsThroughStripe()` is true, and an `active` or `past_due` `default` subscription has an item whose price is a configured metered price. Include archived organizations: they pay until the period ends.
 2. First retry rows that are neither confirmed nor abandoned, with their stored quantity, identifier and timestamp. If `attempted_at` is more than 23 hours old, do not resend: Stripe no longer dedupes it. Set `abandoned_at`, call `report()` once with the row id, and exit 1 for that run only. Later windows still run, and an abandoned row is never picked up again. An operator settles it by hand from the row and Stripe's event summary.
-3. The next window starts at the latest of: the last `window_end`, the subscription's `created_at`, and its `trial_ends_at`. It ends at the current full hour.
+3. The next window starts at the latest of: the last `window_end`, the subscription's `created_at`, its `trial_ends_at`, and the `created_at` of the matching usage item (usage from before the item was added is never billed). It ends at the current full hour. Rows from step 2 are settled before the checks in step 1 apply, so a half-sent row is retried or abandoned even after the subscription, the item or the event name is gone.
 4. Count. If the count is 0, write nothing.
 5. Insert the row and commit. Set `attempted_at`, send, then set `reported_at`.
 6. The event timestamp is `window_end` minus 1 second.

@@ -43,7 +43,7 @@ final class RevenueSnapshot extends Model
     /**
      * @return array<string, string>
      */
-    protected function casts(): array
+    public function casts(): array
     {
         return ['captured_on' => 'date'];
     }

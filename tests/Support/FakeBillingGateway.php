@@ -6,6 +6,8 @@ namespace Tests\Support;
 
 use App\Billing\BillingGateway;
 use App\Models\Organization;
+use Carbon\CarbonInterface;
+use RuntimeException;
 
 /**
  * Records what the application asked Stripe to do. Bind it with
@@ -19,6 +21,15 @@ final class FakeBillingGateway implements BillingGateway
     /** @var list<string> */
     public array $returnUrls = [];
 
+    /** @var list<list<string>> the usage prices of each Checkout, in order */
+    public array $meteredPrices = [];
+
+    /** @var list<array{eventName: string, quantity: int, identifier: string, at: string}> */
+    public array $usage = [];
+
+    /** Records the event, then throws: Stripe got it and the caller never heard. */
+    public bool $failAfterSend = false;
+
     public static function bind(): self
     {
         $fake = new self();
@@ -28,9 +39,10 @@ final class FakeBillingGateway implements BillingGateway
         return $fake;
     }
 
-    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null): string
+    public function checkoutUrl(Organization $organization, string $price, int $quantity, string $successUrl, string $cancelUrl, ?int $trialDays = null, array $meteredPrices = []): string
     {
         $this->calls[] = ['checkoutUrl', $organization->id, [$price, $quantity]];
+        $this->meteredPrices[] = $meteredPrices;
         $this->returnUrls = [$successUrl, $cancelUrl];
 
         return 'https://checkout.test/session';
@@ -70,6 +82,13 @@ final class FakeBillingGateway implements BillingGateway
     public function resume(Organization $organization): void
     {
         $this->calls[] = ['resume', $organization->id, null];
+    }
+
+    public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void
+    {
+        $this->usage[] = ['eventName' => $eventName, 'quantity' => $quantity, 'identifier' => $identifier, 'at' => $at->toIso8601String()];
+
+        throw_if($this->failAfterSend, RuntimeException::class, 'The call reached Stripe, the answer did not come back.');
     }
 
     /**

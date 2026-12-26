@@ -156,6 +156,15 @@ export default function Pricing({
                                       )}
                             </p>
 
+                            {plan.meteredIntervals.includes(interval) && (
+                                <p
+                                    className="text-sm text-muted-foreground"
+                                    data-test={`pricing-metered-${plan.key}`}
+                                >
+                                    {t('billing.usage.pricing_note')}
+                                </p>
+                            )}
+
                             <div>
                                 <h3 className="mb-2 text-sm font-medium">
                                     {t('billing.pricing.includes')}

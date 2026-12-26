@@ -6,6 +6,7 @@ namespace App\Data;
 
 use App\Billing\CashierBillingGateway;
 use App\Billing\CurrentPlan;
+use App\Billing\PlanCatalog;
 use App\Billing\PlanSeatGuard;
 use App\Models\AiCreditLedgerEntry;
 use App\Models\Organization;
@@ -41,6 +42,7 @@ final class BillingSummaryData extends Data
         public bool $subscribed,
         public bool $hasOpenSubscription,
         public int $creditBalanceMicros,
+        public bool $metered,
         public bool $onTrial,
         public ?string $trialEndsAt,
     ) {}
@@ -73,6 +75,7 @@ final class BillingSummaryData extends Data
             subscribed: ! $canceled && ($subscription?->valid() ?? false),
             hasOpenSubscription: $organization->hasOpenSubscription(),
             creditBalanceMicros: AiCreditLedgerEntry::balanceMicros(),
+            metered: $subscription instanceof Subscription && resolve(PlanCatalog::class)->hasMeteredLine($subscription),
             onTrial: $onTrial,
             trialEndsAt: $onTrial ? $subscription->trial_ends_at?->toIso8601String() : null,
         );

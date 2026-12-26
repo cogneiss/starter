@@ -10,6 +10,12 @@ code_refs:
     - bootstrap/app.php
     - routes/web.php
     - app/Listeners/RecordBillingEvent.php
+    - app/Actions/ReportOrganizationUsage.php
+    - app/Console/Commands/ReportUsageCommand.php
+    - app/Billing/UsageMeter.php
+    - app/Billing/ApiRequestMeter.php
+    - app/Models/UsageReport.php
+    - tests/Feature/Billing/UsageReportTest.php
     - app/Http/Middleware/EnsureOrganizationInGoodStanding.php
     - app/Actions/ResolveBillingStanding.php
     - app/Enums/BillingStanding.php
@@ -64,7 +70,7 @@ code_refs:
     - app/Models/RevenueSnapshot.php
     - app/Data/BillingRevenueData.php
     - app/Data/BillingRevenuePointData.php
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # Billing core
@@ -343,6 +349,70 @@ A `Subscription` row is never read as a record of its own: `app/Policies/Subscri
 is empty, so every ability is denied, and access opens only through the billing
 page's `billing.manage` gate.
 
+## Metered usage
+
+Off until a meter's event name (`STRIPE_METER_API_REQUESTS`) and a plan's usage
+price (`STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY`, `_YEARLY`) are set; then Checkout
+adds the usage price as a second line with no quantity. Checkout cannot mix
+intervals, so a yearly plan needs a yearly usage price, and without one a yearly
+customer is not charged for usage. Cashier's portal cannot change the plan of a
+subscription with a usage line; the customer can still cancel and update the card.
+`PlanCatalog` finds the plan line by price, so a usage line in front of it never
+decides the plan, the seat quantity or the credit grant.
+
+`billing:report-usage` (`app/Console/Commands/ReportUsageCommand.php`) runs
+hourly at minute 5 over every organization with a subscription, archived ones
+included, and calls `app/Actions/ReportOrganizationUsage.php`. For each meter:
+
+1. Rows neither confirmed nor abandoned are settled first, whatever became of the
+   subscription, the usage item or the event name since. They are sent again with
+   their stored id, quantity and timestamp. Stripe dedupes an identifier for 24
+   hours, so a row whose first attempt is more than 23 hours old is marked
+   abandoned and reported once, and the run exits non-zero. Without an event name
+   a row cannot be sent, but it still ages out. An operator settles an abandoned
+   row by hand from the row and the meter's event summary in Stripe. Stripe does
+   not drop a repeated identifier silently: it answers 400 `duplicate_meter_event`,
+   which `CashierBillingGateway::reportUsage` takes as success, because the first
+   call arrived.
+2. New windows open only for an `active` or `past_due` `default` subscription
+   that holds a configured usage price. The next window starts at the latest of
+   the last `window_end`, the subscription's `created_at`, its `trial_ends_at`
+   and the `created_at` of the usage item, so usage from before the item was added
+   is never billed, and removing and re-adding the item does not bill the gap. It
+   ends at the current full hour: requests are logged after the response, so the
+   hour in progress is never reported. An empty window writes nothing.
+3. The window is stored as a `usage_reports` row (`app/Models/UsageReport.php`),
+   then sent. The row id is the event identifier, and the event timestamp is the
+   window end minus one second. `attempted_at` is written before the call and
+   never moved.
+
+`app/Billing/ApiRequestMeter.php` counts logged API requests except 402, 429 and
+5xx. A remote MCP call (`routes/ai.php`) goes through `LogApiRequest` like any
+other, so it is billed too; the pricing and billing pages say so. Another meter
+implements `app/Billing/UsageMeter.php` and gets a `meters` entry in
+`config/billing.php`.
+
+**Rotating a usage price.** A subscriber's usage item keeps its old price until
+Stripe moves it, and only prices in `config/billing.php` are reported. Changing
+`STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY` first would stop reporting for every
+existing subscriber, so the command exits non-zero with "need attention" and logs
+the subscription id of each item with no quantity that no configured price
+explains. To rotate safely: move every subscription's item to the new price in
+Stripe first, or keep the old price configured until none holds it, then change
+the env value. A new item resets the start of the window to its own creation, so
+usage between the two is not billed twice.
+
+Known limits: usage in the last partial hour before a cancellation is not
+billed, a purge bills no final usage, and `api:prune-logs` keeps 90 days, so an
+outage longer than that loses usage. A definite rejection from Stripe (a wrong
+key, no such meter) is abandoned after 23 hours like an unknown outcome. Before
+turning metering on, set the invoice finalisation grace period to 72 hours in the
+Stripe dashboard. Not checked against a real account: the v2 meter events
+endpoint, the `duplicate_meter_event` answer (Stripe's reference lists it as a
+400), Checkout with a licensed and a metered line, and usage during a trial
+(`tests/Feature/Billing/UsageReportTest.php` fakes the gateway and the HTTP
+client).
+
 ## Seats
 
 A seat is an active membership of an active, non-deleted user, plus a pending
@@ -370,7 +440,9 @@ and the Stripe sync both ask it.
   `BillingGateway::updateQuantity()` only when it differs from
   `subscriptions.quantity`, and does nothing without a live subscription. A
   multi-item subscription has a null `quantity` (Cashier clears it), so the
-  comparison reads the quantity of the plan's item through `PlanCatalog::lineFor`.
+  comparison reads the quantity of the plan's item through `PlanCatalog::lineFor`,
+  and the adapter names that item's price in `updateQuantity`, because Cashier
+  throws on a multi-item subscription without one.
   `billing.prorate` false switches proration off.
 - **Reconcile.** `billing:sync-seats` runs daily over every subscribed
   organization, so a recount job that never ran heals within a day. One failing

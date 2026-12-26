@@ -31,7 +31,7 @@ code_refs:
     - app/Enums/AiAuditStatus.php
     - app/Exceptions/AiQuotaExceededException.php
     - app/Http/Controllers/OrganizationAiUsageController.php
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # AI metering and quotas
@@ -188,7 +188,9 @@ arrives from Stripe: `app/Actions/GrantPlanCredits.php` on a paid plan invoice a
 the Stripe id as `external_reference`, which `GrantAiCredits` makes idempotent per
 organization (`tests/Feature/Billing/CreditPackTest.php`). A free trial grants through
 `app/Actions/GrantTrialCredits.php` with the subscription id, once per organization, and a
-trial's zero-subtotal invoice grants nothing ([[domains/billing-plans]]).
+trial's zero-subtotal invoice grants nothing ([[domains/billing-plans]]). A plan
+invoice with a usage line is read by the plan line's price, so the usage line
+never decides the grant (`PlanCatalog::planLineIn`).
 
 `app/Support/AiQuota.php` stops a run when the balance minus held reservations minus the
 estimate would go below zero. It applies when `ai.credits.enforce_balance` is true, or

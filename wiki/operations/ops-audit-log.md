@@ -24,7 +24,7 @@ code_refs:
     - tests/Feature/Console/PruneAuditLogCommandTest.php
     - tests/Unit/Support/AuditChainHasherTest.php
     - todo/specs/adonis-adoption.md
-updated: 2026-12-26
+updated: 2026-12-27
 ---
 
 # The audit log
@@ -67,6 +67,9 @@ themselves audited.
 `BelongsToOrganization`, and `extra` for audited models that do not.
 `Announcement` is in `extra`: a null organization means a global banner, so the
 model is deliberately unscoped, yet writing one is still an auditable act.
+`UsageReport` (one frozen window of metered usage, [[operations/ops-billing]]) is
+in `models` like every other organization-scoped model, so each attempt and
+confirmation of a report is audited.
 
 Four scoped models are left out of `models` on purpose, and
 `tests/Feature/AuditLogTest.php` names them: `Activity` (auditing the log would

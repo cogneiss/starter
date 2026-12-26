@@ -20,6 +20,7 @@ use App\Models\OrganizationInvitation;
 use App\Models\SavedSearch;
 use App\Models\SupportAccessGrant;
 use App\Models\TempUpload;
+use App\Models\UsageReport;
 use App\Models\WebhookDelivery;
 use App\Models\WebhookEndpoint;
 
@@ -48,6 +49,7 @@ return [
         SavedSearch::class,
         SupportAccessGrant::class,
         TempUpload::class,
+        UsageReport::class,
         WebhookDelivery::class,
         WebhookEndpoint::class,
     ],
