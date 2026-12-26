@@ -30,8 +30,9 @@ formatter), `test:type-coverage` (`--min=100`), `test:types` (PHPStan plus
 `tsc --noEmit`), then `test:unit` — Pest parallel with coverage at
 `--exactly=100.0`.
 
-Parallel worktrees, per branch: the done-check, `vendor/bin/pest <changed test files>` (with `--parallel`, add `--processes=5`),
-`composer test:strict`, `composer test:types`, `composer test:lint`. On the integration branch, after the merges: `composer test`.
+Parallel worktrees, per branch: the done-check, `vendor/bin/pest <changed test files>` (serial; `--parallel` takes one path,
+cap it with `--processes=5`), `composer test:strict`, `composer test:types`, `composer test:lint`.
+On the integration branch, after the merges: `composer verify`, the command `.githooks/pre-push` runs.
 
 Coverage needs a driver. Through Herd:
 
