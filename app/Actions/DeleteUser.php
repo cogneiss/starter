@@ -7,6 +7,7 @@ namespace App\Actions;
 use App\Enums\MembershipStatus;
 use App\Jobs\RecountOrganizationSeats;
 use App\Models\AiMemory;
+use App\Models\Organization;
 use App\Models\OrganizationMembership;
 use App\Models\User;
 use App\Support\RowSecurity;
@@ -40,8 +41,7 @@ final readonly class DeleteUser
                 $user->memberships()
                     ->where('status', MembershipStatus::Active)
                     ->get()
-                    ->filter(fn (OrganizationMembership $membership): bool => $this->hasOtherMembers($membership))
-                    ->each(fn (OrganizationMembership $membership) => $this->guard->handle($membership));
+                    ->each(fn (OrganizationMembership $membership) => $this->assertNobodyIsStranded($membership));
 
                 $this->remove($user);
             });
@@ -82,7 +82,31 @@ final readonly class DeleteUser
     /**
      * An organization the person is alone in, their personal one included,
      * leaves nobody behind without an owner, so it does not hold them back.
+     * Its open invitations go with them, or an invitee could later join an
+     * organization nobody owns. The row is locked first, as the guard does, so
+     * a member added a moment earlier is counted.
+     *
+     * Known limit: an invitation being accepted in another transaction at the
+     * same moment is not seen, because accepting takes no lock on the
+     * organization. Closing that means locking the row in
+     * AcceptOrganizationInvitation as well.
      */
+    private function assertNobodyIsStranded(OrganizationMembership $membership): void
+    {
+        Organization::query()->withTrashed()->whereKey($membership->organization_id)->lockForUpdate()->first();
+
+        if ($this->hasOtherMembers($membership)) {
+            $this->guard->handle($membership);
+
+            return;
+        }
+
+        DB::table('organization_invitations')
+            ->where('organization_id', $membership->organization_id)
+            ->whereNull('accepted_at')
+            ->delete();
+    }
+
     private function hasOtherMembers(OrganizationMembership $membership): bool
     {
         return OrganizationMembership::query()

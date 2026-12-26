@@ -20,7 +20,8 @@ final readonly class AssertNotLastActiveOwner
      * Refuse a change that would leave the organization with nobody holding the
      * protected owner role. Removal, suspension and demotion all route here.
      * An owner whose account is disabled does not count: the owner who stays
-     * must be able to sign in.
+     * must be able to sign in. An archived organization is skipped: nobody can
+     * act in it, so there is no one to leave without an owner.
      *
      * The organization row is locked first, so call this inside the same
      * transaction as the change it guards: a second owner leaving at the same
@@ -31,9 +32,9 @@ final readonly class AssertNotLastActiveOwner
      */
     public function handle(OrganizationMembership $membership): void
     {
-        Organization::query()->whereKey($membership->organization_id)->lockForUpdate()->first();
+        $organization = Organization::query()->whereKey($membership->organization_id)->lockForUpdate()->first();
 
-        if (! $this->isOwner($membership) || ! $membership->isActive()) {
+        if (! $organization instanceof Organization || ! $this->isOwner($membership) || ! $membership->isActive()) {
             return;
         }
 

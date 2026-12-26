@@ -122,7 +122,8 @@ the password stay. An admin who was impersonating when disabled loses that
 session on the next request (`EnsureUserIsActive`). `DeleteUser` refuses the
 last active platform admin and the last active owner of an organization that
 has other members (someone alone in an organization, their personal one
-included, can always delete their account), so
+included, can always delete their account, and its open invitations are deleted
+with them; an archived organization never holds anyone back), so
 deleting an account cannot undo these guards; the retention purge and the
 demo reset skip them ([[operations/ops-gdpr]]). Enabling does not ask the
 seat guard, so an organization can end up over its limit and is recounted.

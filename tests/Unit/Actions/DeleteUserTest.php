@@ -5,7 +5,9 @@ declare(strict_types=1);
 use App\Actions\CreateUser;
 use App\Actions\DeleteUser;
 use App\Models\Organization;
+use App\Models\OrganizationInvitation;
 use App\Models\User;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 it('may delete a user', function (): void {
@@ -71,4 +73,27 @@ it('lets a person who signed up go, alone in their personal organization', funct
     resolve(DeleteUser::class)->handle($user);
 
     expect($user->fresh())->toBeNull();
+});
+
+it('lets a member of an archived organization go', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    User::factory()->forOrganization($organization)->create();
+    User::query()->whereKeyNot($owner->id)->update(['is_active' => false]);
+    $organization->delete();
+
+    resolve(DeleteUser::class)->handle($owner);
+
+    expect($owner->fresh())->toBeNull();
+});
+
+it('takes the open invitations of an organization the person is alone in', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    OrganizationInvitation::factory()->create(['organization_id' => $organization->id, 'invited_by_user_id' => $owner->id]);
+    $accepted = OrganizationInvitation::factory()->accepted()->create(['organization_id' => $organization->id, 'invited_by_user_id' => $owner->id]);
+
+    resolve(DeleteUser::class)->handle($owner);
+
+    expect(DB::table('organization_invitations')->where('organization_id', $organization->id)->pluck('id')->all())->toBe([$accepted->id]);
 });
