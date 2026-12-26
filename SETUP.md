@@ -285,6 +285,21 @@ A blank value reads "Price shown at checkout". Nothing compares these with the
 Stripe price, so change both together. The revenue page at `/admin/revenue` uses
 the same amounts.
 
+Metered usage stays off while these three are blank. Set the event name of the
+Stripe Billing Meter, then the Pro plan's usage price for each interval you
+sell (a yearly plan needs a yearly usage price):
+
+```dotenv
+STRIPE_METER_API_REQUESTS=
+STRIPE_PRICE_PRO_API_REQUESTS_MONTHLY=
+STRIPE_PRICE_PRO_API_REQUESTS_YEARLY=
+```
+
+`php artisan billing:report-usage` then runs hourly and sends each subscribed
+organization's API request count to Stripe, remote MCP calls included. The
+"Metered usage" section of `wiki/operations/ops-billing.md` says what is counted
+and what happens when Stripe cannot be reached.
+
 ## The UX layer's optional pieces
 
 Everything the UX layer ships works with an empty `.env`. Four pieces get better
