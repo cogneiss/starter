@@ -11,6 +11,7 @@ use App\Mcp\Tools\ProposeChange;
 use App\Models\Activity;
 use App\Models\Subscription;
 use App\Support\CrossOrganizationPermissionRegistrar;
+use App\Support\Socialite\MicrosoftProvider;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Mail;
@@ -22,7 +23,8 @@ arch()->preset()->php();
 // Activity's performInsert override is protected because Eloquent's is, and so
 // is the registrar's getPermissionsWithRoles. Subscription overrides Eloquent's
 // protected newFactory, and the webhook controller Cashier's protected handlers.
-arch()->preset()->strict()->ignoring([Activity::class, CrossOrganizationPermissionRegistrar::class, Subscription::class, StripeWebhookController::class, 'App\Http\Requests']);
+// MicrosoftProvider overrides the driver's protected mapUserToObject and $scopes.
+arch()->preset()->strict()->ignoring([Activity::class, CrossOrganizationPermissionRegistrar::class, Subscription::class, StripeWebhookController::class, MicrosoftProvider::class, 'App\Http\Requests']);
 // The webhook controller overrides Cashier's public handleWebhook, which the
 // framework calls, so it cannot be limited to the resource actions.
 arch()->preset()->laravel()->ignoring(StripeWebhookController::class);

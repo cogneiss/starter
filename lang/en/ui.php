@@ -212,7 +212,7 @@ return [
         'value_tenancy_title' => 'Organizations from day one',
         'value_tenancy_body' => 'Every record belongs to an organization, and a query with no organization bound throws instead of leaking. Invitations, roles, suspension and an org switcher are included.',
         'value_auth_title' => 'Sign-in people actually use',
-        'value_auth_body' => 'Passkeys, magic links, Google and GitHub, two-factor with recovery codes, browser sessions and login history. Every path respects two-factor.',
+        'value_auth_body' => 'Passkeys, magic links, Google, GitHub and Microsoft, two-factor with recovery codes, browser sessions and login history. Every path respects two-factor.',
         'value_types_title' => 'Typed end to end',
         'value_types_body' => 'PHPStan at max, 100% type coverage, and typed Inertia payloads, so a renamed field breaks the build instead of rendering undefined.',
         'value_agents_title' => 'Built to work with AI agents',

@@ -8,8 +8,9 @@ code_refs:
     - app/Actions/EnabledSocialProviders.php
     - config/services.php
     - app/Actions/LinkSocialAccount.php
+    - app/Support/Socialite/MicrosoftProvider.php
     - .ai/rules/database.md
-updated: 2026-12-23
+updated: 2026-12-26
 ---
 
 # The auth driver seam
@@ -64,9 +65,10 @@ The user-facing flows built on these are in [[features/authentication]].
 
 Current, unlike the history above ([[features/authentication]]). Not run here.
 
-What ships: password, passkey and magic-link sign-in, and Google or GitHub through
-Socialite (`app/Actions/EnabledSocialProviders.php`,
-`app/Http/Controllers/SocialAuthController.php`). No SAML or OIDC flow ships, and
+What ships: password, passkey and magic-link sign-in, and Google, GitHub or
+Microsoft through Socialite (`app/Actions/EnabledSocialProviders.php`,
+`app/Http/Controllers/SocialAuthController.php`,
+`app/Support/Socialite/MicrosoftProvider.php`). No SAML or OIDC flow ships, and
 no `AuthDriver` interface or resolver exists any more: you write the flow.
 
 A broker such as WorkOS speaks SAML and OIDC to each customer's identity provider
@@ -93,7 +95,7 @@ Two traps, both from the `SocialAuthController` docblock. Both fail open:
   organization.
 - Default to deny. Never provision an account for an unknown identity unless the
   organization has explicitly opted in. `app/Actions/LinkSocialAccount.php` refuses
-  any provider other than google and github. Do not just add the broker to that
+  any provider other than google, github and microsoft. Do not just add the broker to that
   list: it would then create accounts with no organization opt-in.
 
 What to test:

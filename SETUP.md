@@ -221,6 +221,31 @@ password can start using Google later without losing anything. If the local
 account has not verified its email, linking is refused — anybody can sign up
 with somebody else's address, and auto-linking would hand them the account.
 
+### Microsoft (Entra ID)
+
+Microsoft ships wired as well, with one rule of its own: a tenant administrator
+can put any address on an account, so the email counts only when the signed ID
+token says its domain is verified (`xms_edov`). Without that claim every new
+sign-in is refused.
+
+1. In Entra, register an app. Choose single tenant or multitenant to match
+   `MICROSOFT_TENANT` (`organizations` by default: any work or school account;
+   a tenant id limits sign-in to one company; `common` adds personal accounts).
+   A tenant domain name is not supported.
+2. Add the redirect URI `${APP_URL}/auth/microsoft/callback`, for example
+   `https://starter.test/auth/microsoft/callback`. It is built from `APP_URL`,
+   so it is the same on every organization subdomain.
+3. Create a client secret.
+4. In the app manifest, add the optional claims `email` and `xms_edov` to the
+   **ID token** (`optionalClaims.idToken`).
+5. Put the values in `.env`:
+
+    ```dotenv
+    MICROSOFT_CLIENT_ID=...
+    MICROSOFT_CLIENT_SECRET=...
+    MICROSOFT_TENANT=organizations
+    ```
+
 ## The UX layer's optional pieces
 
 Everything the UX layer ships works with an empty `.env`. Four pieces get better

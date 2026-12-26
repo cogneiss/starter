@@ -68,7 +68,9 @@ final readonly class LinkSocialAccount
      * Whether the provider itself verified the address, since linking and
      * creating both treat it as verified. GitHub's driver returns only a
      * verified primary address under its default user:email scope, Google says
-     * so in email_verified, and any other provider is refused.
+     * so in email_verified, Microsoft says so in the ID token's xms_edov claim
+     * (MicrosoftProvider puts it in the raw payload; an absent claim is
+     * refused), and any other provider is refused.
      */
     private function vouchesFor(string $provider, SocialiteUser $identity): bool
     {
@@ -77,6 +79,7 @@ final readonly class LinkSocialAccount
         return match ($provider) {
             'github' => true,
             'google' => ($raw['email_verified'] ?? false) === true,
+            'microsoft' => in_array($raw['xms_edov'] ?? null, [true, 1, '1', 'true'], true),
             default => false,
         };
     }

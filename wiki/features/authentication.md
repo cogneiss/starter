@@ -16,6 +16,7 @@ code_refs:
     - app/Actions/CreateSessionFromMagicLink.php
     - app/Actions/LinkSocialAccount.php
     - app/Actions/EnabledSocialProviders.php
+    - app/Support/Socialite/MicrosoftProvider.php
     - app/Http/Requests/CreateSessionRequest.php
     - app/Actions/CreateUser.php
     - app/Actions/CreateUserEmailResetNotification.php
@@ -76,8 +77,19 @@ the kit's own screens on top of it.
   accepting it would let anyone who can receive OAuth for an address take over an
   account that never proved it owned that address. A new identity is also
   refused when its email is empty or the provider does not vouch for it: GitHub
-  returns only a verified primary address, Google must say `email_verified`, and
-  any other provider is refused (`app/Actions/LinkSocialAccount.php`).
+  returns only a verified primary address, Google must say `email_verified`,
+  Microsoft must say `xms_edov` in its ID token, and any other provider is
+  refused (`app/Actions/LinkSocialAccount.php`).
+- **A Microsoft identity is the ID token's `tid:oid`, never an email.**
+  `app/Support/Socialite/MicrosoftProvider.php` validates the ID token
+  (signature, issuer, audience, expiry), keys the account on tenant and object
+  id, and reads the address from the token's `email` claim, not from the user
+  principal name or Graph `mail`, which a tenant administrator chooses. The
+  address counts only when `xms_edov` is `true`, `1`, `"1"` or `"true"`. A
+  configured `MICROSOFT_TENANT` id must equal the token's `tid`. The
+  redirect URI is built from `APP_URL` in `config/services.php`, because the
+  manager resolves a relative one against the request host. Not run against a
+  real Entra tenant.
 - **An address is lower-cased before it is compared.** The models store an
   address in lower case ([[domains/models]]), and PostgreSQL and SQLite compare
   text by case. So `SessionController`, `UserEmailResetNotificationController`,
@@ -95,7 +107,7 @@ the kit's own screens on top of it.
 
 Social login is off behind a feature flag and needs credentials before a provider
 button appears at all. `app/Actions/EnabledSocialProviders.php` is the one place
-that decides which of `google` and `github` are live: the
+that decides which of `google`, `github` and `microsoft` are live: the
 `social-login-enabled` flag must be on and `services.<provider>.client_id` must be
 non-empty. `SessionController` passes that list to the login page and
 `SocialAuthController` returns a 404 for any provider outside it
