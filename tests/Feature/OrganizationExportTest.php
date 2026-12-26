@@ -384,7 +384,7 @@ it('writes no credential column into the memberships file', function (): void {
     $zip = exportZip(buildExport($this->organization, $this->owner));
     $line = json_decode(explode("\n", mb_trim((string) $zip->getFromName('memberships.jsonl')))[0], true, flags: JSON_THROW_ON_ERROR);
 
-    expect(array_keys($line))->toEqualCanonicalizing(['id', 'organization_id', 'user_id', 'status', 'joined_at', 'created_at', 'updated_at', 'user_name', 'user_email', 'roles'])
+    expect(array_keys($line))->toEqualCanonicalizing(['id', 'organization_id', 'user_id', 'status', 'two_factor_grace_ends_at', 'joined_at', 'created_at', 'updated_at', 'user_name', 'user_email', 'roles'])
         ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain('remember-canary')
         ->and((string) $zip->getFromName('memberships.jsonl'))->not->toContain($passwordHash);
 });

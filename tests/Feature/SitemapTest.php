@@ -30,7 +30,7 @@ it('Sitemap lists every features and docs page once and none that are hidden', f
         ->toContain(route('features.index'), route('features.show', 'authentication'), route('docs.index'), route('docs.show', ['section' => 'getting-started', 'page' => 'setup']))
         ->and($content)->not->toContain('auth-drivers')->not->toContain('_meta')
         ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('features.index').'/')))->toHaveCount(25)
-        ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('docs.index').'/')))->toHaveCount(101);
+        ->and(collect($locations)->filter(fn (string $loc): bool => str_starts_with($loc, route('docs.index').'/')))->toHaveCount(106);
 });
 
 it('Sitemap lists the pricing page last while billing is on', function (): void {

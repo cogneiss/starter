@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Http\Middleware\EnforceTokenNetworkPolicy;
+use App\Listeners\RecordApiTokenUse;
 use App\Models\Activity;
 use App\Models\ApiRequestLog;
 use App\Models\ApiToken;
@@ -17,6 +18,8 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
 use Illuminate\Testing\TestResponse;
+use Laravel\Sanctum\Events\TokenAuthenticated;
+use Laravel\Sanctum\PersonalAccessToken;
 use Symfony\Component\HttpKernel\Exception\HttpException;
 
 /**
@@ -222,4 +225,12 @@ it('counts failures from one IPv6 /64 against the same limit', function (): void
 
     callApi($this, 'Bearer '.Str::uuid().'|nope', '2001:db8:1:2:ffff:ffff:ffff:ffff')->assertStatus(429);
     callApi($this, 'Bearer '.Str::uuid().'|nope', '2001:db8:1:3::1')->assertUnauthorized();
+});
+
+it('leaves a token that is not an api token alone when it authenticates', function (): void {
+    $token = new PersonalAccessToken;
+
+    resolve(RecordApiTokenUse::class)->handle(new TokenAuthenticated($token));
+
+    expect($token->last_used_at)->toBeNull();
 });
