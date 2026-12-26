@@ -167,6 +167,8 @@ return [
                 'app/Http/Controllers/OrganizationBillingCreditAutoTopUpController.php',
                 'app/Http/Requests/UpdateAiAutoTopUpRequest.php',
                 'tests/Feature/Billing/AutoTopUpSettingsTest.php',
+                'app/Enums/AutoTopUpCharge.php',
+                'tests/Feature/Billing/AutoTopUpGatewayTest.php',
                 'app/Billing/CreditPack.php',
                 'app/Billing/CreditPackCatalog.php',
                 'app/Data/BillingCreditPackData.php',
@@ -501,9 +503,15 @@ return [
                 ],
                 'app/Billing/BillingGateway.php' => [
                     ["    /**\n     * A hosted Checkout URL for a one-off payment", "string \$cancelUrl): string;\n\n"],
+                    ["use App\\Enums\\AutoTopUpCharge;\n"],
+                    ["\n    /**\n     * A finalized invoice of one unit", "string \$invoiceId, string \$key): bool;\n"],
                 ],
                 'app/Billing/CashierBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "        return (string) \$checkout->asStripeCheckoutSession()->url;\n    }\n\n"],
+                    ["use App\\Enums\\AutoTopUpCharge;\n"],
+                    ["use Stripe\\Exception\\CardException;\n"],
+                    ["use Stripe\\StripeClient;\n"],
+                    ['    public function createCreditInvoice', "\$card->id;\n    }\n\n"],
                 ],
                 'app/Billing/Plan.php' => [
                     ["     * @param  array{monthly: int, yearly: int}  \$aiCreditMicros\n"],
@@ -516,6 +524,9 @@ return [
                 ],
                 'tests/Support/FakeBillingGateway.php' => [
                     ['    public function paymentCheckoutUrl', "return 'https://checkout.test/pack';\n    }\n\n"],
+                    ["use App\\Enums\\AutoTopUpCharge;\n"],
+                    ['    /** What createCreditInvoice answers', "    public bool \$voided = true;\n\n"],
+                    ['    public function createCreditInvoice', "return \$this->voided;\n    }\n\n"],
                 ],
                 'tests/Feature/Billing/MultiPriceSubscriptionTest.php' => [
                     ["use App\\Actions\\GrantPlanCredits;\n"],
@@ -577,6 +588,7 @@ return [
                 'tests/Support/FakeBillingGateway.php',
                 'app/Actions/GrantPlanCredits.php',
                 'app/Actions/StartCreditPackCheckout.php',
+                'app/Enums/AutoTopUpCharge.php',
                 'app/Actions/UpdateAiAutoTopUp.php',
                 'app/Http/Controllers/OrganizationBillingCreditAutoTopUpController.php',
                 'app/Http/Requests/UpdateAiAutoTopUpRequest.php',

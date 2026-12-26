@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Tests\Support;
 
 use App\Billing\BillingGateway;
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use Carbon\CarbonInterface;
 use RuntimeException;
@@ -29,6 +30,13 @@ final class FakeBillingGateway implements BillingGateway
 
     /** Records the event, then throws: Stripe got it and the caller never heard. */
     public bool $failAfterSend = false;
+
+    /** What createCreditInvoice answers: an invoice id, or null for an organization with no card. */
+    public ?string $creditInvoiceId = 'in_fake';
+
+    public AutoTopUpCharge $charge = AutoTopUpCharge::Paid;
+
+    public bool $voided = true;
 
     public static function bind(): self
     {
@@ -89,6 +97,27 @@ final class FakeBillingGateway implements BillingGateway
         $this->usage[] = ['eventName' => $eventName, 'quantity' => $quantity, 'identifier' => $identifier, 'at' => $at->toIso8601String()];
 
         throw_if($this->failAfterSend, RuntimeException::class, 'The call reached Stripe, the answer did not come back.');
+    }
+
+    public function createCreditInvoice(Organization $organization, string $price, array $metadata, string $key): ?string
+    {
+        $this->calls[] = ['createCreditInvoice', $organization->id, [$price, $metadata, $key]];
+
+        return $this->creditInvoiceId;
+    }
+
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
+    {
+        $this->calls[] = ['payInvoice', $organization->id, [$invoiceId, $key]];
+
+        return $this->charge;
+    }
+
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool
+    {
+        $this->calls[] = ['voidInvoice', $organization->id, [$invoiceId, $key]];
+
+        return $this->voided;
     }
 
     /**

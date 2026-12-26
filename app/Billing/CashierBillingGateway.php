@@ -4,12 +4,15 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use App\Models\Subscription;
 use Carbon\CarbonInterface;
 use InvalidArgumentException;
 use Laravel\Cashier\Cashier;
+use Stripe\Exception\CardException;
 use Stripe\Exception\InvalidRequestException;
+use Stripe\StripeClient;
 
 /**
  * Thin Cashier adapter. The subscription type is always `default`: an
@@ -130,6 +133,90 @@ final class CashierBillingGateway implements BillingGateway
             // first call arrived, so a retry after a crash or timeout has succeeded.
             throw_if($invalidRequestException->getStripeCode() !== self::DUPLICATE_METER_EVENT, $invalidRequestException);
         }
+    }
+
+    public function createCreditInvoice(Organization $organization, string $price, array $metadata, string $key): ?string
+    {
+        $stripe = Cashier::stripe();
+        $customer = $organization->stripe_id;
+        $card = is_string($customer) ? $this->savedCard($organization, $stripe, $customer) : null;
+
+        if ($card === null) {
+            return null;
+        }
+
+        $params = [
+            'customer' => $customer,
+            'collection_method' => 'charge_automatically',
+            'auto_advance' => false,
+            'pending_invoice_items_behavior' => 'exclude',
+            'default_payment_method' => $card,
+            'metadata' => $metadata,
+        ];
+
+        if (Cashier::$calculatesTaxes) {
+            $params['automatic_tax'] = ['enabled' => true];
+        }
+
+        $invoice = $stripe->invoices->create($params, ['idempotency_key' => $key.':invoice']);
+
+        $stripe->invoiceItems->create([
+            'customer' => $customer,
+            'invoice' => $invoice->id,
+            'pricing' => ['price' => $price],
+        ], ['idempotency_key' => $key.':item']);
+
+        $stripe->invoices->finalizeInvoice($invoice->id, ['auto_advance' => false], ['idempotency_key' => $key.':finalize']);
+
+        return $invoice->id;
+    }
+
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge
+    {
+        try {
+            $invoice = Cashier::stripe()->invoices->pay($invoiceId, ['off_session' => true], ['idempotency_key' => $key.':pay']);
+        } catch (CardException) {
+            return AutoTopUpCharge::Refused;
+        }
+
+        return $invoice->status === 'paid' ? AutoTopUpCharge::Paid : AutoTopUpCharge::Processing;
+    }
+
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool
+    {
+        $stripe = Cashier::stripe();
+        $status = $stripe->invoices->retrieve($invoiceId)->status;
+
+        if ($status === 'paid') {
+            return false;
+        }
+
+        if ($status !== 'void') {
+            $stripe->invoices->voidInvoice($invoiceId, [], ['idempotency_key' => $key.':void']);
+        }
+
+        return true;
+    }
+
+    /**
+     * The card to charge: the subscription's own, then the customer's invoice
+     * default, else null.
+     */
+    private function savedCard(Organization $organization, StripeClient $stripe, string $customer): ?string
+    {
+        $subscription = $this->subscription($organization);
+
+        if ($subscription instanceof Subscription) {
+            $card = $stripe->subscriptions->retrieve($subscription->stripe_id)->default_payment_method;
+
+            if ($card !== null) {
+                return is_string($card) ? $card : $card->id;
+            }
+        }
+
+        $card = $stripe->customers->retrieve($customer)->invoice_settings?->default_payment_method;
+
+        return $card === null || is_string($card) ? $card : $card->id;
     }
 
     /**

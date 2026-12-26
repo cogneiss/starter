@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Billing;
 
+use App\Enums\AutoTopUpCharge;
 use App\Models\Organization;
 use Carbon\CarbonInterface;
 
@@ -51,4 +52,28 @@ interface BillingGateway
      * so a retry within that window with the same value counts once.
      */
     public function reportUsage(Organization $organization, string $eventName, int $quantity, string $identifier, CarbonInterface $at): void;
+
+    /**
+     * A finalized invoice of one unit of the price, to be collected from the
+     * card the organization already has on file, or null when it has none and
+     * nothing was created. Stripe collects nothing until `payInvoice`. Each
+     * Stripe call carries an idempotency key built from `$key`, so a retry
+     * with the same key repeats nothing.
+     *
+     * @param  array<string, string>  $metadata
+     */
+    public function createCreditInvoice(Organization $organization, string $price, array $metadata, string $key): ?string;
+
+    /**
+     * Collect the invoice from the saved card with nobody present. A decline,
+     * or a bank asking for authentication, is `Refused`; any other failure is
+     * thrown because the outcome is unknown.
+     */
+    public function payInvoice(Organization $organization, string $invoiceId, string $key): AutoTopUpCharge;
+
+    /**
+     * Void an invoice nobody will collect. False when it was paid already,
+     * true when it is void now or was void before.
+     */
+    public function voidInvoice(Organization $organization, string $invoiceId, string $key): bool;
 }
