@@ -9,6 +9,7 @@ code_refs:
     - config/email_blocking.php
     - app/Providers/AppServiceProvider.php
     - app/Actions/CreateUser.php
+    - app/Actions/CreateOrganizationInvitation.php
     - app/Http/Requests/CreateUserRequest.php
     - app/Http/Requests/JoinWaitlistRequest.php
     - app/Imports/OrganizationInvitationImport.php
@@ -35,10 +36,11 @@ the list in `config/email_blocking.php`.
 
 `App\Rules\NotDisposableEmail` carries the check into form requests and answers
 with `ui.email_blocking.refused`: `CreateUserRequest`, `UpdateUserRequest` (only
-when the email changes) and `JoinWaitlistRequest`. `App\Actions\CreateUser`
-checks again and throws `DisposableEmailException`, which
-`AppServiceProvider` registers as a 403 with the message "Use a permanent email address", so an account path
-that skips the form request is still closed.
+when the email changes) and `JoinWaitlistRequest`. `App\Actions\CreateUser` checks again and throws `DisposableEmailException`, which
+`AppServiceProvider` registers as a 403 with the message "Use a permanent email
+address". `App\Actions\CreateOrganizationInvitation` checks too and raises a
+validation error on `email`. So an account or invitation path that skips the form
+request is still closed.
 `OrganizationInvitationImport` checks each row, so a bulk import refuses the same
 addresses a single invitation would ([[domains/ux-import-and-uploads]]).
 
