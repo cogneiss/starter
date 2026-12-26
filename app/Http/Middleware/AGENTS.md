@@ -5,7 +5,7 @@
 Read each of these, then follow them:
 
 - `.ai/rules/app.md`
-- `.ai/rules/boost/admin-analytics-api-health-middleware-reporting-webhooks-config-routes.md`
+- `.ai/rules/boost/actions-admin-analytics-api-health-listeners-middleware-reporting-webhooks-config-routes.md`
 - `.ai/rules/boost/http-routes.md`
 
 Load the matching skill before you start:

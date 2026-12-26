@@ -6,6 +6,9 @@ paths:
     - "app/Imports/**"
     - "resources/js/components/data-table*.tsx"
     - "resources/js/lib/**"
+    - "resources/js/hooks/**"
+    - "app/Support/Spreadsheets/**"
+    - "config/uploads.php"
 ---
 
 # The UX layer
@@ -54,6 +57,22 @@ gets `NullScanner` and promotes on trust, which `app:doctor` reports.
 
 A model receives media only through `AttachScannedMedia`; a test fails on any
 `addMedia` call outside it.
+
+## Spreadsheets are plain text in and out
+
+`app/Support/Spreadsheets` is the only xlsx code (openspout). `SpreadsheetRows`
+reads an uploaded csv or xlsx and refuses an archive that expands past
+`uploads.max_expanded_mb`; `SpreadsheetWriter` writes every value as text, so a
+cell that starts with `=` never becomes a formula. A list export and an import
+error report reuse them; never write a second reader or writer.
+
+## Pick the existing control before building one
+
+`DatePicker` and `DateRangePicker` for dates, `SearchableSelect` for a long
+option list the server filters, `FileDropZone` for one file, `ErrorBoundary`
+around a part that may throw, `useUnsavedChanges(form.isDirty)` on every long
+form, `usePollWhile` for job progress, `usePendingPatch` for inline edits. The
+skill `ux-kit` says when each applies.
 
 ## Never hard-code copy, colour or duration
 

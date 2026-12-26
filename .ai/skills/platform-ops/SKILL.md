@@ -39,6 +39,14 @@ Rotation is create-new, deploy, revoke-old. `tokens:prune` clears expired
 rows. Never build a path that prints a stored token — none exists today.
 Disabling a user refuses their tokens without revoking them.
 
+A token can be pinned to IP ranges (`EnforceTokenNetworkPolicy` answers 403
+from elsewhere; it narrows the organization's policy, never widens it). Each 401
+counts against the caller's address in `ThrottleFailedApiAuthentication`, and
+`last_used_at` is written at most once per `api.last_used_interval_seconds`.
+`AssessApiTokenRisk` rates tokens when read from the last 24 hours of the
+request log (`api.risk`); `api:report-risk` sends the daily digest. Change a
+threshold in config, not in the action.
+
 ## Usage and rate tiers
 
 `LogApiRequest` records every request; `ApplyRateTier` reads limits from

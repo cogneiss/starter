@@ -5,7 +5,7 @@
 Read each of these, then follow them:
 
 - `.ai/rules/app.md`
-- `.ai/rules/boost/actions-concerns-imports-onboarding-support-components-lib.md`
+- `.ai/rules/boost/actions-concerns-imports-onboarding-spreadsheets-support-components-config-hooks-lib.md`
 - `.ai/rules/ux.md`
 
 Load the matching skill before you start:
