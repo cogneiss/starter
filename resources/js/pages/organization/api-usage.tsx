@@ -4,13 +4,21 @@ import type { MetricBlockData } from '@/components/ai/blocks/MetricBlock';
 import { TableBlock } from '@/components/ai/blocks/TableBlock';
 import type { TableBlockData } from '@/components/ai/blocks/TableBlock';
 import Heading from '@/components/heading';
+import { StatusBadge } from '@/components/value/status-badge';
 import AppLayout from '@/layouts/app-layout';
 import SettingsLayout from '@/layouts/settings/layout';
+import { useTranslate } from '@/lib/i18n';
 import { apiUsage } from '@/routes/organization';
-import type { ApiUsage, ApiUsageRow, BreadcrumbItem } from '@/types';
+import type {
+    ApiTokenRisk,
+    ApiUsage,
+    ApiUsageRow,
+    BreadcrumbItem,
+} from '@/types';
 
 type Props = {
     usage: ApiUsage;
+    risks: ApiTokenRisk[];
 };
 
 const breadcrumbs: BreadcrumbItem[] = [
@@ -38,7 +46,9 @@ const table = (nameColumn: string, rows: ApiUsageRow[]): TableBlockData => ({
     rows: rows.map((row) => [row.name, row.requests.toLocaleString()]),
 });
 
-export default function ApiUsagePage({ usage }: Props) {
+export default function ApiUsagePage({ usage, risks }: Props) {
+    const t = useTranslate();
+
     return (
         <AppLayout breadcrumbs={breadcrumbs}>
             <Head title="API usage" />
@@ -89,6 +99,58 @@ export default function ApiUsagePage({ usage }: Props) {
                         </p>
                     ) : (
                         <div className="space-y-6">
+                            {risks.length > 0 && (
+                                <section
+                                    className="space-y-2"
+                                    data-test="api-risks"
+                                >
+                                    <h2 className="text-sm font-medium">
+                                        {t('api_risk.title')}
+                                    </h2>
+
+                                    <p className="text-sm text-muted-foreground">
+                                        {t('api_risk.description')}
+                                    </p>
+
+                                    <ul className="divide-y rounded-md border">
+                                        {risks.map((risk) => (
+                                            <li
+                                                key={risk.tokenName}
+                                                className="flex items-center justify-between gap-4 p-3 text-sm"
+                                            >
+                                                <span className="font-medium">
+                                                    {risk.tokenName}
+                                                </span>
+
+                                                <span className="text-muted-foreground">
+                                                    {risk.reasons
+                                                        .map((reason) =>
+                                                            t(reason),
+                                                        )
+                                                        .join(', ')}
+                                                </span>
+
+                                                <StatusBadge
+                                                    status={t(
+                                                        `api_risk.rating.${risk.rating}`,
+                                                    )}
+                                                    variants={{
+                                                        [t(
+                                                            'api_risk.rating.suspicious',
+                                                        ).toLowerCase()]:
+                                                            'destructive',
+                                                        [t(
+                                                            'api_risk.rating.watch',
+                                                        ).toLowerCase()]:
+                                                            'secondary',
+                                                    }}
+                                                />
+                                            </li>
+                                        ))}
+                                    </ul>
+                                </section>
+                            )}
+
                             <section className="space-y-2">
                                 <h2 className="text-sm font-medium">By day</h2>
 

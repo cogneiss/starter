@@ -723,4 +723,24 @@ return [
             ],
         ],
     ],
+
+    'api_risk' => [
+        'title' => 'Worth a look',
+        'description' => 'Tokens whose last 24 hours of traffic stood out. Nothing is blocked; this is a prompt to check them.',
+        'rating' => [
+            'ok' => 'Ok',
+            'watch' => 'Watch',
+            'suspicious' => 'Suspicious',
+        ],
+        'reason' => [
+            'throttled' => 'Many requests were throttled',
+            'refused' => 'Many requests asked for records that were refused or missing',
+            'sustained' => 'Traffic ran close to the plan limit all day',
+        ],
+        'digest' => [
+            'subject' => 'API tokens worth a look',
+            'intro' => 'These API tokens had unusual traffic in the last 24 hours. Nothing was blocked.',
+            'row' => ':organization, :token (:rating): :reasons',
+        ],
+    ],
 ];
