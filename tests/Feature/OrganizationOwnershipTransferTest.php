@@ -174,3 +174,17 @@ it('locks the organization row before the owner check', function (): void {
         ->and($queries[$lockIndex]['level'])->toBeGreaterThan($outside)
         ->and($lockIndex)->toBeLessThan($roleIndex);
 })->group('pgvector');
+
+it('refuses a transfer to a disabled account with its own message', function (): void {
+    $organization = Organization::factory()->create();
+    $owner = User::factory()->forOrganization($organization)->create();
+    $member = User::factory()->forOrganization($organization, 'Member')->create();
+    $member->forceFill(['is_active' => false])->save();
+    $target = $organization->memberships()->where('user_id', $member->id)->sole();
+
+    $this->actingAs($owner)
+        ->post(route('organization-ownership-transfer.store'), ['membership' => $target->id, 'password' => 'password'])
+        ->assertSessionHasErrors(['membership' => __('Ownership cannot go to a disabled account.')]);
+
+    expect(roleOf($organization, $owner))->toBe('Owner');
+});

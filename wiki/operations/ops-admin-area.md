@@ -111,12 +111,15 @@ Disabling yourself is refused, disabling twice writes nothing, and an
 anonymised account (soft deleted by `DeleteAccount`) is a 404 and never revives.
 
 Disabling deletes the user's session rows, rotates the remember token, ends
-their open impersonation logs and recounts seats for every organization they
+the impersonation logs they are in on either side (which also signs out an
+admin who was impersonating them) and recounts seats for every organization they
 are an active member of; the seat guard stops counting them. API and MCP tokens
 are refused with a 401 while the account is off but are not revoked, so enabling
 restores them ([[operations/ops-api-tokens]]). Passkeys, social accounts, 2FA and
 the password stay. An admin who was impersonating when disabled loses that
-session on the next request (`EnsureUserIsActive`). Enabling does not ask the
+session on the next request (`EnsureUserIsActive`). `DeleteUser` refuses the
+last active platform admin and the last active owner of an organization, so
+deleting an account cannot undo these guards. Enabling does not ask the
 seat guard, so an organization can end up over its limit and is recounted.
 `AssertNotLastActiveOwner` does not count a disabled owner as an active owner.
 An open websocket stays connected until it reconnects.

@@ -113,6 +113,7 @@ return [
         'disabled' => 'Account disabled.',
         'enabled' => 'Account enabled.',
         'error_self' => 'You cannot disable your own account.',
+        'error_last_admin' => 'You are the last active platform admin, so you cannot delete this account.',
     ],
 
     'credits' => [

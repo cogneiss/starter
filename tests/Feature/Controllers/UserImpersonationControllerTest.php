@@ -185,7 +185,7 @@ it('lets the admin stop impersonating a member of an organization that forces tw
     $this->assertAuthenticatedAs($admin);
 });
 
-it('signs out and closes the log when the impersonator can no longer be loaded', function (Closure $break): void {
+it('signs out and closes the log when the impersonator can no longer be loaded', function (Closure $break, bool $bypass): void {
     $target = User::factory()->create();
     $admin = User::factory()->superAdmin()->create();
     $log = ImpersonationLog::factory()->create([
@@ -194,10 +194,13 @@ it('signs out and closes the log when the impersonator can no longer be loaded',
     ]);
     $impersonatorId = $break($admin);
 
-    // EnsureUserIsActive ends such a session first; this keeps the
-    // controller's own fallback covered.
-    $this->withoutMiddleware(EnsureUserIsActive::class)
-        ->actingAs($target)
+    // With EnsureUserIsActive on, it ends such a session first; bypassed, the
+    // controller's own fallback does.
+    if ($bypass) {
+        $this->withoutMiddleware(EnsureUserIsActive::class);
+    }
+
+    $this->actingAs($target)
         ->withSession([Impersonation::USER_KEY => $impersonatorId, Impersonation::LOG_KEY => $log->id])
         ->delete(route('user-impersonation.destroy'))
         ->assertRedirectToRoute('login');
@@ -217,6 +220,9 @@ it('signs out and closes the log when the impersonator can no longer be loaded',
         return $admin->id;
     },
     'not a string' => fn (): Closure => fn (User $admin): int => 42,
+])->with([
+    'middleware bypassed' => true,
+    'middleware on' => false,
 ]);
 
 it('writes no login history when impersonation starts', function (): void {

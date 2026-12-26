@@ -16,6 +16,7 @@ use Illuminate\Contracts\Auth\Factory;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Route;
 use Illuminate\Validation\ValidationException;
 
 function statusEntries(): int
@@ -118,6 +119,21 @@ it('refuses the route with a 403 while impersonating', function (): void {
         ->assertForbidden();
 
     expect($this->admin->fresh()?->is_active)->toBeTrue();
+});
+
+it('registers the not-impersonating middleware on the route', function (): void {
+    $route = Route::getRoutes()->getByName('admin.users.update');
+
+    expect($route?->gatherMiddleware())->toContain('not-impersonating');
+});
+
+it('closes the log of an admin who was impersonating the disabled user', function (): void {
+    $second = User::factory()->superAdmin()->create();
+    [$log] = openImpersonation($this->admin, $this->target);
+
+    resolve(DisableUser::class)->handle($second, $this->target);
+
+    expect($log->fresh()?->ended_at)->not->toBeNull();
 });
 
 it('lets two admins disable each other only once', function (): void {

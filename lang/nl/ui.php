@@ -111,6 +111,7 @@ return [
         'disabled' => 'Account uitgeschakeld.',
         'enabled' => 'Account ingeschakeld.',
         'error_self' => 'Je kunt je eigen account niet uitschakelen.',
+        'error_last_admin' => 'Je bent de laatste actieve platformbeheerder, dus je kunt dit account niet verwijderen.',
     ],
 
     'credits' => [

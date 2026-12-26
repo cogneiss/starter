@@ -8,6 +8,7 @@ use App\Concerns\ChangesUserStatus;
 use App\Models\ImpersonationLog;
 use App\Models\User;
 use App\Support\RowSecurity;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -47,13 +48,15 @@ final readonly class DisableUser
 
                 $locked->forceFill(['is_active' => false, 'remember_token' => Str::random(60)])->save();
 
-                // An impersonating admin's session row carries the impersonated
-                // user's id, so those rows are not reached here; the middleware
-                // ends that session on its next request.
+                // An admin impersonating this user has a session row that carries
+                // this user's id, so deleting the rows below signs that admin out
+                // too. Their log is closed here with the target's own.
                 DB::table('sessions')->where('user_id', $locked->id)->delete();
 
                 ImpersonationLog::query()
-                    ->where('impersonator_user_id', $locked->id)
+                    ->where(fn (Builder $query) => $query
+                        ->where('impersonator_user_id', $locked->id)
+                        ->orWhere('impersonated_user_id', $locked->id))
                     ->whereNull('ended_at')
                     ->get()
                     ->each(fn (ImpersonationLog $log) => $log->forceFill(['ended_at' => now()])->save());

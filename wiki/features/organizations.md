@@ -43,7 +43,7 @@ code_refs:
     - app/Http/Requests/UpdateOrganizationMembershipRequest.php
     - app/Http/Requests/UpdateOrganizationRequest.php
     - app/Http/Requests/UpdateOrganizationSwitchRequest.php
-updated: 2026-12-21
+updated: 2026-12-26
 ---
 
 # Organizations
@@ -84,8 +84,8 @@ instant the patch fails and a silent revert tells the person nothing.
   unauthenticated and public, so it carries the same honeypot and dwell-time
   friction as the other public forms ([[operations/ops-csp]]).
 - `app/Actions/AssertNotLastActiveOwner.php` is called on the paths that could
-  strand an organization — removing or demoting a member — so the last active
-  owner cannot be removed or demoted. It is an action rather than a check inside
+  strand an organization — removing, demoting or deleting a member — so the last
+  active owner cannot be removed or demoted. A disabled owner does not count. It is an action rather than a check inside
   each controller precisely because it has several callers.
 
 ## Membership and invitation actions
@@ -253,7 +253,10 @@ apart.
 The log always ends. A target deactivated mid-session is caught by
 `EnsureUserIsActive` (`app/Http/Middleware/EnsureUserIsActive.php`), which ends
 the impersonation through `StopImpersonation` and hands the session back to the
-admin instead of signing everybody out. A session that simply expires sends no
+admin instead of signing everybody out. When the admin behind the session is
+disabled or gone, the middleware closes the log and signs the session out
+instead. Disabling a user closes the logs on both sides and deletes their
+session rows, which also signs out an admin impersonating them. A session that simply expires sends no
 request, so every impersonated request stamps the log's `updated_at`
 (`Impersonation::heartbeat()`), and the hourly `impersonation:end-stale`
 command (`app/Console/Commands/EndStaleImpersonationsCommand.php`) closes a log
